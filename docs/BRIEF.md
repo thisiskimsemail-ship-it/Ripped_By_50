@@ -126,6 +126,8 @@ These are recommendations. Confirm the stack with Kim before building, and flag 
 
 ## 7. Voice and tone
 
+**The full guide is in [VOICE.md](VOICE.md): "Colin Jost wit, Rock heart". It takes priority over this section.**
+
 The app's voice is a **big-hearted hype coach with a dry roast**. Kim's picks were The Rock, Arnold Schwarzenegger and Jason Momoa. Kate's was Colin Jost. Use this as a guide to tone only. Never use their names, faces or catchphrases in the app.
 
 - Loud, cheerful and over the top when someone wins.
