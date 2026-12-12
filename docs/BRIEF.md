@@ -1,12 +1,12 @@
 # Ripped by 50: Dev Brief
 
 **Owner:** Kim Howells
-**Version:** Draft 1, 13 December 2026
+**Version:** Draft 2, 13 December 2026 (changed to a web app)
 **Live copy for comments:** Google Doc "3. Dev Brief for Claude Code" in Kim's Summer Fitness App folder. If this file and the Google Doc disagree, ask Kim which is current.
 
 ## 1. What we're building
 
-A private iPhone app that helps a small group of friends exercise every day and eat well, and keeps them accountable to each other. It starts with two people, Kim and Kate. It must be easy to add more friends later.
+A private web app, saved to the phone's home screen, that helps a small group of friends exercise every day and eat well, and keeps them accountable to each other. It starts with two people, Kim and Kate. It must be easy to add more friends later.
 
 The app should be fun. It keeps the warmth of texting a friend, and handles the things texting can't: remembering progress, holding plans, noticing when someone goes quiet, and giving the nudge so friends don't have to nag.
 
@@ -49,13 +49,13 @@ Every feature should support at least one of these.
 
 These are recommendations. Confirm the stack with Kim before building, and flag anything that adds cost or complexity.
 
-- **Native iPhone app** in Swift and SwiftUI, iOS 17 or later. Needed for Apple Health.
-- **Apple Health (HealthKit), read only:** workouts (type, duration, distance) and body mass (from Kim's Withings scale). Ask for the minimum permissions needed.
-- **Sign in with Apple** only. No passwords.
-- **Backend:** Supabase (Postgres, auth, photo storage, realtime updates, edge functions for scheduled jobs and push notifications). Should stay on the free tier at this size. Keeps the door open for a web or Android version later.
-- **Push notifications** through Apple Push Notification service.
+- **Web app** (progressive web app) that people add to their iPhone home screen from Safari. It must look and feel like a real app: full screen, app icon, fast. Mobile first, but works on Android and desktop too. Frontend: a modern framework such as Next.js or SvelteKit.
+- **Apple Health:** a website can't read Apple Health directly. Instead, provide an Apple Shortcuts automation that runs daily (e.g. 9pm), reads that day's workouts (and optionally body mass from Kim's Withings scale), and sends them to the app through a secure personal link. Include step-by-step setup instructions in the app. Kate will log by hand.
+- **Sign-in:** email link (no passwords). Add Sign in with Apple only if it's simple.
+- **Backend:** Supabase (Postgres, auth, photo storage, realtime updates, edge functions for scheduled jobs and push notifications). Should stay on the free tier at this size. Keeps the door open for a native iPhone app later.
+- **Web push notifications** (iPhones support these for web apps added to the home screen). The app should guide each person through adding it to the home screen and turning on notifications.
 - **Offline first:** logs save on the phone and sync when there's reception.
-- **Distribution:** TestFlight. Kim will set up a paid Apple Developer account.
+- **Hosting:** a free tier (e.g. Vercel or Netlify) with a simple web address. No App Store, TestFlight or Apple developer account needed.
 - **Time:** each person's week runs Monday to Sunday in their own time zone. Default Australia/Melbourne.
 
 ## 5. Key ideas and rules
@@ -87,12 +87,12 @@ These are recommendations. Confirm the stack with Kim before building, and flag 
 ## 6. Features by stage
 
 ### Stage 1: get it on our phones (target: within two weeks)
-- Sign in with Apple. Simple profile (name, photo).
+- Sign in with an email link. Simple profile (name, photo). Guided setup: add to home screen and turn on notifications.
 - Create a group, invite by link or QR code.
 - Create Season 1 with dates and a team goal.
 - Set weekly targets.
 - Log a workout by hand in under 10 seconds: type, minutes, optional note and photo. Log for today or the previous two days. Edit or delete.
-- Import workouts from Apple Health automatically. Avoid double counting if the same workout is also logged by hand.
+- Import workouts from Apple Health through the Shortcuts automation. Avoid double counting if the same workout is also logged by hand.
 - Daily check-in: energy (1 to 5) and "mostly whole foods today?" (yes / partly / no), with optional meal photo.
 - Home screen: my streak, today's status for each group member, team goal progress, this week's progress against targets.
 - Feed: logs, photos and check-ins from the group. Reactions (at least 🔥 💪 👏 😂) and comments.
@@ -122,7 +122,7 @@ These are recommendations. Confirm the stack with Kim before building, and flag 
 - End-of-season wrap-up.
 - "Back to work" plan: a prompt to set a work-week routine before leave ends.
 - Multiple groups, adding new friends.
-- Apple Watch quick-log (later).
+- Option to rebuild as a native iPhone app for automatic Apple Health sync and an Apple Watch quick-log (later).
 
 ## 7. Voice and tone
 
@@ -156,7 +156,7 @@ The app's voice is a **big-hearted hype coach with a dry roast**. Kim's picks we
 - Only invited group members can see anything. No public profiles, no discovery.
 - Weight and personal goals are private by default. Each person chooses what to share.
 - Photos are visible only to the group.
-- Read from Apple Health only what's needed. Never write to it in Stage 1.
+- Send from Apple Health only what's needed (workouts, and weight only if the person opts in). Each person's Shortcuts link uses a private key they can reset.
 - Each person can download their data and delete their account and all their data.
 - Store secrets safely. No keys in the repo.
 
@@ -184,8 +184,8 @@ The app's voice is a **big-hearted hype coach with a dry roast**. Kim's picks we
 Design: bright, bold and playful, but clean. Large tap targets. Supports dark mode and larger text sizes.
 
 ## 11. Definition of done for Stage 1
-- Kim and Kate can both install it through TestFlight and sign in.
-- Kim's Apple Watch workouts appear automatically without duplicates.
+- Kim and Kate can both add it to their home screens, sign in and turn on notifications.
+- Kim's Apple Watch workouts arrive through the Shortcuts automation without duplicates.
 - Kate can log a session by hand in under 10 seconds.
 - Each sees the other's logs and photos in the feed within a few seconds and can react.
 - Streaks, rest-day passes and never miss twice work correctly across time zones and around midnight.
@@ -197,4 +197,4 @@ Design: bright, bold and playful, but clean. Large tap targets. Supports dark mo
 - Final app name. "Ripped by 50" is the working name.
 - Exact Season 1 dates and team goal.
 - Stakes for the weekly result.
-- Kate's email and Apple ID for TestFlight.
+- Kate's email for her invite.

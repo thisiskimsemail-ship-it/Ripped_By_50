@@ -3,7 +3,7 @@
 Standing instructions for Claude Code on this project.
 
 ## The project
-Ripped by 50 is a private iPhone app for a small group of friends (starting with Kim and Kate) to exercise every day, eat whole foods, and keep each other accountable. The full brief is in `docs/BRIEF.md`. Read it before starting any work.
+Ripped by 50 is a private web app, saved to the phone's home screen, for a small group of friends (starting with Kim and Kate) to exercise every day, eat whole foods, and keep each other accountable. The full brief is in `docs/BRIEF.md`. Read it before starting any work.
 
 ## Working with Kim
 - Kim is the owner. She's an experienced Claude Code user but not a full-time developer.
@@ -14,12 +14,14 @@ Ripped by 50 is a private iPhone app for a small group of friends (starting with
 - Build Stage 1 first. Don't start Stage 2 or 3 features until Kim says so.
 
 ## Technical defaults (confirm with Kim before the first build)
-- Swift and SwiftUI, iOS 17 or later.
-- HealthKit read only: workouts and body mass. Minimum permissions.
-- Sign in with Apple only.
+- Progressive web app, added to the iPhone home screen from Safari. Mobile first. Must feel like a real app.
+- A modern frontend framework such as Next.js or SvelteKit.
+- Apple Health data arrives through an Apple Shortcuts automation that posts to a secure personal link. A website can't read Apple Health directly.
+- Email link sign-in. No passwords.
 - Supabase backend (auth, Postgres, storage, realtime, edge functions). Free tier.
 - Offline first. Logs save locally and sync later.
-- Distribution through TestFlight.
+- Web push notifications.
+- Hosting on a free tier such as Vercel or Netlify. No App Store or TestFlight.
 - Weeks run Monday to Sunday in each user's own time zone (default Australia/Melbourne).
 
 ## Rules that must not be broken
