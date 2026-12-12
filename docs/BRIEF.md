@@ -99,6 +99,8 @@ These are recommendations. Confirm the stack with Kim before building, and flag 
 - Notifications: when a friend logs ("Kate just did 30 minutes of yoga. Your move."), reactions and comments.
 - Streak, rest-day passes, and never miss twice.
 - Quiet hours and mute.
+- Small confetti burst and streak flip animation when you log (see DESIGN.md).
+- Milestone celebration screen with Flip and Rep.
 
 ### Stage 2: make it stick
 - Sunday weekly plan, visible to the group, with day-of reminders.
@@ -111,6 +113,7 @@ These are recommendations. Confirm the stack with Kim before building, and flag 
 - Roast level setting per person.
 - Milestone badges (7, 30, 50 and 100-day streaks; first 5 km).
 - A reward each person sets in advance for week 4.
+- Celebrations for winning the week, the friend's milestones and comebacks (see DESIGN.md).
 
 ### Stage 3: personal goals and the long game
 - Personal goals, each private by default:
@@ -183,7 +186,7 @@ The app's voice is a **big-hearted hype coach with a dry roast**. Kim's picks we
 5. **Week:** plan, targets, progress, this week's result.
 6. **Me:** goals, history, settings, privacy.
 
-Design: bright, bold and playful, but clean. Large tap targets. Supports dark mode and larger text sizes.
+Design: follow [DESIGN.md](DESIGN.md), an 80s neon gym look with flip-clock scoreboards. Large tap targets. Supports larger text sizes.
 
 ## 11. Definition of done for Stage 1
 - Kim and Kate can both add it to their home screens, sign in and turn on notifications.

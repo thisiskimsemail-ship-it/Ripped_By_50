@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log a session</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&amp;family=Monoton&amp;family=Big+Shoulders+Display:wght@800&amp;family=Barlow:wght@400;500;600&amp;family=Barlow+Condensed:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#FF2E88}a:hover{color:#ff5fa5}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0D0B1A; color: #F5F2FF; font-family: Barlow, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="display: flex; justify-content: space-between; align-items: center; padding: 20px 20px 14px; border-bottom: 1px solid #3A2F66">
+    <a href="Main.dc.html" aria-label="Close" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F5F2FF">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></a>
+    <div style="font-family: Bungee, sans-serif; font-weight: 400; font-size: 17px; text-transform: uppercase; letter-spacing: 0">Log a session</div>
+    <div style="width: 44px"></div>
+  </div>
+
+  <div style="padding: 20px; display: flex; flex-direction: column; gap: 22px">
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 2px; color: #A79BD0; text-transform: uppercase">What was it</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{types}}" as="t" hint-placeholder-count="6">
+          <button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 2px; color: #A79BD0; text-transform: uppercase">How long</div>
+      <div style="display: flex; align-items: center; justify-content: space-between; background: #05040C; border-radius: 14px; padding: 10px 12px; color: #F5F2FF; box-shadow: 0 0 0 1px #FF2E88, 0 0 14px rgba(255,46,136,0.45)">
+        <button onClick="{{less}}" aria-label="Five minutes less" style="width: 52px; height: 52px; border: 1px solid #A79BD0; background: transparent; color: #F5F2FF; font-family: Bungee, sans-serif; font-weight: 400; font-size: 22px; border-radius: 999px; cursor: pointer">–</button>
+        <div style="display: flex; align-items: baseline; gap: 8px">
+          <div style="display: flex; gap: 4px"><sc-for list="{{minDigits}}" as="d" hint-placeholder-count="2"><div style="position: relative; width: 50px; height: 72px; background: linear-gradient(#1F1A3A 50%, #120F24 50%); border-radius: 8px; box-shadow: 0 0 0 1px #FF2E88, 0 0 12px rgba(255,46,136,0.4); display: flex; align-items: center; justify-content: center; font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 64px; line-height: 1; color: #F5F2FF">{{d.d}}<div style="position: absolute; left: 0; right: 0; top: 35px; height: 2px; background: #0D0B1A"></div></div></sc-for></div>
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 16px; letter-spacing: 2px; color: #F5FF3D; text-transform: uppercase">Min</span>
+        </div>
+        <button onClick="{{more}}" aria-label="Five minutes more" style="width: 52px; height: 52px; border: 0; background: #FF2E88; color: #F5F2FF; font-family: Bungee, sans-serif; font-weight: 400; font-size: 22px; border-radius: 999px; cursor: pointer">+</button>
+      </div>
+      <div style="font-size: 14px; color: #A79BD0">{{minNote}}</div>
+    </div>
+
+    <div style="display: flex; gap: 8px">
+      <button style="flex: 1; height: 52px; border: 1px dashed #A79BD0; background: transparent; color: #F5F2FF; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Add photo</button>
+      <button style="flex: 1; height: 52px; border: 1px solid #3A2F66; background: #1A1530; color: #F5F2FF; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; border-radius: 14px">Today ▾</button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <label for="note" style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 2px; color: #A79BD0; text-transform: uppercase">Note for Kate (optional)</label>
+      <input id="note" placeholder="Hills nearly got me." style="height: 48px; box-sizing: border-box; padding: 0 14px; background: #1A1530; border: 1px solid #3A2F66; color: #F5F2FF; font-family: Barlow, sans-serif; font-size: 16px; border-radius: 14px">
+    </div>
+  </div>
+
+  <div style="margin-top: auto; padding: 0 20px 34px; display: flex; flex-direction: column; gap: 10px">
+    <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 1px; color: #A79BD0; text-transform: uppercase; text-align: center">Apple Watch workouts arrive on their own</div>
+    <a href="Feed.dc.html" style="height: 60px; display: flex; align-items: center; justify-content: center; text-decoration: none; background: #FF2E88; color: #0D0B1A; font-family: Bungee, sans-serif; font-weight: 400; font-size: 18px; letter-spacing: 0; text-transform: uppercase; border-radius: 999px">File it</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { picked: 'Walk', mins: 30 }; }
+  renderVals() {
+    const labels = ['Walk', 'Run', 'Yoga', 'Weights', 'Swim', 'Other'];
+    const base = 'height: 52px; font-family: Bungee, sans-serif; font-weight: 400; font-size: 15px; border-radius: 14px; cursor: pointer;';
+    const types = labels.map((label) => ({
+      label,
+      pick: () => this.setState({ picked: label }),
+      style: base + (this.state.picked === label
+        ? ' background: #FF2E88; color: #0D0B1A; border: 0;'
+        : ' background: #1A1530; color: #F5F2FF; border: 1px solid #3A2F66;')
+    }));
+    const m = this.state.mins;
+    return {
+      types,
+      mins: m,
+      minDigits: String(m).split('').map((d) => ({ d })),
+      less: () => this.setState({ mins: Math.max(5, m - 5) }),
+      more: () => this.setState({ mins: Math.min(240, m + 5) }),
+      minNote: m >= 10 ? 'Streak safe. Ten minutes always counts.' : 'Five more and it counts for the streak.'
+    };
+  }
+}
+</script>
+</body>
+</html>

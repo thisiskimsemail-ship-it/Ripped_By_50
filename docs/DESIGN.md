@@ -1,0 +1,134 @@
+# Ripped by 50: Design Guide
+
+**Version:** Draft 1, 13 December 2026
+**Look:** 80s neon gym, with old-school flip-clock scoreboards.
+**Live mock-ups:** https://claude.ai/artifact/AnTwsRZkg69YrBHCJCwSkj (Home, Log a session, The Feed, Sunday recap, App icon, Milestone celebration)
+**Reference source:** `docs/design/screens/*.dc.html` hold the exact markup for each mock-up screen. Use them for colours, sizes and layout. They are design files, not production code: rebuild them as proper components.
+
+## 1. The idea in one line
+
+A late-night 80s gym where the scoreboard is the hero. Dark room, neon signs, flip-clock numbers, and a bit of cheek.
+
+## 2. It must not look AI-made
+
+Never use:
+- Purple-to-blue gradient washes or soft gradient backgrounds
+- Inter or the system default font for headings
+- Frosted-glass panels
+- Sparkles, or emoji as icons
+- Stock illustrations of people exercising
+- "Welcome back, Kim 👋" style greetings
+- Generic soft cards with faint grey shadows
+
+## 3. Colour
+
+| Token | Hex | Use |
+|---|---|---|
+| `bg` | `#0D0B1A` | App background (near-black purple) |
+| `panel` | `#1A1530` | Panels, list rows, inputs |
+| `line` | `#3A2F66` | Borders and dividers |
+| `text` | `#F5F2FF` | Main text |
+| `muted` | `#A79BD0` | Labels, secondary text |
+| `pink` | `#FF2E88` | Main accent: buttons, active tab, neon edges, "Breaking" |
+| `cyan` | `#22E1FF` | Second neon: wordmark, Flip the mascot |
+| `yellow` | `#F5FF3D` | Highlight: big celebration headlines, Rep's smile |
+| `orange` | `#FF7A1A` | Stripes and confetti only |
+| `tile-top` | `#1F1A3A` | Flip tile, top half |
+| `tile-bottom` | `#120F24` | Flip tile, bottom half |
+| `board` | `#05040C` | Dark scoreboard panels |
+
+Rules:
+- Text on a pink fill is `bg` (dark), never white.
+- Pink, cyan and yellow on `bg` all pass 4.5:1. Check any new pairing for contrast.
+- Stripes are solid bands, never a gradient.
+
+## 4. Type
+
+All from Google Fonts.
+
+| Role | Font | Notes |
+|---|---|---|
+| Wordmark | Monoton | "RIPPED BY 50" only. Cyan with "50" in pink, both glowing. |
+| Headlines and buttons | Bungee | Uppercase. Chunky 80s arcade feel. |
+| Flip-tile numbers | Big Shoulders Display 800 | White on flip tiles. |
+| Labels, tabs, tags | Barlow Condensed 600 to 700 | Uppercase, letter-spaced 1 to 4px. |
+| Body text | Barlow 400 to 600 | Sentence case. 15 to 16px. |
+
+## 5. Signature elements
+
+### Flip tiles (the hero)
+Every important number sits on flip tiles: the streak, minutes when logging, weekly scores, the app icon.
+- One digit per tile.
+- Top half `tile-top`, bottom half `tile-bottom`, hard split with a 2 to 3px `bg` line across the middle.
+- Rounded corners 8 to 12px.
+- Pink neon edge: `box-shadow: 0 0 0 1px #FF2E88, 0 0 12px rgba(255,46,136,0.4)`.
+- Digits in Big Shoulders Display 800, `text`. No glow on the digits.
+- **When a number changes, the tile flips** (rotateX) like a real split-flap board. About 0.5 to 0.9 seconds.
+
+### Neon glow
+- Accent text gets a soft glow: `text-shadow: 0 0 8px rgba(255,46,136,0.7)` (use the matching colour).
+- Main buttons glow: `box-shadow: 0 0 18px rgba(255,46,136,0.6)`.
+- Use glow on accents only. Body text never glows.
+
+### Stripes
+Four thin solid bands under each screen header: pink, orange, yellow, cyan, 4px each.
+
+### "Breaking" ticker
+A dark band under the header. A small pink "Breaking" tag, then scrolling news in Barlow Condensed uppercase.
+
+### Shapes
+- Panels 14px corners. Main buttons are pills (fully rounded). Tags 4px corners.
+- Touch targets at least 44px.
+
+### Icons
+Simple line icons, 2px stroke, drawn as SVG. Never emoji.
+
+## 6. Mascots: Flip and Rep
+
+Two original characters who carry the voice from `VOICE.md` at big moments. They are original designs. Never base them on, or make them look like, any real person.
+
+| | Flip | Rep |
+|---|---|---|
+| What | A flip-clock tile with a face | A dumbbell with a face and raised arms |
+| Colour | Cyan edge, half-closed eyes, flat mouth | Pink plates, beaming yellow smile |
+| Role | The wit: dry, deadpan, understated | The heart: warm, proud, encouraging |
+| Example | "Seven days. Mildly impressive. Don't let it go to your head." | "A week ago this was just an idea. Proud of you. Same time tomorrow?" |
+
+- They appear together at milestones: Flip with the dry line, Rep with the warm one.
+- They gently bob (up and down 6px, 2.4 seconds).
+- Rep alone handles gentle moments (comebacks, tough week). Flip never roasts when the tough week switch is on.
+- Their lines follow every rule and the checklist in `VOICE.md`.
+- Reference drawings are SVG in `docs/design/screens/Celebrate.dc.html`. Refine them, but keep the idea.
+
+## 7. Animation and rewards
+
+| Moment | What happens |
+|---|---|
+| Log any session | Small confetti burst (about 1 second) and the streak tile flips to the new number |
+| Hit 10 minutes while logging | Short "streak safe" message under the counter |
+| Milestone (7, 14, 30, 50, 100 days) | Full celebration screen: neon confetti, big flip tile, Flip and Rep, "Tell Kate" button |
+| Win the week | Confetti on the Sunday recap. Flip delivers the coffee news |
+| Kate hits a milestone | A smaller celebration card for you, with a button to send her a reaction |
+| Comeback after a break | No confetti. Rep appears alone: "Welcome back. The streak resets. You don't." |
+| Tough week switch on | No confetti, no Flip. Calm and quiet |
+
+Rules:
+- Confetti uses the neon colours only: pink, cyan, yellow, orange, white.
+- Keep animations short and skippable with a tap.
+- **Respect "Reduce Motion".** If the phone's reduce motion setting is on, skip confetti and flips and just show the final state.
+- Add a light phone vibration on milestones where the device supports it.
+- No sound by default. Optional later.
+
+## 8. Screens
+
+Match the mock-ups:
+1. **Home:** wordmark and season, stripes, Breaking ticker, streak on flip tiles with rest passes left, today's board (who's done, who's not), team goal bar, glowing "Log a session" button, tab bar (Home, Feed, Week, Me).
+2. **Log a session:** type picker (Walk, Run, Yoga, Weights, Swim, Other), minutes on flip tiles with + and –, photo, date, note for the friend, "File it" button.
+3. **The Feed:** posts with photos and reactions, pink "Breaking" milestone banners, check-ins as mini scoreboards (energy, whole foods, minutes).
+4. **Sunday recap:** "Week 1 · Final", scores on flip tiles side by side, the coffee result, streak stats, photo of the week, Share and "Plan week 2".
+5. **Milestone celebration:** as described in section 7.
+6. **App icon:** "50" on two flip tiles with a pink "Ripped" tag, on `bg`.
+
+## 9. Real photos
+
+The feed and recap are built around Kim and Kate's own photos. Show them large. Never use stock photos.

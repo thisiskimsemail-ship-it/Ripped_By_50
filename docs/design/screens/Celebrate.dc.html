@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Milestone celebration</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&amp;family=Big+Shoulders+Display:wght@800&amp;family=Barlow:wght@400;500;600&amp;family=Barlow+Condensed:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#FF2E88}a:hover{color:#ff5fa5}
+@keyframes fall{0%{transform:translateY(-40px) rotate(0deg);opacity:1}100%{transform:translateY(880px) rotate(540deg);opacity:0.9}}
+@keyframes flip{0%{transform:rotateX(90deg)}60%{transform:rotateX(-12deg)}100%{transform:rotateX(0deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.confetti{position:absolute;top:0;animation-name:fall;animation-timing-function:linear;animation-iteration-count:infinite}
+.fliptile{animation:flip 0.9s ease-out both}
+.bob{animation:bob 2.4s ease-in-out infinite}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #0D0B1A; color: #F5F2FF; font-family: Barlow, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none">
+    <sc-for list="{{pieces}}" as="c" hint-placeholder-count="0">
+      <div class="confetti" style="{{c.style}}"></div>
+    </sc-for>
+  </div>
+
+  <div aria-hidden="true" style="display: flex; flex-direction: column"><div style="height: 4px; background: #FF2E88"></div><div style="height: 4px; background: #FF7A1A"></div><div style="height: 4px; background: #F5FF3D"></div><div style="height: 4px; background: #22E1FF"></div></div>
+
+  <div style="position: relative; padding: 36px 24px 0; display: flex; flex-direction: column; align-items: center; gap: 14px">
+    <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 4px; color: #FF2E88; text-transform: uppercase; text-shadow: 0 0 8px rgba(255,46,136,0.7)">Milestone unlocked</div>
+
+    <div class="fliptile" style="position: relative; width: 132px; height: 184px; background: linear-gradient(#1F1A3A 50%, #120F24 50%); border-radius: 12px; box-shadow: 0 0 0 2px #FF2E88, 0 0 28px rgba(255,46,136,0.55); display: flex; align-items: center; justify-content: center; font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; font-size: 170px; line-height: 1; color: #F5F2FF">7<div style="position: absolute; left: 0; right: 0; top: 91px; height: 3px; background: #0D0B1A"></div></div>
+
+    <h1 style="margin: 0; font-family: Bungee, sans-serif; font-weight: 400; font-size: 30px; line-height: 1.1; text-align: center; color: #F5FF3D; text-shadow: 0 0 10px rgba(245,255,61,0.55)">Days straight</h1>
+  </div>
+
+  <div style="position: relative; padding: 26px 18px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+      <svg class="bob" width="96" height="104" viewBox="0 0 96 104" role="img" aria-label="Flip, the deadpan scoreboard mascot">
+        <rect x="10" y="6" width="76" height="92" rx="10" fill="#1F1A3A" stroke="#22E1FF" stroke-width="3"/>
+        <rect x="11.5" y="52" width="73" height="44.5" rx="0" fill="#120F24"/>
+        <line x1="10" y1="52" x2="86" y2="52" stroke="#0D0B1A" stroke-width="3"/>
+        <circle cx="34" cy="36" r="5" fill="#F5F2FF"/><circle cx="62" cy="36" r="5" fill="#F5F2FF"/>
+        <line x1="27" y1="30" x2="41" y2="30" stroke="#22E1FF" stroke-width="3" stroke-linecap="round"/>
+        <line x1="55" y1="30" x2="69" y2="30" stroke="#22E1FF" stroke-width="3" stroke-linecap="round"/>
+        <line x1="36" y1="72" x2="60" y2="72" stroke="#F5F2FF" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div style="background: #1A1530; border: 1px solid #22E1FF; border-radius: 14px; padding: 10px 12px; font-size: 15px; line-height: 1.35; text-align: center">Seven days. Mildly impressive. Don't let it go to your head.</div>
+      <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 2px; color: #22E1FF; text-transform: uppercase">Flip · the wit</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+      <svg class="bob" width="96" height="104" viewBox="0 0 96 104" role="img" aria-label="Rep, the big-hearted dumbbell mascot">
+        <path d="M30 40 L14 20 M66 40 L82 20" stroke="#FF2E88" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <circle cx="12" cy="17" r="5" fill="#FF2E88"/><circle cx="84" cy="17" r="5" fill="#FF2E88"/>
+        <rect x="4" y="44" width="16" height="44" rx="5" fill="#FF2E88"/>
+        <rect x="76" y="44" width="16" height="44" rx="5" fill="#FF2E88"/>
+        <rect x="20" y="40" width="56" height="52" rx="14" fill="#1F1A3A" stroke="#FF2E88" stroke-width="3"/>
+        <circle cx="38" cy="60" r="4.5" fill="#F5F2FF"/><circle cx="58" cy="60" r="4.5" fill="#F5F2FF"/>
+        <path d="M36 72 Q48 84 60 72" stroke="#F5FF3D" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      </svg>
+      <div style="background: #1A1530; border: 1px solid #FF2E88; border-radius: 14px; padding: 10px 12px; font-size: 15px; line-height: 1.35; text-align: center">A week ago this was just an idea. Proud of you. Same time tomorrow?</div>
+      <div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 2px; color: #FF2E88; text-transform: uppercase">Rep · the heart</div>
+    </div>
+  </div>
+
+  <div style="position: relative; margin-top: auto; padding: 0 20px 34px; display: flex; flex-direction: column; gap: 10px">
+    <button style="height: 58px; border: 0; border-radius: 999px; background: #FF2E88; color: #0D0B1A; font-family: Bungee, sans-serif; font-weight: 400; font-size: 18px; box-shadow: 0 0 18px rgba(255,46,136,0.6); cursor: pointer">Tell Kate</button>
+    <a href="Main.dc.html" style="height: 50px; display: flex; align-items: center; justify-content: center; border: 1px solid #A79BD0; border-radius: 999px; text-decoration: none; color: #F5F2FF; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 16px; letter-spacing: 2px; text-transform: uppercase">Keep it rolling</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const colours = ['#FF2E88', '#22E1FF', '#F5FF3D', '#FF7A1A', '#F5F2FF'];
+    const pieces = [];
+    for (let i = 0; i < 46; i++) {
+      const left = (i * 37) % 100;
+      const w = 6 + (i % 3) * 3;
+      const h = i % 4 === 0 ? w : w * 2;
+      const dur = 3.2 + (i % 7) * 0.45;
+      const delay = -((i * 0.53) % dur);
+      pieces.push({ style: 'left: ' + left + '%; width: ' + w + 'px; height: ' + h + 'px; background: ' + colours[i % 5] + '; border-radius: ' + (i % 4 === 0 ? '50%' : '2px') + '; animation-duration: ' + dur.toFixed(2) + 's; animation-delay: ' + delay.toFixed(2) + 's' });
+    }
+    return { pieces };
+  }
+}
+</script>
+</body>
+</html>
