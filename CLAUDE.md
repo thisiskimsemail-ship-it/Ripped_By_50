@@ -1,0 +1,36 @@
+# CLAUDE.md
+
+Standing instructions for Claude Code on this project.
+
+## The project
+Ripped by 50 is a private iPhone app for a small group of friends (starting with Kim and Kate) to exercise every day, eat whole foods, and keep each other accountable. The full brief is in `docs/BRIEF.md`. Read it before starting any work.
+
+## Working with Kim
+- Kim is the owner. She's an experienced Claude Code user but not a full-time developer.
+- Plan before building. For each stage, share a short plan and get Kim's OK before writing lots of code.
+- Build in small steps. Keep the app building and running after each step.
+- Explain decisions in plain English. Short sentences. No jargon without a one-line explanation.
+- Ask before adding anything that costs money (services, paid tiers, developer accounts).
+- Build Stage 1 first. Don't start Stage 2 or 3 features until Kim says so.
+
+## Technical defaults (confirm with Kim before the first build)
+- Swift and SwiftUI, iOS 17 or later.
+- HealthKit read only: workouts and body mass. Minimum permissions.
+- Sign in with Apple only.
+- Supabase backend (auth, Postgres, storage, realtime, edge functions). Free tier.
+- Offline first. Logs save locally and sync later.
+- Distribution through TestFlight.
+- Weeks run Monday to Sunday in each user's own time zone (default Australia/Melbourne).
+
+## Rules that must not be broken
+- Only invited group members can see anything. No public profiles.
+- Weight and personal goals are private by default. If a weight trend is shared, show direction only, never the number.
+- The app's voice may roast effort, never bodies. No comments on weight, size, shape, appearance or what someone ate. No food guilt.
+- No roasting when a user's tough week switch is on, or when their roast level is Off.
+- Don't use celebrity names, faces or catchphrases anywhere in the app.
+- Australian English in all app text.
+- No secrets or API keys in the repo. Use config files that are git-ignored.
+
+## Quality
+- Write automated tests for streaks, rest-day passes, never miss twice, points and the weekly result, including edge cases around midnight and time zones.
+- Keep the README up to date with setup and run steps.

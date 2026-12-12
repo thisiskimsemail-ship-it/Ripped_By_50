@@ -1,0 +1,200 @@
+# Ripped by 50: Dev Brief
+
+**Owner:** Kim Howells
+**Version:** Draft 1, 13 December 2026
+**Live copy for comments:** Google Doc "3. Dev Brief for Claude Code" in Kim's Summer Fitness App folder. If this file and the Google Doc disagree, ask Kim which is current.
+
+## 1. What we're building
+
+A private iPhone app that helps a small group of friends exercise every day and eat well, and keeps them accountable to each other. It starts with two people, Kim and Kate. It must be easy to add more friends later.
+
+The app should be fun. It keeps the warmth of texting a friend, and handles the things texting can't: remembering progress, holding plans, noticing when someone goes quiet, and giving the nudge so friends don't have to nag.
+
+## 2. The people and what they want
+
+### Kim
+- Wants lots of energy, a daily exercise habit, and connection with friends.
+- Personal goals: lose 10 to 15 kg (summer is the first leg) and run 10 km.
+- Wears an Apple Watch. Has a Withings scale that syncs to Apple Health.
+- All-or-nothing pattern: goes hard for about four weeks, then stops. Sticks with it when accountable to someone else.
+- Wants a kick when she slips. Does not want space.
+- On leave for five weeks, then back to work.
+
+### Kate
+- Wants to feel strong, have energy, keep up on hikes and swims, and fit last spring's clothes. Not weight or shape driven.
+- Does daily yoga and weights. Wants to add cardio.
+- Has an Apple Watch but doesn't wear it, so manual logging must be quick and count the same.
+- Welcomes pep talks, kicks and "a bit of friendly shaming". Wants space only when things are going badly.
+
+### Both agree
+- Something every day, even just 10 minutes. The streak is the goal.
+- Showing up for someone else is what works.
+- Eating well means whole foods. No calorie counting.
+
+## 3. Design principles
+
+Every feature should support at least one of these.
+
+1. **Show progress.** Streaks, calendars and team totals make small progress visible.
+2. **Plan ahead.** Each person sets a weekly plan. The app holds it and checks in on the day.
+3. **Make silence visible.** The app shows who hasn't logged and sends the nudge, so friends don't have to.
+4. **Protect the streak, forgive the slip.** Rest-day passes and "never miss twice" stop one bad day becoming a quit.
+5. **Fresh starts.** Weekly rounds. A bad week ends on Sunday.
+6. **Small, frequent wins.** Reactions, milestones and weekly wins beat one big prize.
+7. **Consistency over intensity.** Points come from hitting your own targets, never from being fitter or doing more than someone else.
+8. **Mostly encouragement, a bit of competition.**
+9. **Fast.** Logging takes under 10 seconds. The daily check-in takes under a minute.
+
+## 4. Platform and technical approach
+
+These are recommendations. Confirm the stack with Kim before building, and flag anything that adds cost or complexity.
+
+- **Native iPhone app** in Swift and SwiftUI, iOS 17 or later. Needed for Apple Health.
+- **Apple Health (HealthKit), read only:** workouts (type, duration, distance) and body mass (from Kim's Withings scale). Ask for the minimum permissions needed.
+- **Sign in with Apple** only. No passwords.
+- **Backend:** Supabase (Postgres, auth, photo storage, realtime updates, edge functions for scheduled jobs and push notifications). Should stay on the free tier at this size. Keeps the door open for a web or Android version later.
+- **Push notifications** through Apple Push Notification service.
+- **Offline first:** logs save on the phone and sync when there's reception.
+- **Distribution:** TestFlight. Kim will set up a paid Apple Developer account.
+- **Time:** each person's week runs Monday to Sunday in their own time zone. Default Australia/Melbourne.
+
+## 5. Key ideas and rules
+
+| Idea | Rule |
+|---|---|
+| Group | A private set of friends. Everything is shared only within the group. Start with one group (Kim and Kate). Support several groups per person later. |
+| Season | A challenge with a start and finish date. Season 1: Monday 14 December 2026 to Sunday 14 March 2027 (13 weeks). Dates editable. Wrap-up at the end. A new season can start any time. |
+| Active day | At least 10 minutes of exercise, from Apple Health or logged by hand. Any type counts: walk, run, yoga, weights, swim, push-ups. |
+| Streak | Consecutive active days. The main number on the home screen. |
+| Rest-day pass | One per person per week (setting: 0 to 2). Using one keeps the streak alive. Unused passes don't roll over. |
+| Never miss twice | One missed day (with no pass) is fine. Two missed days in a row triggers a message to the other group members suggesting they check in. |
+| Weekly plan | Set on Sunday evening for the week ahead: which days, what kind of session, optional time. Visible to the group. |
+| Weekly targets | Each person sets their own, e.g. 7 active days, 4 longer sessions, 5 whole-food days. Changes take effect the following week. |
+| Slow start | For the first three weeks of a season, the app suggests modest targets and warns if someone sets targets far above their starting level. Guards against burning out by week 4. |
+| Busy week mode | Drops that week's targets to a floor (default 3 sessions). No penalty. For work weeks, travel, illness. |
+| Tough week switch | Softens nudges and turns off roasting for that person for 7 days. |
+| Shared session | A session done together, logged by one and confirmed by the other. Counts double. |
+
+### Points and the weekly result
+- 1 point per active day.
+- 1 point per whole-foods day.
+- 3 bonus points for hitting all your weekly targets.
+- Shared sessions count double.
+- The weekly result compares each person's percentage of their own targets, not raw points. The higher percentage "wins the week". A tie means both win.
+- Optional stakes, set by the group, e.g. "Loser buys the coffee". The app records who owes what.
+- A shared team goal for the season, e.g. "150 active days between us", shown as a progress bar.
+
+## 6. Features by stage
+
+### Stage 1: get it on our phones (target: within two weeks)
+- Sign in with Apple. Simple profile (name, photo).
+- Create a group, invite by link or QR code.
+- Create Season 1 with dates and a team goal.
+- Set weekly targets.
+- Log a workout by hand in under 10 seconds: type, minutes, optional note and photo. Log for today or the previous two days. Edit or delete.
+- Import workouts from Apple Health automatically. Avoid double counting if the same workout is also logged by hand.
+- Daily check-in: energy (1 to 5) and "mostly whole foods today?" (yes / partly / no), with optional meal photo.
+- Home screen: my streak, today's status for each group member, team goal progress, this week's progress against targets.
+- Feed: logs, photos and check-ins from the group. Reactions (at least 🔥 💪 👏 😂) and comments.
+- Notifications: when a friend logs ("Kate just did 30 minutes of yoga. Your move."), reactions and comments.
+- Streak, rest-day passes, and never miss twice.
+- Quiet hours and mute.
+
+### Stage 2: make it stick
+- Sunday weekly plan, visible to the group, with day-of reminders.
+- Escalating nudges: gentle at 6pm, cheekier at 8pm if not logged (times adjustable).
+- Sunday recap card: who won the week, streaks, team progress, best photo, who owes coffee. Easy to screenshot.
+- Busy week mode and tough week switch.
+- Slow start target guidance.
+- Shared sessions (count double), including a standing weekly session.
+- Stakes.
+- Roast level setting per person.
+- Milestone badges (7, 30, 50 and 100-day streaks; first 5 km).
+- A reward each person sets in advance for week 4.
+
+### Stage 3: personal goals and the long game
+- Personal goals, each private by default:
+  - **Distance goal** (e.g. run 10 km), tracked from Apple Health runs, with an optional walk-run plan that builds to 5 km then 10 km.
+  - **Weight trend** from Apple Health. Private by default. If shared, show only the direction of the trend, never the number.
+  - **Custom goal** in the person's own words (e.g. "keep up on hikes"), checked off monthly.
+- Monthly check-in day: optional weigh-in, progress run and private progress photo. The group sees only "check-in done".
+- Energy chart over the season.
+- End-of-season wrap-up.
+- "Back to work" plan: a prompt to set a work-week routine before leave ends.
+- Multiple groups, adding new friends.
+- Apple Watch quick-log (later).
+
+## 7. Voice and tone
+
+The app's voice is a **big-hearted hype coach with a dry roast**. Kim's picks were The Rock, Arnold Schwarzenegger and Jason Momoa. Kate's was Colin Jost. Use this as a guide to tone only. Never use their names, faces or catchphrases in the app.
+
+- Loud, cheerful and over the top when someone wins.
+- Dry and cheeky when someone slacks off.
+- Short. One or two lines.
+- Australian English (kilometres, colour; "mate" is fine in moderation).
+
+### Roast level (per person setting)
+- **Off:** encouragement only.
+- **Mild** (default): gentle cheek.
+- **Spicy:** proper ribbing.
+
+### Hard rules
+- Roast effort only, never bodies. No comments on weight, size, shape, appearance or what someone ate.
+- Never guilt-trip about food. Whole-foods check-ins are celebrated, not judged.
+- No roasting while the tough week switch is on.
+
+### Example lines
+- Logged: "Boom. Day 12. You're making this look easy."
+- Friend logged: "Kate just smashed 30 minutes of yoga. Your move."
+- 6pm nudge (mild): "Ten minutes. That's one episode of something you'll forget anyway."
+- 8pm nudge (spicy): "Bold strategy, sitting down all day. Let's see how it plays out."
+- Two missed days, to the friend: "Kim's been quiet for two days. Might be time for a call."
+- To the person: "Two days off. Not a crisis. Let's not make it a trilogy."
+- Week won: "Week 3 is yours. Kate's buying the coffee."
+
+## 8. Privacy and data
+- Only invited group members can see anything. No public profiles, no discovery.
+- Weight and personal goals are private by default. Each person chooses what to share.
+- Photos are visible only to the group.
+- Read from Apple Health only what's needed. Never write to it in Stage 1.
+- Each person can download their data and delete their account and all their data.
+- Store secrets safely. No keys in the repo.
+
+## 9. Data model (starting point)
+- **User:** id, name, photo, time zone, roast level, quiet hours, settings.
+- **Group:** id, name, invite code, members.
+- **Season:** id, group, name, start date, end date, team goal, stakes.
+- **WeeklyTargets:** user, season, week start, active days, sessions, whole-food days, busy week flag.
+- **WeeklyPlan:** user, week start, planned sessions (day, type, time).
+- **Activity:** id, user, date, type, minutes, distance, source (manual or Apple Health), Health id for de-duplication, note, photo, shared-with user.
+- **DailyCheckIn:** user, date, energy (1 to 5), whole foods (yes / partly / no), photo.
+- **Reaction** and **Comment:** on activities and check-ins.
+- **RestPassUse:** user, date.
+- **PersonalGoal** (Stage 3): user, type, target, visibility.
+- **BodyMeasurement** (Stage 3): user, date, weight, private.
+
+## 10. Screens
+1. **Home:** streak, today's status for everyone, week progress, team goal, big "Log" button.
+2. **Log:** one screen, type picker with recent types first, minutes, optional photo and note.
+3. **Check-in:** energy and whole foods, one tap each.
+4. **Feed:** group activity with reactions and comments.
+5. **Week:** plan, targets, progress, this week's result.
+6. **Me:** goals, history, settings, privacy.
+
+Design: bright, bold and playful, but clean. Large tap targets. Supports dark mode and larger text sizes.
+
+## 11. Definition of done for Stage 1
+- Kim and Kate can both install it through TestFlight and sign in.
+- Kim's Apple Watch workouts appear automatically without duplicates.
+- Kate can log a session by hand in under 10 seconds.
+- Each sees the other's logs and photos in the feed within a few seconds and can react.
+- Streaks, rest-day passes and never miss twice work correctly across time zones and around midnight.
+- Logging works offline and syncs later.
+- Automated tests cover streak, points and weekly result logic.
+- The README explains how to set up and run the project.
+
+## 12. Open questions
+- Final app name. "Ripped by 50" is the working name.
+- Exact Season 1 dates and team goal.
+- Stakes for the weekly result.
+- Kate's email and Apple ID for TestFlight.
