@@ -8,15 +8,15 @@ const SUN = addDays(WEEK, 6);
 const days = (n: number) => dateRange(WEEK, addDays(WEEK, n - 1));
 const food = (dates: LocalDate[], v: WholeFoods = 'yes') => dates.map((date) => ({ date, wholeFoods: v }));
 
-const kimTargets: WeeklyTargets = { activeDays: 7, longSessions: 4, wholeFoodDays: 5 };
-const kateTargets: WeeklyTargets = { activeDays: 5, longSessions: 2, wholeFoodDays: 3 };
+const kimTargets: WeeklyTargets = { activeDays: 7, cardioSessions: 4, weightsSessions: 0, wholeFoodDays: 5 };
+const kateTargets: WeeklyTargets = { activeDays: 5, cardioSessions: 2, weightsSessions: 0, wholeFoodDays: 3 };
 
 describe('points', () => {
 	it('1 per active day, 1 per whole-foods day, 3 bonus for hitting every target', () => {
 		const s = summariseWeek({
 			weekStart: WEEK,
 			targets: kimTargets,
-			activities: days(7).map((date, i) => ({ date, minutes: i < 4 ? 40 : 15 })),
+			activities: days(7).map((date, i) => ({ date, type: 'walk', minutes: i < 4 ? 40 : 15 })),
 			checkIns: food(days(5))
 		});
 		expect(s.activeDays).toBe(7);
@@ -31,7 +31,7 @@ describe('points', () => {
 		const s = summariseWeek({
 			weekStart: WEEK,
 			targets: kimTargets,
-			activities: days(7).map((date) => ({ date, minutes: 15 })), // no long sessions
+			activities: days(7).map((date) => ({ date, type: 'walk', minutes: 15 })), // no long sessions
 			checkIns: food(days(5))
 		});
 		expect(s.hitAllTargets).toBe(false);
@@ -58,9 +58,9 @@ describe('points', () => {
 			weekStart: WEEK,
 			targets: kimTargets,
 			activities: [
-				{ date: addDays(WEEK, -1), minutes: 60 }, // Sunday before
-				{ date: SUN, minutes: 60 },
-				{ date: addDays(SUN, 1), minutes: 60 } // Monday after
+				{ date: addDays(WEEK, -1), type: 'walk', minutes: 60 }, // Sunday before
+				{ date: SUN, type: 'walk', minutes: 60 },
+				{ date: addDays(SUN, 1), type: 'walk', minutes: 60 } // Monday after
 			],
 			checkIns: []
 		});
@@ -73,8 +73,8 @@ describe('points', () => {
 			weekStart: WEEK,
 			targets: kimTargets,
 			activities: [
-				{ date: WEEK, minutes: 20 },
-				{ date: WEEK, minutes: 20 }
+				{ date: WEEK, type: 'walk', minutes: 20 },
+				{ date: WEEK, type: 'walk', minutes: 20 }
 			],
 			checkIns: []
 		});
@@ -87,11 +87,11 @@ describe('rest passes and targets', () => {
 	it('a rest-pass day counts towards the active-days target but earns no point', () => {
 		const activities = days(7)
 			.filter((_, i) => i !== 2)
-			.map((date) => ({ date, minutes: 20 }));
+			.map((date) => ({ date, type: 'walk', minutes: 20 }));
 		const streak = computeStreak({ activities, today: SUN, startDate: WEEK });
 		const s = summariseWeek({
 			weekStart: WEEK,
-			targets: { activeDays: 7, longSessions: 0, wholeFoodDays: 0 },
+			targets: { activeDays: 7, cardioSessions: 0, weightsSessions: 0, wholeFoodDays: 0 },
 			activities,
 			checkIns: [],
 			dayStatuses: streak.days
@@ -107,8 +107,8 @@ describe('percentage of your own targets', () => {
 	it('averages progress across the targets set, each capped at 100%', () => {
 		const s = summariseWeek({
 			weekStart: WEEK,
-			targets: { activeDays: 4, longSessions: 2, wholeFoodDays: 0 }, // food target not set
-			activities: days(7).map((date) => ({ date, minutes: 15 })), // 7/4 active, 0/2 long
+			targets: { activeDays: 4, cardioSessions: 2, weightsSessions: 0, wholeFoodDays: 0 }, // food target not set
+			activities: days(7).map((date) => ({ date, type: 'walk', minutes: 15 })), // 7/4 active, 0/2 long
 			checkIns: []
 		});
 		expect(s.percent).toBeCloseTo(0.5); // (100% + 0%) / 2
@@ -117,8 +117,8 @@ describe('percentage of your own targets', () => {
 	it('no targets set means 0%, not a free win', () => {
 		const s = summariseWeek({
 			weekStart: WEEK,
-			targets: { activeDays: 0, longSessions: 0, wholeFoodDays: 0 },
-			activities: days(7).map((date) => ({ date, minutes: 60 })),
+			targets: { activeDays: 0, cardioSessions: 0, weightsSessions: 0, wholeFoodDays: 0 },
+			activities: days(7).map((date) => ({ date, type: 'walk', minutes: 60 })),
 			checkIns: []
 		});
 		expect(s.percent).toBe(0);
@@ -132,15 +132,15 @@ describe('the weekly result', () => {
 		// long-session target she doesn't touch.
 		const kim = summariseWeek({
 			weekStart: WEEK,
-			targets: { activeDays: 7, longSessions: 4, wholeFoodDays: 7 },
-			activities: days(7).map((date) => ({ date, minutes: 15 })), // 7/7 active, 0/4 long
+			targets: { activeDays: 7, cardioSessions: 4, weightsSessions: 0, wholeFoodDays: 7 },
+			activities: days(7).map((date) => ({ date, type: 'walk', minutes: 15 })), // 7/7 active, 0/4 long
 			checkIns: food(days(7)) // 7/7
 		});
 		// Kate does less, but gets closer to her own targets.
 		const kate = summariseWeek({
 			weekStart: WEEK,
 			targets: kateTargets,
-			activities: days(5).map((date, i) => ({ date, minutes: i < 2 ? 35 : 15 })), // 5/5, 2/2
+			activities: days(5).map((date, i) => ({ date, type: 'walk', minutes: i < 2 ? 35 : 15 })), // 5/5, 2/2
 			checkIns: food(days(2)) // 2/3
 		});
 		expect(kim.points).toBe(14);
@@ -160,7 +160,7 @@ describe('the weekly result', () => {
 		const perfect = summariseWeek({
 			weekStart: WEEK,
 			targets: kateTargets,
-			activities: days(5).map((date) => ({ date, minutes: 35 })),
+			activities: days(5).map((date) => ({ date, type: 'walk', minutes: 35 })),
 			checkIns: food(days(3))
 		});
 		const r = weeklyResult([
@@ -174,8 +174,8 @@ describe('the weekly result', () => {
 	it('treats tiny rounding differences as a tie', () => {
 		const base = summariseWeek({
 			weekStart: WEEK,
-			targets: { activeDays: 3, longSessions: 3, wholeFoodDays: 3 },
-			activities: [{ date: WEEK, minutes: 15 }],
+			targets: { activeDays: 3, cardioSessions: 3, weightsSessions: 0, wholeFoodDays: 3 },
+			activities: [{ date: WEEK, type: 'walk', minutes: 15 }],
 			checkIns: []
 		});
 		const r = weeklyResult([
@@ -195,5 +195,45 @@ describe('the weekly result', () => {
 		expect(r.winners).toEqual(['b']);
 		expect(r.ranking.map((x) => x.id)).toEqual(['b', 'c', 'a']);
 		expect(weeklyResult([]).winners).toEqual([]);
+	});
+});
+
+describe('cardio and weights goals', () => {
+	const targets: WeeklyTargets = { activeDays: 0, cardioSessions: 2, weightsSessions: 2, wholeFoodDays: 0 };
+	const act = (day: number, type: string, minutes: number) => ({ date: addDays(WEEK, day), type, minutes });
+	it('counts 30 minutes or more of the right kind, each towards its own goal', () => {
+		const s = summariseWeek({
+			weekStart: WEEK,
+			targets,
+			activities: [act(0, 'walk', 30), act(1, 'row', 45), act(2, 'weights', 30), act(3, 'bike', 60)],
+			checkIns: []
+		});
+		expect(s.cardioSessions).toBe(3);
+		expect(s.weightsSessions).toBe(1);
+		// Cardio is capped at its goal; weights is half done.
+		expect(s.percent).toBeCloseTo(0.75);
+		expect(s.hitAllTargets).toBe(false);
+	});
+	it('does not count short sessions, yoga or "other" for either', () => {
+		const s = summariseWeek({
+			weekStart: WEEK,
+			targets,
+			activities: [act(0, 'run', 29), act(1, 'weights', 20), act(2, 'yoga', 60), act(3, 'other', 60)],
+			checkIns: []
+		});
+		expect(s.cardioSessions).toBe(0);
+		expect(s.weightsSessions).toBe(0);
+		expect(s.longSessions).toBe(2);
+		expect(s.percent).toBe(0);
+	});
+	it('skips a goal set to zero', () => {
+		const s = summariseWeek({
+			weekStart: WEEK,
+			targets: { ...targets, weightsSessions: 0 },
+			activities: [act(0, 'swim', 30), act(1, 'walk', 35)],
+			checkIns: []
+		});
+		expect(s.percent).toBe(1);
+		expect(s.hitAllTargets).toBe(true);
 	});
 });

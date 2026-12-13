@@ -14,7 +14,7 @@
 	import Screen from '#lib/components/Screen.svelte';
 	import { COACH_NAME, standingLine } from '#lib/coach.ts';
 	import { addDays, canLogFor, daysBetween, localDateOf, weekStart, type LocalDate } from '#lib/core/dates.ts';
-	import { LONG_SESSION_MINUTES, weeklyResult } from '#lib/core/points.ts';
+	import { CARDIO_TYPES, LONG_SESSION_MINUTES, WEIGHTS_TYPE, weeklyResult } from '#lib/core/points.ts';
 	import { ACTIVE_DAY_MINUTES, minutesByDay } from '#lib/core/streak.ts';
 	import { logs, TYPE_LABELS } from '#lib/logs.svelte.ts';
 	import { groupTargets } from '#lib/quest-data.svelte.ts';
@@ -48,7 +48,8 @@
 				streak: w.streak,
 				rows: [
 					{ label: 'Active days', done: w.summary.activeDays + w.summary.restDays, target: w.targets.activeDays },
-					{ label: '30+ min', done: w.summary.longSessions, target: w.targets.longSessions },
+					{ label: 'Cardio 30', done: w.summary.cardioSessions, target: w.targets.cardioSessions },
+						{ label: 'Weights 30', done: w.summary.weightsSessions, target: w.targets.weightsSessions },
 					{ label: 'Martha days', done: w.summary.wholeFoodDays, target: w.targets.wholeFoodDays }
 				].filter((r) => r.target > 0)
 			};
@@ -113,9 +114,9 @@
 		const active = [...minutesByDay(mine).values()].filter((m) => m >= ACTIVE_DAY_MINUTES).length;
 		const martha = new Set(logs.checkIns.filter((c) => c.user_id === app.userId && c.whole_foods === 'yes' && c.date <= today && c.date >= from).map((c) => c.date)).size;
 		return [
-			{ label: 'Sessions', value: mine.length },
 			{ label: 'Active days', value: active },
-			{ label: '30+ min', value: mine.filter((a) => a.minutes >= LONG_SESSION_MINUTES).length },
+			{ label: 'Cardio 30', value: mine.filter((a) => a.minutes >= LONG_SESSION_MINUTES && CARDIO_TYPES.includes(a.type)).length },
+			{ label: 'Weights 30', value: mine.filter((a) => a.minutes >= LONG_SESSION_MINUTES && a.type === WEIGHTS_TYPE).length },
 			{ label: 'Martha days', value: martha }
 		];
 	});

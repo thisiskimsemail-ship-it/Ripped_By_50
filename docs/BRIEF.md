@@ -20,3 +20,4 @@ A bell at the top of Home opens "From Chet": the last 30 days of what Coach Chet
 - **Under the bell.** What Chet announces in the chat (season start, side quest, recap, everyone moved, badges, milestones) is also kept under each member's bell. His replies to questions in the chat are not.
 - **Sunday goals prompt.** At 5pm each Sunday in a season Chet asks each person to look over next week's goals. It opens the targets screen; changes start on Monday.
 - **Rowing** is a kind of session.
+- **Cardio and weights goals (Kim's decision, 14 Dec 2026).** The single "30+ min" weekly goal is replaced by two: "30 min cardio" (a walk, run, swim, ride or row of 30 minutes or more) and "30 min weights". Each person sets their own number; both start at 2. Yoga and "other" count for neither. Existing weeks were given 2 and 2.

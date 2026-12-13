@@ -4,7 +4,8 @@ import { effectiveWeekForChange, targetsFor, type TargetRow } from './targets';
 const row = (week_start: string, active_days: number): TargetRow => ({
 	week_start,
 	active_days,
-	long_sessions: 2,
+	cardio_sessions: 2,
+	weights_sessions: 2,
 	whole_food_days: 4
 });
 

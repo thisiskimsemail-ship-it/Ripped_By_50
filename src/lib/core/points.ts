@@ -9,7 +9,9 @@
  * - Highest percentage wins. A tie means everyone tied wins.
  *
  * ★ Decisions worth Kim confirming:
- * - A "longer session" is one of 30 minutes or more.
+ * - A "longer session" is one of 30 minutes or more. The two session goals count
+ *   those: cardio (walk, run, swim, ride, row) and weights. Yoga and "other" count
+ *   for neither. (They replaced a single "longer sessions" goal on 14 Dec 2026.)
  * - Rest-pass days count towards the active-days target (that's what the pass
  *   protects) but don't earn the active-day point.
  * - Each target's progress is capped at 100%, and the week's percentage is the
@@ -22,6 +24,9 @@ import { addDays, dateRange, type LocalDate } from './dates';
 import { ACTIVE_DAY_MINUTES, minutesByDay, type DayStatus } from './streak';
 
 export const LONG_SESSION_MINUTES = 30;
+/** Kinds of session that count towards the cardio goal. */
+export const CARDIO_TYPES: readonly string[] = ['walk', 'run', 'swim', 'bike', 'row'];
+export const WEIGHTS_TYPE = 'weights';
 export const POINTS_PER_ACTIVE_DAY = 1;
 export const POINTS_PER_WHOLE_FOODS_DAY = 1;
 export const ALL_TARGETS_BONUS = 3;
@@ -30,7 +35,8 @@ export type WholeFoods = 'yes' | 'partly' | 'no';
 
 export interface WeeklyTargets {
 	activeDays: number; // 0–7
-	longSessions: number; // sessions of LONG_SESSION_MINUTES or more
+	cardioSessions: number; // cardio sessions of LONG_SESSION_MINUTES or more
+	weightsSessions: number; // weights sessions of LONG_SESSION_MINUTES or more
 	wholeFoodDays: number; // 0–7
 }
 
@@ -38,7 +44,7 @@ export interface WeekInput {
 	/** The Monday this week starts on (person's own time zone). */
 	weekStart: LocalDate;
 	targets: WeeklyTargets;
-	activities: { date: LocalDate; minutes: number }[];
+	activities: { date: LocalDate; minutes: number; type?: string }[];
 	checkIns: { date: LocalDate; wholeFoods: WholeFoods }[];
 	/** Day statuses from computeStreak, so rest passes are recognised. */
 	dayStatuses?: Map<LocalDate, DayStatus>;
@@ -48,6 +54,8 @@ export interface WeekSummary {
 	activeDays: number;
 	restDays: number;
 	longSessions: number;
+	cardioSessions: number;
+	weightsSessions: number;
 	wholeFoodDays: number;
 	points: number;
 	hitAllTargets: boolean;
@@ -64,7 +72,10 @@ export function summariseWeek(input: WeekInput): WeekSummary {
 
 	const activeDays = days.filter((d) => (minutes.get(d) ?? 0) >= ACTIVE_DAY_MINUTES).length;
 	const restDays = days.filter((d) => input.dayStatuses?.get(d) === 'rest').length;
-	const longSessions = weekActivities.filter((a) => a.minutes >= LONG_SESSION_MINUTES).length;
+	const long = weekActivities.filter((a) => a.minutes >= LONG_SESSION_MINUTES);
+	const longSessions = long.length;
+	const cardioSessions = long.filter((a) => CARDIO_TYPES.includes(a.type ?? '')).length;
+	const weightsSessions = long.filter((a) => a.type === WEIGHTS_TYPE).length;
 
 	// One check-in per day; if there are several, the last one wins.
 	const foodByDay = new Map<LocalDate, WholeFoods>();
@@ -74,7 +85,8 @@ export function summariseWeek(input: WeekInput): WeekSummary {
 	const t = input.targets;
 	const progress: number[] = [];
 	if (t.activeDays > 0) progress.push(Math.min(1, (activeDays + restDays) / t.activeDays));
-	if (t.longSessions > 0) progress.push(Math.min(1, longSessions / t.longSessions));
+	if (t.cardioSessions > 0) progress.push(Math.min(1, cardioSessions / t.cardioSessions));
+	if (t.weightsSessions > 0) progress.push(Math.min(1, weightsSessions / t.weightsSessions));
 	if (t.wholeFoodDays > 0) progress.push(Math.min(1, wholeFoodDays / t.wholeFoodDays));
 
 	const percent = progress.length ? progress.reduce((a, b) => a + b, 0) / progress.length : 0;
@@ -85,7 +97,7 @@ export function summariseWeek(input: WeekInput): WeekSummary {
 		wholeFoodDays * POINTS_PER_WHOLE_FOODS_DAY +
 		(hitAllTargets ? ALL_TARGETS_BONUS : 0);
 
-	return { activeDays, restDays, longSessions, wholeFoodDays, points, hitAllTargets, percent };
+	return { activeDays, restDays, longSessions, cardioSessions, weightsSessions, wholeFoodDays, points, hitAllTargets, percent };
 }
 
 export interface WeeklyResult<Id extends string = string> {

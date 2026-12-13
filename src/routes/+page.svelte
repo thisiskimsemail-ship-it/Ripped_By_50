@@ -88,7 +88,8 @@
 					streak: w.streak,
 					rows: [
 						{ label: 'Active days', done: w.summary.activeDays + w.summary.restDays, target: w.targets.activeDays },
-						{ label: '30+ min', done: w.summary.longSessions, target: w.targets.longSessions },
+						{ label: 'Cardio 30', done: w.summary.cardioSessions, target: w.targets.cardioSessions },
+						{ label: 'Weights 30', done: w.summary.weightsSessions, target: w.targets.weightsSessions },
 						{ label: 'Martha days', done: w.summary.wholeFoodDays, target: w.targets.wholeFoodDays }
 					].filter((r) => r.target > 0),
 					raw: w.summary.percent
@@ -227,7 +228,8 @@
 			best: mine.best,
 			daysLeft: 6 - daysBetween(weekStart(today), today),
 			active: row('Active days'),
-			long: row('30+ min'),
+			cardio: row('Cardio 30'),
+			weights: row('Weights 30'),
 			martha: row('Martha days'),
 			percent: me.percent,
 			todayMinutes: todays.reduce((n, a) => n + a.minutes, 0),

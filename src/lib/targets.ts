@@ -10,14 +10,15 @@ import type { WeeklyTargets } from './core/points';
 export interface TargetRow {
 	week_start: LocalDate;
 	active_days: number;
-	long_sessions: number;
+	cardio_sessions: number;
+	weights_sessions: number;
 	whole_food_days: number;
 }
 
-export const DEFAULT_TARGETS: WeeklyTargets = { activeDays: 5, longSessions: 2, wholeFoodDays: 4 };
+export const DEFAULT_TARGETS: WeeklyTargets = { activeDays: 5, cardioSessions: 2, weightsSessions: 2, wholeFoodDays: 4 };
 
 export function toTargets(row: TargetRow): WeeklyTargets {
-	return { activeDays: row.active_days, longSessions: row.long_sessions, wholeFoodDays: row.whole_food_days };
+	return { activeDays: row.active_days, cardioSessions: row.cardio_sessions, weightsSessions: row.weights_sessions, wholeFoodDays: row.whole_food_days };
 }
 
 /** The targets in force for the week containing `date`, or null if none set yet. */

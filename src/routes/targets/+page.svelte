@@ -17,7 +17,8 @@
 	let rows = $state<TargetRow[]>([]);
 	let loaded = $state(false);
 	let active = $state(DEFAULT_TARGETS.activeDays);
-	let long = $state(DEFAULT_TARGETS.longSessions);
+	let cardio = $state(DEFAULT_TARGETS.cardioSessions);
+	let weights = $state(DEFAULT_TARGETS.weightsSessions);
 	let food = $state(DEFAULT_TARGETS.wholeFoodDays);
 	let busy = $state(false);
 	let saved = $state('');
@@ -27,7 +28,7 @@
 		if (!app.userId) return;
 		void supabase
 			.from('weekly_targets')
-			.select('week_start, active_days, long_sessions, whole_food_days')
+			.select('week_start, active_days, cardio_sessions, weights_sessions, whole_food_days')
 			.eq('user_id', app.userId)
 			.then(({ data }) => {
 				rows = data ?? [];
@@ -35,7 +36,8 @@
 				const latest = [...rows].sort((a, b) => b.week_start.localeCompare(a.week_start))[0];
 				if (latest) {
 					active = latest.active_days;
-					long = latest.long_sessions;
+					cardio = latest.cardio_sessions;
+					weights = latest.weights_sessions;
 					food = latest.whole_food_days;
 				}
 				loaded = true;
@@ -54,7 +56,8 @@
 			user_id: app.userId,
 			week_start: startsFrom,
 			active_days: active,
-			long_sessions: long,
+			cardio_sessions: cardio,
+			weights_sessions: weights,
 			whole_food_days: food,
 			updated_at: new Date().toISOString()
 		});
@@ -68,7 +71,7 @@
 			return;
 		}
 		saved = current ? 'Saved. These start on Monday.' : 'Saved. These count from this week.';
-		rows = [...rows.filter((r) => r.week_start !== startsFrom), { week_start: startsFrom, active_days: active, long_sessions: long, whole_food_days: food }];
+		rows = [...rows.filter((r) => r.week_start !== startsFrom), { week_start: startsFrom, active_days: active, cardio_sessions: cardio, weights_sessions: weights, whole_food_days: food }];
 	}
 </script>
 
@@ -89,10 +92,17 @@
 			</div>
 			<div class="target panel">
 				<div>
-					<h3 class="label">Longer sessions</h3>
-					<p>{LONG_SESSION_MINUTES} minutes or more.</p>
+					<h3 class="label">{LONG_SESSION_MINUTES} min cardio</h3>
+					<p>A walk, run, swim, ride or row of {LONG_SESSION_MINUTES} minutes or more.</p>
 				</div>
-				<Stepper bind:value={long} min={0} max={14} label="longer sessions" />
+				<Stepper bind:value={cardio} min={0} max={14} label="cardio sessions" />
+			</div>
+			<div class="target panel">
+				<div>
+					<h3 class="label">{LONG_SESSION_MINUTES} min weights</h3>
+					<p>A weights session of {LONG_SESSION_MINUTES} minutes or more.</p>
+				</div>
+				<Stepper bind:value={weights} min={0} max={14} label="weights sessions" />
 			</div>
 			<div class="target panel">
 				<div>

@@ -25,7 +25,7 @@ class GroupTargets {
 		const key = ids.join(',');
 		if (!ids.length || key === this.loadedFor) return;
 		this.loadedFor = key;
-		const { data } = await supabase.from('weekly_targets').select('user_id, week_start, active_days, long_sessions, whole_food_days').in('user_id', ids);
+		const { data } = await supabase.from('weekly_targets').select('user_id, week_start, active_days, cardio_sessions, weights_sessions, whole_food_days').in('user_id', ids);
 		this.rows = data ?? [];
 	}
 

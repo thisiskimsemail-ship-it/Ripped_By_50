@@ -62,7 +62,8 @@
 					streak: w.streak,
 					stats: [
 						{ label: 'Active', done: w.summary.activeDays + w.summary.restDays, target: w.targets.activeDays },
-						{ label: '30+ min', done: w.summary.longSessions, target: w.targets.longSessions },
+						{ label: 'Cardio 30', done: w.summary.cardioSessions, target: w.targets.cardioSessions },
+						{ label: 'Weights 30', done: w.summary.weightsSessions, target: w.targets.weightsSessions },
 						{ label: 'Martha', done: w.summary.wholeFoodDays, target: w.targets.wholeFoodDays }
 					].filter((s) => s.target > 0)
 				};

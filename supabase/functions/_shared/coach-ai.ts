@@ -46,7 +46,8 @@ export interface CoachFacts {
 	daysLeft: number;
 	/** This week against the person's own targets: [done, target]. */
 	active: [number, number];
-	long: [number, number];
+	cardio: [number, number];
+	weights: [number, number];
 	martha: [number, number];
 	percent: number;
 	/** Minutes moved today and what kind of sessions. */
@@ -81,11 +82,12 @@ export function cleanFacts(input: unknown): CoachFacts | null {
 	const best = int(f.best, 2000);
 	const daysLeft = int(f.daysLeft, 6);
 	const active = pair(f.active, 7);
-	const long = pair(f.long, 14);
+	const cardio = pair(f.cardio, 14);
+	const weights = pair(f.weights, 14);
 	const martha = pair(f.martha, 7);
 	const percent = int(f.percent, 100);
 	const todayMinutes = int(f.todayMinutes, 1440);
-	if (streak === null || best === null || daysLeft === null || !active || !long || !martha || percent === null || todayMinutes === null) return null;
+	if (streak === null || best === null || daysLeft === null || !active || !cardio || !weights || !martha || percent === null || todayMinutes === null) return null;
 	const todayTypes = Array.isArray(f.todayTypes) ? [...new Set(f.todayTypes.filter((t): t is string => SESSION_TYPES.includes(t as never)))].slice(0, 4) : [];
 	const friends = (Array.isArray(f.friends) ? f.friends : [])
 		.slice(0, 8)
@@ -103,7 +105,8 @@ export function cleanFacts(input: unknown): CoachFacts | null {
 		best: Math.max(best, streak),
 		daysLeft,
 		active,
-		long,
+		cardio,
+		weights,
 		martha,
 		percent,
 		todayMinutes,
@@ -161,7 +164,8 @@ export function factsText(opts: {
 	// The best run is only worth a mention when it is something to chase.
 	lines.push(`Streak: ${f.streak} ${f.streak === 1 ? 'day' : 'days'} in a row.${f.best > f.streak ? ` Their longest so far was ${f.best}.` : ''}`);
 	const targets = [`active days ${f.active[0]} of ${f.active[1]}`];
-	if (f.long[1] > 0) targets.push(`sessions of 30 minutes or more ${f.long[0]} of ${f.long[1]}`);
+	if (f.cardio[1] > 0) targets.push(`cardio sessions of 30 minutes or more ${f.cardio[0]} of ${f.cardio[1]}`);
+	if (f.weights[1] > 0) targets.push(`weights sessions of 30 minutes or more ${f.weights[0]} of ${f.weights[1]}`);
 	if (f.martha[1] > 0) targets.push(`Martha days ${f.martha[0]} of ${f.martha[1]}`);
 	lines.push(`This week against ${name}'s own targets: ${targets.join('; ')}. That is ${f.percent}% of the week's targets.`);
 	if (opts.questName) {

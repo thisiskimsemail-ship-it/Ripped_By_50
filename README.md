@@ -258,7 +258,7 @@ The core rules follow BRIEF.md. Where the brief left a choice open, these are th
 2. A rest day keeps the streak alive but doesn't add to the count.
 3. A missed day with no pass resets the streak to 0.
 4. Only a "yes" on whole foods scores a point. "Partly" doesn't.
-5. A "longer session" is 30 minutes or more.
+5. A "longer session" is 30 minutes or more. Two weekly goals count them: cardio (walk, run, swim, ride, row) and weights. Yoga and "other" count for neither.
 6. Rest-pass days count towards your active-days target, but don't earn the active-day point.
 7. The week's percentage is the average of your targets, each capped at 100%.
 
