@@ -37,7 +37,7 @@
 
 <Screen title="Quest log" back="/">
 	<h2 class="headline">Side quests, <span class="glow">from Coach Chet.</span></h2>
-	<p class="muted">One a week, every Monday. Optional, and mostly won together. A finished quest earns a badge.</p>
+	<p class="muted">One a week, every Monday. Optional, and mostly won together. A finished quest earns a badge. <a href="/badges">See all your badges</a>.</p>
 
 	{#if !now}
 		<div class="panel">
@@ -72,6 +72,9 @@
 	.muted {
 		margin: 0;
 		color: var(--muted);
+	}
+	.muted a {
+		color: var(--cyan);
 	}
 	.tally {
 		margin: 4px 0 0;

@@ -142,6 +142,7 @@
 
 	{#if !firstTime}
 		<nav class="go" aria-label="Your set-up">
+			<a class="panel" href="/badges"><span class="label">Your badges</span><span>What you've earned, and what's next.</span></a>
 			<a class="panel" href="/targets"><span class="label">Your targets</span><span>What a good week looks like for you.</span></a>
 			<a class="panel" href="/group"><span class="label">Your group</span><span>Who's in, and the invite link.</span></a>
 		</nav>

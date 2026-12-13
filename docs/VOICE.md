@@ -151,3 +151,8 @@ Coach Chet leaves a comment under a post in the Feed when it is a moment. People
 - **Fit checks get outfit hype.** "Girrrl, you are smokin'. That is a look." He hypes the outfit, the look and the confidence. He can't see the photo, so he never names a colour or an item, and he never mentions size, shape, weight or any part of the body. Written lines only.
 - **Gentle days.** In a tough week, with roast level Off, or on Christmas or New Year's Day: a quiet word on big moments, nothing on light ones, nothing on fit checks.
 - **Not on check-ins.** Those include food, and he doesn't comment on what anyone ate.
+
+## Badges (Kim's decision, 13 Dec 2026)
+
+Badges are for showing up, never for bodies, speed, distance or total minutes. An unearned badge is just an outline: nothing is said about it. Coach Chet's unlock lines and chat lines are written ones (`_shared/badges.ts`) and pass the same checks as everything else he says.
+

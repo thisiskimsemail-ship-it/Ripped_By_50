@@ -41,7 +41,7 @@ export interface Group {
 export interface Member {
 	user_id: string;
 	role: 'owner' | 'member';
-	profile: Pick<Profile, 'id' | 'display_name' | 'photo_path'>;
+	profile: Pick<Profile, 'id' | 'display_name' | 'photo_path' | 'time_zone' | 'dog_name'>;
 }
 
 export interface Season {
@@ -118,7 +118,7 @@ class AppState {
 		const [{ data: members }, { data: seasons }] = await Promise.all([
 			supabase
 				.from('group_members')
-				.select('user_id, role, profile:profiles (id, display_name, photo_path)')
+				.select('user_id, role, profile:profiles (id, display_name, photo_path, time_zone, dog_name)')
 				.eq('group_id', group.id)
 				.order('joined_at'),
 			supabase

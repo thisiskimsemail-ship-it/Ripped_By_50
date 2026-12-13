@@ -20,6 +20,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { cheerIfEveryoneMoved, chetTellsGroups } from '../_shared/chet-chat.ts';
 import { COACH, chatKey, chatMessage, commented, friendLogged, reacted, shouldNotify, wantsNews, type NewsKind, type Push, friendMilestone, MILESTONE_DAYS, localDay } from '../_shared/rules.ts';
 import { questDone, questForWeek } from '../_shared/quests.ts';
+import { BADGE_IDS, badgeChatLine, type BadgeId } from '../_shared/badges.ts';
 import { deliver, groupmates, setUpPush, tell } from '../_shared/send.ts';
 
 const cors = {
@@ -155,6 +156,16 @@ Deno.serve(async (req) => {
 		recipients = await groupmates(admin, caller);
 		build = () => questDone(q.quest, { weekStart: q.weekStart });
 		inChat = { key: `quest-done:${q.weekStart}`, body: q.quest.done };
+	} else if (input.kind === 'badge' && typeof input.id === 'string' && (BADGE_IDS as string[]).includes(input.id) && input.id !== 'streak' && [1, 2, 3].includes(input.level as number)) {
+		// A new badge level: Chet mentions it in the group chat, once ever. No push.
+		// The words are fixed ones; only the badge and the level come from the phone.
+		const body = badgeChatLine({ who: name, id: input.id as BadgeId, level: input.level as number }, n);
+		if (!body) return json({ error: 'Bad request' }, 400);
+		// A quick sanity check: nobody has a badge before they have logged anything.
+		const { count } = await admin.from('activities').select('id', { count: 'exact', head: true }).eq('user_id', caller);
+		if (!count) return json({ error: 'Not yet' }, 400);
+		await chetTellsGroups(admin, caller, `badge:${caller}:${input.id}:${input.level}`, body);
+		return json({ sent: 0, chat: true });
 	} else if (input.kind === 'comment' && typeof input.id === 'string' && UUID.test(input.id)) {
 		const { data: c } = await admin.from('comments').select('id, user_id, owner_id, body').eq('id', input.id).maybeSingle();
 		if (!c || c.user_id !== caller) return json({ error: 'Not found' }, 404);

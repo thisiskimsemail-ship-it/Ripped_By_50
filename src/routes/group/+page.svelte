@@ -109,6 +109,7 @@
 				<li>
 					<Avatar name={m.profile.display_name} path={m.profile.photo_path} />
 					<span>{m.profile.display_name || 'New member'}{m.user_id === app.userId ? ' (you)' : ''}</span>
+					<a class="label badges-link" href={m.user_id === app.userId ? '/badges' : `/badges?who=${m.user_id}`}>Badges</a>
 				</li>
 			{/each}
 		</ul>
@@ -180,5 +181,13 @@
 	}
 	.panel h2 {
 		margin: 0 0 6px;
+	}
+	.badges-link {
+		margin-left: auto;
+		min-height: var(--tap);
+		display: flex;
+		align-items: center;
+		color: var(--cyan);
+		text-decoration: none;
 	}
 </style>

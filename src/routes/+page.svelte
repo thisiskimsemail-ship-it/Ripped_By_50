@@ -21,6 +21,8 @@
 	import Tinsel from '#lib/components/Tinsel.svelte';
 	import { aiCoach } from '#lib/ai-coach.svelte.ts';
 	import { askChetAboutNewSessions } from '#lib/chet-comments.svelte.ts';
+	import { badgeUnlocks } from '#lib/badge-unlocks.svelte.ts';
+	import BadgeUnlock from '#lib/components/BadgeUnlock.svelte';
 	import { OCCASION_LOGGED } from '#lib/coach.ts';
 	import { occasionOn } from '../../supabase/functions/_shared/rules.ts';
 	import { streakFor as sharedStreakFor, weekSummaryFor } from '#lib/week-data.svelte.ts';
@@ -268,6 +270,17 @@
 		void askChetAboutNewSessions(today);
 	});
 
+	// A badge level this phone hasn't seen yet gets its own moment.
+	$effect(() => {
+		if (previewDay || !logs.loaded || !social.loaded || !groupTargets.rows.length) return;
+		// Read what the count depends on, so a new log or reaction is checked too.
+		void logs.activities.length, logs.checkIns.length, social.reactions.length, social.comments.length;
+		badgeUnlocks.check(today);
+	});
+	// While developing: /?badge=long-haul:2 shows the unlock screen.
+	const badgePreview = import.meta.env.DEV ? (page.url.searchParams.get('badge')?.split(':') ?? null) : null;
+	let badgePreviewOpen = $state(true);
+
 	// ---- Recap --------------------------------------------------------------------
 	// On a Sunday: this week's recap. Otherwise last week's result, once there is one.
 	const recapLink = $derived.by(() => {
@@ -477,6 +490,20 @@
 </main>
 
 {#if burst}<Confetti big={bigBurst} ondone={() => (burst = false)} />{/if}
+{#if !milestone && badgeUnlocks.queue.length}
+	{#key badgeUnlocks.queue[0].id}
+		<BadgeUnlock
+			id={badgeUnlocks.queue[0].id}
+			level={badgeUnlocks.queue[0].level}
+			gentle={gentleNow(today)}
+			quiet={toughWeekOn(today)}
+			more={badgeUnlocks.queue.length - 1}
+			onclose={() => badgeUnlocks.done()}
+		/>
+	{/key}
+{:else if badgePreview && badgePreviewOpen}
+	<BadgeUnlock id={badgePreview[0] as never} level={Number(badgePreview[1]) || 1} gentle={gentleNow(today)} onclose={() => (badgePreviewOpen = false)} />
+{/if}
 {#if milestone}
 	<Celebration
 		days={milestone}

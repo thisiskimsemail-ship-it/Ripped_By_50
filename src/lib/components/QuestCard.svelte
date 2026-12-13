@@ -16,7 +16,7 @@
 <section class="quest" class:done={progress.done} aria-label={`Side quest: ${quest.name}`}>
 	<div class="head">
 		<span class="label">Side quest · Week {week}</span>
-		<a class="label link" href="/quests">Quest log</a>
+		<span class="links"><a class="label link" href="/badges">Badges</a><a class="label link" href="/quests">Quest log</a></span>
 	</div>
 	<h2>{quest.name}</h2>
 	<p class="task">{solo ? quest.taskSolo : quest.task}</p>
@@ -63,6 +63,10 @@
 	}
 	.done .head .label:first-child {
 		color: var(--yellow);
+	}
+	.links {
+		display: flex;
+		gap: 14px;
 	}
 	.link {
 		text-decoration: none;
