@@ -327,3 +327,14 @@ describe('the season-start message', () => {
 			}
 	});
 });
+
+import { GOALS_REVIEW, goalsReview } from '../../supabase/functions/_shared/quests.ts';
+
+describe('the Sunday goals prompt', () => {
+	it('passes the voice check and opens the goals screen', () => {
+		GOALS_REVIEW.forEach((line, n) => {
+			expect(checkLine(line, 300), line).toBe(line);
+			expect(goalsReview({ weekStart: '2026-12-21' }, n).url).toBe('/targets');
+		});
+	});
+});

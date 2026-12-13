@@ -158,6 +158,18 @@ export function questStart(quest: Quest, opts: { solo: boolean; weekStart: strin
 	};
 }
 
+/** Sunday afternoon: Chet asks you to look over next week's goals. Changes made then start on Monday. */
+export const GOALS_TIME = '17:00';
+export const GOALS_REVIEW = [
+	'Sunday check. Have a look at your goals for next week and set them how you want them.',
+	'New week tomorrow. Are your goals still the right size for you? Two minutes to look them over.',
+	'Before Monday: open your goals and make next week yours. Bigger, smaller or the same, your call.',
+	'Sunday planning time. Your goals for next week are ready for a look. I back whatever you pick.'
+] as const;
+export function goalsReview(opts: { weekStart: string }, n: number): Push {
+	return { title: COACH.name, icon: COACH.icon, body: GOALS_REVIEW[Math.abs(Math.floor(n)) % GOALS_REVIEW.length], url: '/targets', tag: `goals:${opts.weekStart}` };
+}
+
 /** The morning a season starts. Chet opens it, in the chat and as a notification. */
 export const SEASON_START = [
 	(name: string, days: number) => `${name} starts today. ${days} days each, ten minutes at a time. I am so proud of you already. Let's go.`,

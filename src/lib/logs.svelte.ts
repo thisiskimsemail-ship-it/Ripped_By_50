@@ -14,7 +14,7 @@ import { shrinkImage } from './images.ts';
 import { announce } from './push.svelte.ts';
 import { supabase } from './supabase.ts';
 
-export const ACTIVITY_TYPES = ['walk', 'run', 'yoga', 'weights', 'swim', 'other'] as const;
+export const ACTIVITY_TYPES = ['walk', 'run', 'yoga', 'weights', 'swim', 'row', 'other'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number] | 'bike';
 export type WholeFoods = 'yes' | 'partly' | 'no';
 
@@ -24,6 +24,7 @@ export const TYPE_LABELS: Record<ActivityType, string> = {
 	yoga: 'Yoga',
 	weights: 'Weights',
 	swim: 'Swim',
+	row: 'Row',
 	bike: 'Bike',
 	other: 'Other'
 };

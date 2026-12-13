@@ -5,7 +5,7 @@
 // Shortcuts sends values as text in whatever shape the phone likes, so
 // everything here is forgiving about format.
 
-export type ActivityType = 'walk' | 'run' | 'yoga' | 'weights' | 'swim' | 'bike' | 'other';
+export type ActivityType = 'walk' | 'run' | 'yoga' | 'weights' | 'swim' | 'bike' | 'row' | 'other';
 
 /** Turn an Apple workout name ("Traditional Strength Training") into one of ours. */
 export function mapWorkoutType(name: unknown): ActivityType {
@@ -15,6 +15,7 @@ export function mapWorkoutType(name: unknown): ActivityType {
 	if (/yoga|pilates|mind and body|flexib|stretch/.test(n)) return 'yoga';
 	if (/strength|weight|core training|functional/.test(n)) return 'weights';
 	if (/swim/.test(n)) return 'swim';
+	if (/\brow/.test(n)) return 'row';
 	if (/cycl|bik|ride/.test(n)) return 'bike';
 	return 'other';
 }

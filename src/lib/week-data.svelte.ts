@@ -14,10 +14,10 @@ import { groupTargets } from './quest-data.svelte.ts';
 export function streakFor(userId: string, today: LocalDate) {
 	const acts = logs.activities.filter((a) => a.user_id === userId && a.date <= today);
 	const first = acts.reduce<LocalDate | null>((min, a) => (!min || a.date < min ? a.date : min), null);
-	// Counting starts at the season start, or your first log if that's earlier
-	// (so a warm-up session before the season still starts a streak).
+	// Once the season is on, counting starts on its first day: warm-up sessions
+	// from before it don't carry a streak in. Before the season, your first log does.
 	const seasonStart = app.season?.start_date ?? today;
-	const startDate = first && first < seasonStart ? first : seasonStart;
+	const startDate = today >= seasonStart ? seasonStart : first && first < today ? first : today;
 	return computeStreak({
 		activities: acts,
 		passDays: logs.restDays.filter((r) => r.user_id === userId && r.date <= today).map((r) => r.date),

@@ -34,7 +34,7 @@ export const AI_MODEL = 'claude-opus-5-5';
 
 export const DAY_STATUSES = ['waiting', 'started', 'done', 'rest'] as const;
 export type AiDayStatus = (typeof DAY_STATUSES)[number];
-const SESSION_TYPES = ['walk', 'run', 'yoga', 'weights', 'swim', 'bike', 'other'] as const;
+const SESSION_TYPES = ['walk', 'run', 'yoga', 'weights', 'swim', 'bike', 'row', 'other'] as const;
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 
 export interface CoachFacts {

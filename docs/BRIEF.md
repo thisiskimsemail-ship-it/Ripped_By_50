@@ -13,3 +13,10 @@ Rest days count towards the team goal too (Kim's decision, 13 Dec 2026): a day i
 
 ## From Chet (added 13 Dec 2026)
 A bell at the top of Home opens "From Chet": the last 30 days of what Coach Chet has told you, newest first, each one linking to what it is about. A pink dot shows when something is new. Messages are kept whether or not the notification arrived, including ones held back by quiet hours or mute. Chat messages, evening reminders and the test notification are not kept. Each person's list is private to them; only the server can add to it.
+
+## First-day fixes (14 Dec 2026)
+- **Counting starts with the season.** Once a season is on, the streak and "Your numbers" count from its first day. Warm-up sessions from before it don't carry in.
+- **Chet opens the season.** At 9am on a season's first day he says so in the chat and sends a notification.
+- **Under the bell.** What Chet announces in the chat (season start, side quest, recap, everyone moved, badges, milestones) is also kept under each member's bell. His replies to questions in the chat are not.
+- **Sunday goals prompt.** At 5pm each Sunday in a season Chet asks each person to look over next week's goals. It opens the targets screen; changes start on Monday.
+- **Rowing** is a kind of session.

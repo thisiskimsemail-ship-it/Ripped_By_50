@@ -106,10 +106,12 @@
 	const showWins = $derived(!gentle && members.length > 1 && finishedWeeks.length > 0);
 
 	// ---- Your numbers ---------------------------------------------------------
-	const mine = $derived(logs.activities.filter((a) => a.user_id === app.userId && a.date <= today));
+	// Once the season is on, these count from its first day (warm-ups from before don't).
+	const from = $derived(season && today >= season.start_date ? season.start_date : '');
+	const mine = $derived(logs.activities.filter((a) => a.user_id === app.userId && a.date <= today && a.date >= from));
 	const numbers = $derived.by(() => {
 		const active = [...minutesByDay(mine).values()].filter((m) => m >= ACTIVE_DAY_MINUTES).length;
-		const martha = new Set(logs.checkIns.filter((c) => c.user_id === app.userId && c.whole_foods === 'yes' && c.date <= today).map((c) => c.date)).size;
+		const martha = new Set(logs.checkIns.filter((c) => c.user_id === app.userId && c.whole_foods === 'yes' && c.date <= today && c.date >= from).map((c) => c.date)).size;
 		return [
 			{ label: 'Sessions', value: mine.length },
 			{ label: 'Active days', value: active },

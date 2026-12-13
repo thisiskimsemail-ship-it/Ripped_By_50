@@ -83,6 +83,7 @@ const DOING: Record<string, string> = {
 	yoga: 'yoga',
 	weights: 'weights',
 	swim: 'swimming',
+	row: 'rowing',
 	bike: 'riding'
 };
 

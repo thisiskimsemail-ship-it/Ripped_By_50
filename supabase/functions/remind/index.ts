@@ -31,7 +31,7 @@ import {
 	shouldNotify,
 	type Roast
 } from '../_shared/rules.ts';
-import { mondayOf, questForWeek, questStart, RECAP_TIME, recapReady, seasonStart } from '../_shared/quests.ts';
+import { GOALS_TIME, goalsReview, mondayOf, questForWeek, questStart, RECAP_TIME, recapReady, seasonStart } from '../_shared/quests.ts';
 import { chetSays } from '../_shared/chet-chat.ts';
 import { deliver, setUpPush } from '../_shared/send.ts';
 
@@ -191,5 +191,28 @@ Deno.serve(async (req) => {
 			}
 		}
 	}
-	return json({ checked: people?.length ?? 0, due, quiet, quests, recaps, sent });
+	// ---- Sunday afternoon: look over next week's goals ---------------------------
+	// To each person, not the chat. Kept under their bell. Only while a season is on.
+	let goals = 0;
+	const sundayAfternoon = (people ?? []).filter((p) => {
+		const today = localDay(now, p.time_zone || 'Australia/Melbourne');
+		return shiftDay(mondayOf(today), 6) === today && dueNudge(now, p.time_zone, GOALS_TIME, GOALS_TIME) !== null && shouldNotify(p, now);
+	});
+	if (sundayAfternoon.length) {
+		const { data: members } = await admin.from('group_members').select('group_id, user_id');
+		const { data: seasons } = await admin.from('seasons').select('group_id, start_date, end_date');
+		for (const p of sundayAfternoon) {
+			const today = localDay(now, p.time_zone || 'Australia/Melbourne');
+			const tomorrow = shiftDay(today, 1);
+			const groups = (members ?? []).filter((m) => m.user_id === p.id).map((m) => m.group_id);
+			// Only if there is a next week to plan for.
+			if (!(seasons ?? []).some((s) => groups.includes(s.group_id) && s.start_date <= tomorrow && tomorrow <= s.end_date)) continue;
+			const { error: dup } = await admin.from('notifications_sent').insert({ key: `goals:${p.id}:${tomorrow}` });
+			if (!dup) {
+				goals++;
+				sent += await deliver(admin, p.id, goalsReview({ weekStart: tomorrow }, Math.floor(Math.random() * 1000)));
+			}
+		}
+	}
+	return json({ checked: people?.length ?? 0, due, quiet, quests, recaps, goals, sent });
 });
