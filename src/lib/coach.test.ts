@@ -90,3 +90,48 @@ describe('where the week stands', async () => {
 		expect(text).toBe("Jo is setting the pace this week. 2 days left.");
 	});
 });
+
+describe('the Sunday recap', async () => {
+	const { recapHeadline, recapLine, nameList } = await import('./coach');
+	const two = (mine: number, kate: number) => [
+		{ name: 'Kim', percent: mine, me: true },
+		{ name: 'Kate', percent: kate, me: false }
+	];
+
+	it('lists names the way people say them', () => {
+		expect(nameList(['Kim'])).toBe('Kim');
+		expect(nameList(['Kim', 'Kate'])).toBe('Kim and Kate');
+		expect(nameList(['Kim', 'Kate', 'Jo'])).toBe('Kim, Kate and Jo');
+	});
+	it('names whoever took the week', () => {
+		expect(recapHeadline(two(0.8, 0.6))).toBe('You take the week');
+		expect(recapHeadline(two(0.5, 0.9))).toBe('Kate takes the week');
+	});
+	it('a tie means everyone tied wins', () => {
+		expect(recapHeadline(two(0.75, 0.75))).toBe('A dead heat');
+		expect(recapLine(two(0.75, 0.75), false)).toContain('You all take the week');
+		const three = [...two(0.9, 0.9), { name: 'Jo', percent: 0.4, me: false }];
+		expect(recapHeadline(three)).toBe('You and Kate share the week');
+	});
+	it('a week where nobody moved has no winner and no telling-off', () => {
+		expect(recapHeadline(two(0, 0))).toBe('A quiet week');
+		expect(recapLine(two(0, 0), false)).toBe('A quiet week. They happen. Monday is a clean board.');
+	});
+	it('never calls anyone the loser', () => {
+		const lines = [recapLine(two(0.2, 0.9), false), recapLine(two(0.9, 0.2), false), recapLine(two(0, 0.5), false)];
+		for (const line of lines) expect(line).not.toMatch(/\b(lose|loser|lost|beat|beaten|behind|worse|fail)/i);
+		expect(recapLine(two(0.2, 0.9), false)).toBe('Kate took this one. Monday is a clean board, and I like your chances.');
+	});
+	it('celebrates everyone hitting everything', () => {
+		expect(recapLine(two(1, 1), false)).toContain('Every target, everyone');
+	});
+	it('says nothing about winning when roasting is off', () => {
+		expect(recapLine(two(0.9, 0.2), true)).toBe("Week done. You showed up, and that's the part that counts.");
+		expect(recapLine(two(0, 0.9), true)).toBe('A quiet one for you. That is allowed. Monday is a clean board.');
+	});
+	it('on your own there is no contest, just your week', () => {
+		const solo = [{ name: 'Kim', percent: 0.6, me: true }];
+		expect(recapHeadline(solo)).toBe('Your week');
+		expect(recapLine(solo, false)).toBe("Week done. You showed up, and that's the part that counts.");
+	});
+});

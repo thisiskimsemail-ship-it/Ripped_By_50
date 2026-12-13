@@ -19,6 +19,7 @@
 	import Celebration from '#lib/components/Celebration.svelte';
 	import Confetti from '#lib/components/Confetti.svelte';
 	import QuestCard from '#lib/components/QuestCard.svelte';
+	import { streakFor as sharedStreakFor, weekSummaryFor } from '#lib/week-data.svelte.ts';
 	import { groupTargets, questProgressFor } from '#lib/quest-data.svelte.ts';
 	import { questForWeek } from '../../supabase/functions/_shared/quests.ts';
 	import { announce } from '#lib/push.svelte.ts';
@@ -44,21 +45,7 @@
 	});
 
 	// ---- Streak -------------------------------------------------------------
-	function streakFor(userId: string) {
-		const acts = logs.activities.filter((a) => a.user_id === userId);
-		const first = acts.reduce<LocalDate | null>((min, a) => (!min || a.date < min ? a.date : min), null);
-		// Counting starts at the season start, or your first log if that's earlier
-		// (so a warm-up session before the season still starts a streak).
-		const seasonStart = season?.start_date ?? today;
-		const startDate = first && first < seasonStart ? first : seasonStart;
-		return computeStreak({
-			activities: acts,
-			passDays: logs.restDays.filter((r) => r.user_id === userId).map((r) => r.date),
-			today,
-			startDate,
-			passesPerWeek: userId === app.userId ? app.profile?.passes_per_week : undefined
-		});
-	}
+	const streakFor = (userId: string) => sharedStreakFor(userId, today);
 	const mine = $derived(app.userId ? streakFor(app.userId) : null);
 
 	// ---- Today's board ------------------------------------------------------
@@ -78,22 +65,7 @@
 	$effect(() => {
 		if (app.members.length) void groupTargets.load();
 	});
-	function weekFor(userId: string) {
-		const targets = groupTargets.for(userId, today);
-		const start = weekStart(today);
-		const inWeek = (d: LocalDate) => d >= start && d <= addDays(start, 6);
-		const streak = userId === app.userId && mine ? mine : streakFor(userId);
-		const summary = summariseWeek({
-			weekStart: start,
-			targets,
-			activities: logs.activities.filter((a) => a.user_id === userId && inWeek(a.date)),
-			checkIns: logs.checkIns
-				.filter((c) => c.user_id === userId && inWeek(c.date) && c.whole_foods)
-				.map((c) => ({ date: c.date, wholeFoods: c.whole_foods! })),
-			dayStatuses: streak.days
-		});
-		return { targets, summary, streak: streak.current };
-	}
+	const weekFor = (userId: string) => weekSummaryFor(userId, weekStart(today), today);
 	const weeks = $derived(
 		// You first, then everyone else.
 		[...app.members]
@@ -248,6 +220,15 @@
 		toast = `Clap sent to ${f.name}.`;
 	}
 
+	// ---- Recap --------------------------------------------------------------------
+	// On a Sunday: this week's recap. Otherwise last week's result, once there is one.
+	const recapLink = $derived.by(() => {
+		if (!season || today < season.start_date) return null;
+		const start = weekStart(today);
+		if (daysBetween(start, today) === 6) return "This week's recap";
+		return addDays(start, -7) >= weekStart(season.start_date) ? "Last week's result" : null;
+	});
+
 	// ---- Side quest ---------------------------------------------------------------
 	const quest = $derived(questForWeek(season, today));
 	const questProgress = $derived(quest ? questProgressFor(quest.quest.id, quest.weekStart) : null);
@@ -381,6 +362,9 @@
 			</div>
 			{#if standing}
 				<p class="standing"><span class="label">Coach Chet</span>{standing}</p>
+			{/if}
+			{#if recapLink}
+				<a class="text-button recap-link" href="/recap">{recapLink}</a>
 			{/if}
 			<details class="how">
 				<summary class="label">How this works</summary>
@@ -674,6 +658,10 @@
 	.run {
 		margin: 2px 0 0;
 		color: var(--muted);
+	}
+	.recap-link {
+		display: inline-flex;
+		margin-top: 10px;
 	}
 	.standing {
 		margin: 12px 0 0;

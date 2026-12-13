@@ -129,3 +129,45 @@ export function standingLine(opts: {
 	if (mine > theirs) return gap < 10 ? `You're ahead by a nose. ${left}` : `You're setting the pace this week. ${left}`;
 	return gap < 10 ? `${best.name} is ahead by a nose. ${left}` : `${best.name} is setting the pace this week. ${left}`;
 }
+
+// ---- The Sunday recap ---------------------------------------------------------
+// Chet's verdict on a finished week. The week is won on each person's
+// percentage of their OWN targets, so this is about consistency only. A tie
+// means everyone tied wins. Nobody is ever called the loser, and with roasts
+// off there is no talk of winning at all.
+
+/** "Kim", "Kim and Kate", "Kim, Kate and Jo". */
+export function nameList(names: string[]): string {
+	if (names.length <= 1) return names[0] ?? '';
+	return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/** Who took the week, as a headline. `people[].me` marks the reader. */
+export function recapHeadline(people: { name: string; percent: number; me: boolean }[]): string {
+	if (people.length < 2) return 'Your week';
+	const top = Math.max(...people.map((p) => Math.round(p.percent * 100)));
+	if (top === 0) return 'A quiet week';
+	const winners = people.filter((p) => Math.round(p.percent * 100) === top);
+	if (winners.length === people.length) return people.length === 2 ? 'A dead heat' : 'An all-way tie';
+	if (winners.length > 1) return `${nameList(winners.map((w) => (w.me ? 'You' : w.name)))} share the week`;
+	return winners[0].me ? 'You take the week' : `${winners[0].name} takes the week`;
+}
+
+export function recapLine(people: { name: string; percent: number; me: boolean }[], gentle: boolean): string {
+	const pcts = people.map((p) => Math.round(p.percent * 100));
+	const top = Math.max(0, ...pcts);
+	const me = people.find((p) => p.me);
+	const mine = me ? Math.round(me.percent * 100) : 0;
+	const solo = people.length < 2;
+
+	if (top === 0) return 'A quiet week. They happen. Monday is a clean board.';
+	if (pcts.every((p) => p >= 100)) return solo ? 'Every target, hit. I have no notes. Only pride.' : "Every target, everyone. I've checked twice. Proud of the lot of you.";
+	if (gentle || solo) {
+		if (mine >= 100) return 'Every target, hit. I have no notes. Only pride.';
+		return mine > 0 ? "Week done. You showed up, and that's the part that counts." : 'A quiet one for you. That is allowed. Monday is a clean board.';
+	}
+	const winners = people.filter((p) => Math.round(p.percent * 100) === top);
+	if (winners.length === people.length) return "I can't split you. You all take the week. A draw and a triumph.";
+	if (winners.some((w) => w.me)) return winners.length > 1 ? 'A shared win. I am counting it for each of you.' : 'The week is yours. It was earned one day at a time. Same again?';
+	return `${nameList(winners.map((w) => w.name))} took this one. Monday is a clean board, and I like your chances.`;
+}

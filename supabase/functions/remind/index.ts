@@ -5,7 +5,8 @@
 // have they done ten minutes today, are they resting, are they muted or in
 // quiet hours. Each reminder is sent at most once.
 //
-// On Monday at 9am it announces the week's side quest.
+// On Monday at 9am it announces the week's side quest, and on Sunday at 7pm
+// it says the week's recap is ready.
 // It also sends the "gone quiet for two days" messages at 9am: one to the
 // person, and one to each friend in their group.
 //
@@ -27,7 +28,7 @@ import {
 	shouldNotify,
 	type Roast
 } from '../_shared/rules.ts';
-import { mondayOf, questForWeek, questStart } from '../_shared/quests.ts';
+import { mondayOf, questForWeek, questStart, RECAP_TIME, recapReady } from '../_shared/quests.ts';
 import { deliver, setUpPush } from '../_shared/send.ts';
 
 const json = (body: unknown, status = 200) =>
@@ -145,5 +146,28 @@ Deno.serve(async (req) => {
 			}
 		}
 	}
-	return json({ checked: people?.length ?? 0, due, quiet, quests, sent });
+
+	// ---- Sunday evening: the week's recap is ready -------------------------------
+	let recaps = 0;
+	const sundayEvening = (people ?? []).filter((p) => {
+		const today = localDay(now, p.time_zone || 'Australia/Melbourne');
+		return shiftDay(mondayOf(today), 6) === today && dueNudge(now, p.time_zone, RECAP_TIME, RECAP_TIME) !== null && shouldNotify(p, now);
+	});
+	if (sundayEvening.length) {
+		const { data: members } = await admin.from('group_members').select('group_id, user_id');
+		const { data: seasons } = await admin.from('seasons').select('group_id, start_date, end_date');
+		for (const p of sundayEvening) {
+			const today = localDay(now, p.time_zone || 'Australia/Melbourne');
+			const groups = (members ?? []).filter((m) => m.user_id === p.id).map((m) => m.group_id);
+			const season = (seasons ?? []).find((s) => groups.includes(s.group_id) && s.start_date <= today && today <= s.end_date);
+			const q = questForWeek(season, today);
+			if (!q) continue;
+			const { error: dup } = await admin.from('notifications_sent').insert({ key: `recap:${p.id}:${q.weekStart}` });
+			if (!dup) {
+				recaps++;
+				sent += await deliver(admin, p.id, recapReady({ week: q.week, weekStart: q.weekStart }, Math.floor(Math.random() * 1000)));
+			}
+		}
+	}
+	return json({ checked: people?.length ?? 0, due, quiet, quests, recaps, sent });
 });

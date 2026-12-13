@@ -133,6 +133,10 @@ Reminders: the database runs a job every 15 minutes (`pg_cron`, set up in `supab
 
 Home shows everyone's week in columns: a percentage of their own weekly targets (the score, from `summariseWeek` in `src/lib/core/points.ts`), dots for each target, and their streak. Coach Chet adds one line on where the week stands (`standingLine` in `src/lib/coach.ts`); it compares consistency only, and makes no comparison for anyone with roast level Off. Points are still worked out but no longer shown.
 
+### Weekly recap
+
+`/recap` shows a week's result: each person's percentage of their own targets on flip tiles, who took the week (a tie means everyone tied wins), streaks, team goal, the side quest if finished, and the session photo with the most reactions. On a Sunday it shows the week so far; from Monday it is final, and earlier weeks can be paged through. The reminder job sends "your recap is ready" at 7pm on Sunday. Chet's verdict (`recapLine` in `src/lib/coach.ts`) never names a loser and says nothing about winning for anyone with roast level Off.
+
 ### Side quests
 
 One quest a week from Coach Chet, the same for the whole group. The list and wording are in `supabase/functions/_shared/quests.ts` (shared by the app and the notification code); the rules that work out progress are in `src/lib/core/quests.ts`, with tests. Which quest is on comes from the week of the season, and progress comes from the logs, check-ins and reactions, so nothing extra is stored. The reminder job announces the quest at 9am on Monday; the first phone to see it finished asks `notify` to tell the others (once per group per week). The quest log is at `/quests`. While developing, `/?day=2026-12-16` previews Home on another day.

@@ -162,3 +162,20 @@ export function questStart(quest: Quest, opts: { solo: boolean; weekStart: strin
 export function questDone(quest: Quest, opts: { weekStart: string }): Push {
 	return { title: COACH.name, icon: COACH.icon, body: quest.done, url: '/quests', tag: `quest-done:${opts.weekStart}` };
 }
+
+// ---- Sunday recap --------------------------------------------------------------
+
+/** When the "recap is ready" message goes out on Sunday, each person's own clock. */
+export const RECAP_TIME = '19:00';
+
+export const RECAP_READY = [
+	(week: number) => `Week ${week} is nearly in the books. Your recap is ready.`,
+	(week: number) => `Sunday bulletin: the Week ${week} recap is up. Worth a look.`,
+	(week: number) => `Week ${week}, nearly done. I've added it all up. Come and see.`,
+	(week: number) => `The Week ${week} recap is in. There are flip tiles. I'm quite proud of it.`
+] as const;
+
+export function recapReady(opts: { week: number; weekStart: string }, n: number): Push {
+	const line = RECAP_READY[Math.abs(Math.floor(n)) % RECAP_READY.length];
+	return { title: COACH.name, icon: COACH.icon, body: line(opts.week), url: '/recap', tag: `recap:${opts.weekStart}` };
+}

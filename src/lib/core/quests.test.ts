@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mondayOf, questDone, questForWeek, QUESTS, questStart } from '../../../supabase/functions/_shared/quests';
+import { mondayOf, questDone, questForWeek, QUESTS, questStart, RECAP_READY, recapReady } from '../../../supabase/functions/_shared/quests';
 import { QUEST_IDS_WITH_RULES, questProgress, type QuestData } from './quests';
 
 const KIM = 'kim';
@@ -163,5 +163,14 @@ describe('quest progress', () => {
 	});
 	it('returns nothing for a quest it does not know', () => {
 		expect(questProgress('made-up', data())).toBeNull();
+	});
+});
+
+describe('the recap notification', () => {
+	it('comes from Coach Chet, names the week and opens the recap', () => {
+		expect(recapReady({ week: 1, weekStart: MON }, 0)).toMatchObject({ title: 'Coach Chet', body: 'Week 1 is nearly in the books. Your recap is ready.', url: '/recap' });
+	});
+	it('never gives the result away or mentions who is ahead', () => {
+		for (const line of RECAP_READY) expect(line(3)).not.toMatch(/\b(won|win|lost|lose|ahead|behind|beat)/i);
 	});
 });
