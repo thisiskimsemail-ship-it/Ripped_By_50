@@ -1,6 +1,6 @@
 <!--
-  Home: your streak, today's board for everyone, your week against your
-  targets, the team goal and the big Log button. Everything is worked out
+  Home is today: your streak, today's board for everyone, the week in one
+  line each, the side quest and the big Log button. The detail is on Scores. Everything is worked out
   on the phone from the logs, using the tested rules in core/.
 -->
 <script lang="ts">
@@ -12,9 +12,8 @@
 	import FlipNumber from '#lib/components/FlipNumber.svelte';
 	import Stripes from '#lib/components/Stripes.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
-	import { addDays, canLogFor, daysBetween, localDateOf, weekStart, type LocalDate } from '#lib/core/dates.ts';
-	import { summariseWeek } from '#lib/core/points.ts';
-	import { ACTIVE_DAY_MINUTES, computeStreak, milestoneHits, milestoneReached, minutesByDay } from '#lib/core/streak.ts';
+	import { addDays, daysBetween, localDateOf, weekStart } from '#lib/core/dates.ts';
+	import { ACTIVE_DAY_MINUTES, milestoneHits, milestoneReached } from '#lib/core/streak.ts';
 	import Celebration from '#lib/components/Celebration.svelte';
 	import Confetti from '#lib/components/Confetti.svelte';
 	import QuestCard from '#lib/components/QuestCard.svelte';
@@ -30,9 +29,9 @@
 	import { questForWeek } from '../../supabase/functions/_shared/quests.ts';
 	import { announce } from '#lib/push.svelte.ts';
 	import { social } from '#lib/social.svelte.ts';
-	import { logs, TYPE_LABELS } from '#lib/logs.svelte.ts';
+	import { logs } from '#lib/logs.svelte.ts';
 	import CoachCard from '#lib/components/CoachCard.svelte';
-	import { standingLine, type DayStatus } from '#lib/coach.ts';
+	import type { DayStatus } from '#lib/coach.ts';
 	import { loggedLine, REST_LINES } from '#lib/messages.ts';
 	import { supabase } from '#lib/supabase.ts';
 	import { DEFAULT_TARGETS, targetsFor, toTargets, type TargetRow } from '#lib/targets.ts';
@@ -95,32 +94,8 @@
 				};
 			})
 	);
-	const standing = $derived.by(() => {
-		const me = weeks.find((w) => w.me);
-		if (!me) return null;
-		return standingLine({
-			mine: me.raw,
-			friends: weeks.filter((w) => !w.me).map((w) => ({ name: w.name, percent: w.raw })),
-			daysLeft: 6 - daysBetween(weekStart(today), today),
-			gentle: gentleNow(today)
-		});
-	});
-
-	// ---- Team goal ----------------------------------------------------------
-	const teamDays = $derived.by(() => {
-		if (!season) return 0;
-		let n = 0;
-		for (const m of app.members) {
-			const byDay = minutesByDay(logs.activities.filter((a) => a.user_id === m.user_id));
-			for (const [date, mins] of byDay) if (mins >= ACTIVE_DAY_MINUTES && date >= season.start_date && date <= season.end_date) n++;
-		}
-		return n;
-	});
-	const goal = $derived(season?.team_goal_days ?? 0);
-
 	// ---- Me -------------------------------------------------------------------
 	const myToday = $derived(board.find((b) => b.me));
-	let weekOpen = $state(false);
 	const dogName = $derived((app.profile?.dog_name ?? '').split(',')[0].trim() || null);
 	const myRecent = $derived(logs.activities.filter((a) => a.user_id === app.userId).slice(0, 5));
 	const restToday = $derived(myToday?.status === 'rest');
@@ -281,15 +256,6 @@
 	const badgePreview = import.meta.env.DEV ? (page.url.searchParams.get('badge')?.split(':') ?? null) : null;
 	let badgePreviewOpen = $state(true);
 
-	// ---- Recap --------------------------------------------------------------------
-	// On a Sunday: this week's recap. Otherwise last week's result, once there is one.
-	const recapLink = $derived.by(() => {
-		if (!season || today < season.start_date) return null;
-		const start = weekStart(today);
-		if (daysBetween(start, today) === 6) return "This week's recap";
-		return addDays(start, -7) >= weekStart(season.start_date) ? "Last week's result" : null;
-	});
-
 	// ---- Side quest ---------------------------------------------------------------
 	const quest = $derived(questForWeek(season, today));
 	const questProgress = $derived(quest ? questProgressFor(quest.quest.id, quest.weekStart) : null);
@@ -312,11 +278,6 @@
 
 	const others = $derived(app.members.filter((m) => m.user_id !== app.userId));
 
-	function dayLabel(d: LocalDate) {
-		if (d === today) return 'Today';
-		if (d === addDays(today, -1)) return 'Yesterday';
-		return new Date(`${d}T12:00:00`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
-	}
 </script>
 
 <header class="top">
@@ -391,7 +352,7 @@
 		<section class="panel">
 			<div class="row-head">
 				<h2 class="label">This week</h2>
-				<a class="label link" href="/targets">Your targets</a>
+				<a class="label link" href="/scores">All scores</a>
 			</div>
 			<ul class="week-lines">
 				{#each weeks as w (w.id)}
@@ -403,42 +364,6 @@
 					</li>
 				{/each}
 			</ul>
-			{#if standing}
-				<p class="standing"><span class="label">Coach Chet</span>{standing}</p>
-			{/if}
-			{#if recapLink}
-				<a class="text-button recap-link" href="/recap">{recapLink}</a>
-			{/if}
-			<details class="more" bind:open={weekOpen}>
-			<summary class="label">{weekOpen ? 'Hide the detail' : 'See the detail'}</summary>
-			<div class="weeks" class:solo={weeks.length === 1} class:many={weeks.length > 2}>
-				{#each weeks as w (w.id)}
-					<div class="col" class:me={w.me}>
-						<div class="who-row">
-							<Avatar name={w.name} path={w.photo} size={32} />
-							<span class="who">{w.name}</span>
-						</div>
-						<p class="score" aria-label={`${w.name}: ${w.percent} percent of this week's targets`}>{w.percent}<span>%</span></p>
-						{#each w.rows as r (r.label)}
-							<div class="target">
-								<span class="label">{r.label}</span>
-								<span class="count">{r.done} of {r.target}</span>
-								<span class="dots" aria-hidden="true">
-									{#each Array(r.target) as _, i (i)}<i class:on={i < r.done}></i>{/each}
-								</span>
-							</div>
-						{/each}
-						<p class="label run">Streak {w.streak}</p>
-					</div>
-				{/each}
-			</div>
-				<div class="how">
-				<p class="label works">How this works</p>
-				<p>Your streak is days in a row with ten minutes or more. A rest day keeps it going.</p>
-				<p>The percentage is how far you are through your own weekly targets. Everyone sets their own, so it measures showing up, not who did more.</p>
-				<p>The team goal adds up everyone's active days for the season.</p>
-				</div>
-			</details>
 		</section>
 	{/if}
 
@@ -450,38 +375,6 @@
 			solo={app.members.length < 2}
 			nameOf={(id) => (id === app.userId ? 'You' : (app.members.find((m) => m.user_id === id)?.profile.display_name ?? 'Someone'))}
 		/>
-	{/if}
-
-	{#if season}
-		<section class="panel">
-			<div class="row-head">
-				<h2 class="label">Team goal</h2>
-				<span class="label">{teamDays} / {goal} active days</span>
-			</div>
-			<div class="bar" role="progressbar" aria-valuenow={teamDays} aria-valuemin={0} aria-valuemax={goal}>
-				<span style="width: {goal ? Math.min(100, (teamDays / goal) * 100) : 0}%"></span>
-			</div>
-		</section>
-	{/if}
-
-	{#if myRecent.length}
-		<section class="panel">
-			<h2 class="label">Your sessions</h2>
-			<ul class="sessions">
-				{#each myRecent as a (a.id)}
-					<li>
-						<a href={`/log?id=${a.id}`}>
-							<span class="what">{TYPE_LABELS[a.type]} · {a.minutes} min</span>
-							<span class="when">
-								{dayLabel(a.date)}
-								{#if logs.pendingKeys.has(`a:${a.id}`)}<span class="waiting">· Waiting to send</span>{/if}
-							</span>
-							{#if canLogFor(a.date, today)}<span class="edit label">Edit</span>{/if}
-						</a>
-					</li>
-				{/each}
-			</ul>
-		</section>
 	{/if}
 
 	<div class="cta">
@@ -681,170 +574,9 @@
 	.week-lines li.me .pct {
 		color: var(--yellow);
 	}
-	.works {
-		margin: 14px 0 6px;
-		color: var(--muted);
-	}
-	.weeks {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 10px;
-		margin-top: 12px;
-	}
-	.weeks.solo {
-		grid-template-columns: 1fr;
-	}
-	.weeks.many {
-		display: flex;
-		overflow-x: auto;
-		scroll-snap-type: x mandatory;
-	}
-	.weeks.many .col {
-		flex: 0 0 46%;
-		scroll-snap-align: start;
-	}
-	.col {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		min-width: 0;
-		padding: 12px;
-		border: 1px solid var(--line);
-		border-radius: 10px;
-		background: var(--board);
-	}
-	.col.me {
-		border-color: var(--pink);
-	}
-	.who-row {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		min-width: 0;
-	}
-	.who-row .who {
-		font-weight: 600;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.score {
-		margin: 0;
-		font-family: var(--font-digits);
-		font-weight: 800;
-		font-size: 3.25rem;
-		line-height: 0.9;
-	}
-	.col.me .score {
-		color: var(--yellow);
-		text-shadow: var(--glow-yellow);
-	}
-	.score span {
-		font-size: 1.25rem;
-		margin-left: 2px;
-		color: var(--muted);
-		text-shadow: none;
-	}
-	.target {
-		display: grid;
-		grid-template-columns: 1fr auto;
-		gap: 4px 6px;
-		align-items: baseline;
-	}
-	.target .count {
-		font-size: 0.8125rem;
-		color: var(--muted);
-		white-space: nowrap;
-	}
-	.dots {
-		grid-column: 1 / -1;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px;
-	}
-	.dots i {
-		width: 12px;
-		height: 12px;
-		border-radius: 50%;
-		border: 1.5px solid var(--muted);
-	}
-	.dots i.on {
-		background: var(--cyan);
-		border-color: var(--cyan);
-		box-shadow: var(--glow-cyan);
-	}
 	.run {
 		margin: 2px 0 0;
 		color: var(--muted);
-	}
-	.recap-link {
-		display: inline-flex;
-		margin-top: 10px;
-	}
-	.standing {
-		margin: 12px 0 0;
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		padding-left: 10px;
-		border-left: 3px solid var(--yellow);
-	}
-	.standing .label {
-		color: var(--yellow);
-	}
-	.more {
-		margin-top: 12px;
-	}
-	.more summary {
-		cursor: pointer;
-		color: var(--cyan);
-		min-height: var(--tap);
-		display: flex;
-		align-items: center;
-	}
-	.how p {
-		margin: 0 0 8px;
-		color: #cfc6f0;
-		font-size: 0.9375rem;
-	}
-	.bar {
-		margin-top: 10px;
-		height: 12px;
-		background: var(--board);
-		border-radius: 999px;
-		overflow: hidden;
-		border: 1px solid var(--line);
-	}
-	.bar span {
-		display: block;
-		height: 100%;
-		background: var(--cyan);
-		box-shadow: 0 0 10px rgba(34, 225, 255, 0.6);
-	}
-	.sessions a {
-		display: grid;
-		grid-template-columns: 1fr auto;
-		gap: 2px 12px;
-		text-decoration: none;
-		color: var(--text);
-		min-height: var(--tap);
-	}
-	.what {
-		font-weight: 600;
-	}
-	.when {
-		grid-row: 2;
-		font-size: 0.875rem;
-		color: var(--muted);
-	}
-	.waiting {
-		color: var(--orange);
-	}
-	.edit {
-		grid-row: 1 / span 2;
-		grid-column: 2;
-		align-self: center;
-		color: var(--cyan);
 	}
 	.cta {
 		margin-top: auto;

@@ -267,3 +267,5 @@ The core rules follow BRIEF.md. Where the brief left a choice open, these are th
 **Chet's comments on posts (13 Dec 2026):** migration `…1600_chet_comments` lets the server comment as Coach Chet. The app asks the `coach` function about each new session (`src/lib/chet-comments.svelte.ts`) and each fit check; the function decides whether it is a moment (`momentsFor` in `_shared/coach-ai.ts`) and posts the comment. Written lines are in `_shared/rules.ts`.
 
 **Badges (13 Dec 2026):** the list and wording are in `supabase/functions/_shared/badges.ts`, the counting rules in `src/lib/core/badges.ts` (tested), the shelf at `src/routes/badges`. Preview the unlock screen while developing with `/?badge=long-haul:2`. The `notify` function has a `badge` kind so Coach Chet can mention a new level in the chat.
+
+**Scores (13 Dec 2026):** `src/routes/scores` is the scoreboard tab. Home keeps only today.

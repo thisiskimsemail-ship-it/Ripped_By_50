@@ -66,7 +66,7 @@
 <div class="app">
 	{#if app.ready && allowed}
 		{@render children()}
-		{#if ['/', '/feed', '/chat', '/wall'].includes(page.url.pathname)}<TabBar />{/if}
+		{#if ['/', '/feed', '/scores', '/chat', '/wall'].includes(page.url.pathname)}<TabBar />{/if}
 	{:else}
 		<div class="splash" aria-label="Loading">
 			<Wordmark />
