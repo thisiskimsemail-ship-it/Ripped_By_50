@@ -114,6 +114,8 @@ These are recommendations. Confirm the stack with Kim before building, and flag 
 - Milestone badges (7, 30, 50 and 100-day streaks; first 5 km).
 - A reward each person sets in advance for week 4.
 - Celebrations for winning the week, the friend's milestones and comebacks (see DESIGN.md).
+- **Hall of Fame and eras.** Unlockable eras, each with a theme, a trading card of the group and costumed versions of Flip and Rep. Locked cards show as silhouettes with a hint. Eras and triggers: 80s Neon Aerobics (first log), 70s Stadium (14-day streak), Beach Gym (10 whole-foods days), Strongman Circus (weights session over 30 minutes), 8-Bit Arcade (a full week of daily logs), 90s Step Class (first shared session), Y2K Chrome (50-day streak), Space Walk (10 km run in total), Gold Medal Podium (finish the season). Card images are made by Kim in ChatGPT using `docs/design/CARD_PROMPTS.md` and stay private to the group.
+- **Hidden easter eggs.** Sunrise mode (log before 6am), Christmas Day tinsel, New Year's Day fireworks, tapping the wordmark five times, "Synchronised" badge when two friends log in the same minute, and a "Hardcore" badge for logging on a rainy day.
 
 ### Stage 3: personal goals and the long game
 - Personal goals, each private by default:
