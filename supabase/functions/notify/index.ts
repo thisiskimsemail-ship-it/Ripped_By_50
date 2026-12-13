@@ -4,6 +4,7 @@
 //   { kind: 'activity', id }           -> tells the rest of the group
 //   { kind: 'reaction', target_kind, target_id, reaction } -> tells the post's owner
 //   { kind: 'comment', id }            -> tells the post's owner
+//   { kind: 'message', id }            -> tells the rest of the group (chat)
 //   { kind: 'test' }                   -> sends a test to the caller's own phones
 //
 // It never trusts the caller. It looks the row up itself, checks the caller
@@ -14,7 +15,7 @@
 // Also needs VAPID_PUBLIC_KEY and VAPID_SUBJECT (a mailto: or https: contact).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { commented, friendLogged, reacted, type Push } from '../_shared/rules.ts';
+import { chatKey, chatMessage, commented, friendLogged, reacted, shouldNotify, type Push } from '../_shared/rules.ts';
 import { deliver, groupmates, setUpPush, tell } from '../_shared/send.ts';
 
 const cors = {
@@ -65,6 +66,32 @@ Deno.serve(async (req) => {
 	const { data: me } = await admin.from('profiles').select('display_name').eq('id', caller).single();
 	const name = me?.display_name || 'Someone';
 	const n = Math.floor(Math.random() * 1000);
+
+	// Chat: one buzz per person per unread stretch, not one per message.
+	if (input.kind === 'message' && typeof input.id === 'string' && UUID.test(input.id)) {
+		const { data: m } = await admin.from('messages').select('id, group_id, user_id, body, photo_path, created_at').eq('id', input.id).maybeSingle();
+		if (!m || m.user_id !== caller) return json({ error: 'Not found' }, 404);
+		if (Date.now() - new Date(m.created_at).getTime() > 60 * 60 * 1000) return json({ sent: 0, skipped: 'old' });
+		const { data: members } = await admin.from('group_members').select('user_id').eq('group_id', m.group_id).neq('user_id', caller);
+		const ids = (members ?? []).map((x) => x.user_id);
+		if (!ids.length) return json({ sent: 0 });
+		const [{ data: people }, { data: reads }] = await Promise.all([
+			admin.from('profiles').select('id, muted, time_zone, quiet_start, quiet_end').in('id', ids),
+			admin.from('chat_reads').select('user_id, last_read_at').eq('group_id', m.group_id).in('user_id', ids)
+		]);
+		const push = chatMessage({ name, body: m.body, hasPhoto: !!m.photo_path, groupId: m.group_id });
+		const now = new Date();
+		let sent = 0;
+		for (const person of people ?? []) {
+			// Muted or in quiet hours: dropped, and it doesn't use up their one buzz.
+			if (!shouldNotify(person, now)) continue;
+			const lastRead = reads?.find((r) => r.user_id === person.id)?.last_read_at ?? null;
+			const { error: dup } = await admin.from('notifications_sent').insert({ key: chatKey(m.group_id, person.id, lastRead) });
+			if (dup) continue;
+			sent += await deliver(admin, person.id, push);
+		}
+		return json({ sent });
+	}
 
 	// Work out what happened, who should hear, and a key so it's sent once.
 	let key: string;

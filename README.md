@@ -116,6 +116,10 @@ Push notifications need a key pair: a public half the app uses, and a private ha
 
 How it works: after a session, reaction or comment is saved, the app tells the `notify` function (`supabase/functions/notify`). The function checks the row itself, picks who in the group should hear, skips anyone muted or in quiet hours, and sends each thing once. The wording and quiet-hours rules live in `supabase/functions/_shared/rules.ts` and are covered by `src/lib/notify-rules.test.ts`.
 
+### Group chat
+
+One running conversation per group, on the Chat tab. Messages and photos are visible to group members only (`supabase/migrations/20261213000800_chat.sql`). You can delete your own messages. A burst of messages buzzes each person once; the next buzz comes after they've opened the chat. Sending needs a connection.
+
 ### Apple Health (step 7)
 
 A website can't read Apple Health, so each person's iPhone sends workouts with an Apple Shortcut.

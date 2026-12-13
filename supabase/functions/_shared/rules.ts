@@ -152,3 +152,25 @@ export function commented(opts: { name: string; body: string; commentId: string 
 		tag: `comment:${opts.commentId}`
 	};
 }
+
+/** A chat message. The person's name is the title and their words are the body. */
+export function chatMessage(opts: { name: string; body: string | null; hasPhoto: boolean; groupId: string }): Push {
+	const text = (opts.body ?? '').trim().replace(/\s+/g, ' ');
+	const words = text.length > 110 ? `${text.slice(0, 109)}…` : text;
+	return {
+		title: short(opts.name, 30),
+		body: words || (opts.hasPhoto ? 'Sent a photo.' : 'Sent a message.'),
+		url: '/chat',
+		// One per group: a newer message replaces the older notification.
+		tag: `chat:${opts.groupId}`
+	};
+}
+
+/**
+ * The once-only key for a chat notification. It changes each time the person
+ * opens the chat, so a burst of messages buzzes once, and the next message
+ * after they've caught up buzzes again.
+ */
+export function chatKey(groupId: string, recipientId: string, lastReadAt: string | null): string {
+	return `chat:${groupId}:${recipientId}:${lastReadAt ? new Date(lastReadAt).getTime() : 'never'}`;
+}

@@ -1,0 +1,250 @@
+<!-- Group chat: the running conversation, newest at the bottom, with a box to write in. -->
+<script lang="ts">
+	import { tick } from 'svelte';
+	import { app } from '#lib/app-state.svelte.ts';
+	import { chat, type Message } from '#lib/chat.svelte.ts';
+	import Avatar from '#lib/components/Avatar.svelte';
+	import Photo from '#lib/components/Photo.svelte';
+	import Screen from '#lib/components/Screen.svelte';
+	import { localDateOf } from '#lib/core/dates.ts';
+
+	let draft = $state('');
+	let photo = $state<File | null>(null);
+	let preview = $state<string | null>(null);
+	let sending = $state(false);
+	let failed = $state(false);
+
+	const zone = $derived(app.profile?.time_zone ?? undefined);
+	const member = (id: string) => app.members.find((m) => m.user_id === id)?.profile;
+	const nameOf = (id: string) => (id === app.userId ? 'You' : (member(id)?.display_name ?? 'Someone'));
+
+	const dayOf = (m: Message) => localDateOf(new Date(m.created_at), zone);
+	const today = $derived(localDateOf(new Date(), zone));
+	function dayLabel(day: string) {
+		if (day === today) return 'Today';
+		return new Date(`${day}T12:00:00Z`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+	}
+	const timeOf = (m: Message) => new Date(m.created_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: zone });
+
+	// Keep the newest message in view, and mark everything read while the
+	// chat is on screen.
+	let seen = 0;
+	$effect(() => {
+		const count = chat.messages.length;
+		if (!chat.loaded) return;
+		if (count !== seen) {
+			seen = count;
+			void tick().then(() => window.scrollTo({ top: document.documentElement.scrollHeight }));
+		}
+		if (document.visibilityState === 'visible' && (chat.unread > 0 || !chat.lastRead)) void chat.markRead();
+	});
+
+	function pick(e: Event) {
+		const file = (e.currentTarget as HTMLInputElement).files?.[0] ?? null;
+		if (preview) URL.revokeObjectURL(preview);
+		photo = file;
+		preview = file ? URL.createObjectURL(file) : null;
+		(e.currentTarget as HTMLInputElement).value = '';
+	}
+	function dropPhoto() {
+		if (preview) URL.revokeObjectURL(preview);
+		photo = null;
+		preview = null;
+	}
+
+	async function send(e: SubmitEvent) {
+		e.preventDefault();
+		if (sending || (!draft.trim() && !photo)) return;
+		sending = true;
+		failed = !(await chat.send(draft, photo));
+		if (!failed) {
+			draft = '';
+			dropPhoto();
+		}
+		sending = false;
+	}
+</script>
+
+<Screen title="Chat">
+	<div class="list" aria-live="polite">
+		{#if !chat.loaded}
+			<p class="empty">Loading…</p>
+		{:else if !chat.messages.length}
+			<p class="empty">Quiet in here. Say hello, or name a time for a walk.</p>
+		{/if}
+		{#each chat.messages as m, i (m.id)}
+			{@const mine = m.user_id === app.userId}
+			{@const prev = chat.messages[i - 1]}
+			{#if !prev || dayOf(prev) !== dayOf(m)}
+				<p class="day label">{dayLabel(dayOf(m))}</p>
+			{/if}
+			<article class="msg" class:mine>
+				{#if !mine}<Avatar name={nameOf(m.user_id)} path={member(m.user_id)?.photo_path ?? null} size={32} />{/if}
+				<div class="bubble">
+					<p class="meta">
+						<strong>{nameOf(m.user_id)}</strong>
+						<span>{timeOf(m)}</span>
+						{#if mine}
+							<button type="button" class="del" aria-label="Delete your message" onclick={() => chat.delete(m)}>×</button>
+						{/if}
+					</p>
+					{#if m.photo_path}<Photo path={m.photo_path} alt={`Photo from ${nameOf(m.user_id)}`} />{/if}
+					{#if m.body}<p class="body">{m.body}</p>{/if}
+				</div>
+			</article>
+		{/each}
+	</div>
+</Screen>
+
+<form class="composer" onsubmit={send}>
+	{#if preview}
+		<div class="attached">
+			<img src={preview} alt="Ready to send" />
+			<button type="button" class="text-button" onclick={dropPhoto}>Remove photo</button>
+		</div>
+	{/if}
+	{#if failed}<p class="error" role="alert">That didn't send. Check your connection and try again.</p>{/if}
+	<div class="row">
+		<label class="attach" aria-label="Add a photo">
+			<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
+				><path d="M4 7h3l2-3h6l2 3h3v13H4z" /><circle cx="12" cy="13" r="4" /></svg
+			>
+			<input class="visually-hidden" type="file" accept="image/*" onchange={pick} />
+		</label>
+		<input class="input" bind:value={draft} maxlength="1000" placeholder="Message the group…" aria-label="Message the group" enterkeyhint="send" autocomplete="off" />
+		<button type="submit" class="send" disabled={sending || (!draft.trim() && !photo)}>{sending ? '…' : 'Send'}</button>
+	</div>
+</form>
+
+<style>
+	.list {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+	.empty {
+		margin: 24px 0;
+		color: var(--muted);
+		text-align: center;
+	}
+	.day {
+		margin: 8px 0 0;
+		text-align: center;
+	}
+	.msg {
+		display: flex;
+		align-items: flex-end;
+		gap: 8px;
+		max-width: 88%;
+	}
+	.msg.mine {
+		align-self: flex-end;
+	}
+	.bubble {
+		min-width: 0;
+		border: 1px solid var(--line);
+		border-left: 3px solid var(--cyan);
+		background: var(--panel);
+		overflow: hidden;
+	}
+	.mine .bubble {
+		border-left: 1px solid var(--line);
+		border-right: 3px solid var(--pink);
+	}
+	.meta {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+		margin: 0;
+		padding: 8px 12px 0;
+		font-family: var(--font-label);
+		font-size: 0.75rem;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+	.meta strong {
+		color: var(--cyan);
+	}
+	.mine .meta strong {
+		color: var(--pink);
+	}
+	.body {
+		margin: 0;
+		padding: 4px 12px 10px;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.bubble :global(.photo) {
+		margin-top: 8px;
+		width: min(64vw, 280px);
+	}
+	.del {
+		margin-left: auto;
+		border: 0;
+		background: none;
+		color: var(--muted);
+		font-size: 1.125rem;
+		line-height: 1;
+		padding: 0 4px;
+		cursor: pointer;
+	}
+	.composer {
+		position: sticky;
+		bottom: calc(var(--tap) + 17px + var(--safe-bottom));
+		z-index: 4;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 10px 14px;
+		border-top: 1px solid var(--line);
+		background: var(--bg);
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.row .input {
+		flex: 1;
+		min-width: 0;
+	}
+	.attach {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--tap);
+		height: var(--tap);
+		color: var(--cyan);
+		cursor: pointer;
+	}
+	.send {
+		height: var(--tap);
+		padding: 0 18px;
+		border: 0;
+		border-radius: 999px;
+		background: var(--pink);
+		color: var(--bg);
+		font-family: var(--font-head);
+		font-size: 0.875rem;
+		text-transform: uppercase;
+		cursor: pointer;
+	}
+	.send:disabled {
+		opacity: 0.4;
+	}
+	.attached {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.attached img {
+		width: 56px;
+		height: 56px;
+		object-fit: cover;
+		border: 1px solid var(--line);
+	}
+	.error {
+		margin: 0;
+	}
+</style>

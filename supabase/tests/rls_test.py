@@ -283,6 +283,33 @@ def main():
     check("Kim can turn hers off", rows("select count(*) from public.health_links", kim) == ["0"])
     check("signed-out visitors can't make a key", "ERROR" in sql("select public.create_health_link()", "", role="anon"))
 
+    print("\nChat")
+    m1, m2 = str(uuid.uuid4()), str(uuid.uuid4())
+    sql(f"insert into public.messages (id, group_id, body) values ('{m1}', '{gid}', 'Walk tomorrow?')", kim)
+    sql(f"insert into public.messages (id, group_id, body) values ('{m2}', '{gid}', 'Yes. 7am.')", kate)
+    check("Kim sees both messages", rows("select count(*) from public.messages", kim) == ["2"])
+    check("Kate sees both messages", rows("select count(*) from public.messages", kate) == ["2"])
+    check("a stranger sees none", rows("select count(*) from public.messages", stranger) == ["0"])
+    check("a stranger can't post to the group",
+          fails(f"insert into public.messages (id, group_id, body) values ('{uuid.uuid4()}', '{gid}', 'hi')", stranger))
+    check("nobody can post as someone else",
+          fails(f"insert into public.messages (id, group_id, user_id, body) values ('{uuid.uuid4()}', '{gid}', '{kim}', 'hi')", kate))
+    check("an empty message is refused",
+          fails(f"insert into public.messages (id, group_id) values ('{uuid.uuid4()}', '{gid}')", kim))
+    check("a photo with no words is fine",
+          not fails(f"insert into public.messages (id, group_id, photo_path) values ('{uuid.uuid4()}', '{gid}', '{kim}/chat-x.jpg')", kim))
+    sql(f"delete from public.messages where id = '{m1}'", kate)
+    check("Kate can't delete Kim's message", rows(f"select count(*) from public.messages where id = '{m1}'", kim) == ["1"])
+    sql(f"delete from public.messages where id = '{m1}'", kim)
+    check("Kim can delete her own", rows(f"select count(*) from public.messages where id = '{m1}'", kim) == ["0"])
+    check("messages can't be edited", fails(f"update public.messages set body = 'changed' where id = '{m2}'", kate))
+    sql(f"insert into public.chat_reads (group_id) values ('{gid}')", kim)
+    check("Kim sees her own read marker", rows("select count(*) from public.chat_reads", kim) == ["1"])
+    check("Kate can't see Kim's read marker", rows("select count(*) from public.chat_reads", kate) == ["0"])
+    check("a stranger can't set a marker for the group",
+          fails(f"insert into public.chat_reads (group_id) values ('{gid}')", stranger))
+    sql("delete from public.messages", None)
+
     print("\nPreset photos")
     sql("insert into public.preset_photos (email, kind, path) values ('c@x','avatar','kate.jpg'),"
         "('k@x','avatar','kim.jpg'),('k@x','banner','banner.jpg');"

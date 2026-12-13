@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { app } from '#lib/app-state.svelte.ts';
+	import { chat } from '#lib/chat.svelte.ts';
 	import { logs } from '#lib/logs.svelte.ts';
 	import { social } from '#lib/social.svelte.ts';
 	import TabBar from '#lib/components/TabBar.svelte';
@@ -44,6 +45,7 @@
 		if (app.ready && app.members.length) {
 			void logs.start();
 			void social.start();
+			void chat.start();
 		}
 	});
 
@@ -62,7 +64,7 @@
 <div class="app">
 	{#if app.ready && allowed}
 		{@render children()}
-		{#if ['/', '/feed', '/wall'].includes(page.url.pathname)}<TabBar />{/if}
+		{#if ['/', '/feed', '/chat', '/wall'].includes(page.url.pathname)}<TabBar />{/if}
 	{:else}
 		<div class="splash" aria-label="Loading">
 			<Wordmark />

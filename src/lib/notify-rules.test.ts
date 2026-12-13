@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+	chatKey,
+	chatMessage,
 	COMMENT_TITLES,
 	commented,
 	FRIEND_LOGGED,
@@ -87,5 +89,34 @@ describe('wording', () => {
 	it('quotes the comment and trims it', () => {
 		const p = commented({ name: 'Kate', body: '  Love   it  ', commentId: 'c' }, 0);
 		expect(p).toMatchObject({ title: 'Kate replied', body: 'Love it' });
+	});
+});
+
+describe('chat notifications', () => {
+	it('uses the name as the title and the words as the body', () => {
+		expect(chatMessage({ name: 'Kate', body: '  Walk   tomorrow? ', hasPhoto: false, groupId: 'g' })).toEqual({
+			title: 'Kate',
+			body: 'Walk tomorrow?',
+			url: '/chat',
+			tag: 'chat:g'
+		});
+	});
+	it('says so when it is only a photo', () => {
+		expect(chatMessage({ name: 'Kate', body: null, hasPhoto: true, groupId: 'g' }).body).toBe('Sent a photo.');
+	});
+	it('trims long messages and long names', () => {
+		const p = chatMessage({ name: 'K'.repeat(60), body: 'x'.repeat(400), hasPhoto: false, groupId: 'g' });
+		expect(p.title.length).toBeLessThanOrEqual(30);
+		expect(p.body.length).toBeLessThanOrEqual(110);
+	});
+	it('buzzes once per unread stretch', () => {
+		const first = chatKey('g', 'kim', '2026-12-14T08:00:00Z');
+		// More messages before Kim opens the chat: same key, so no second buzz.
+		expect(chatKey('g', 'kim', '2026-12-14T08:00:00.000+00:00')).toBe(first);
+		// Kim opens the chat: the key changes, so the next message buzzes.
+		expect(chatKey('g', 'kim', '2026-12-14T09:00:00Z')).not.toBe(first);
+		// Each person has their own key, and so does someone who has never opened it.
+		expect(chatKey('g', 'kate', '2026-12-14T08:00:00Z')).not.toBe(first);
+		expect(chatKey('g', 'kim', null)).toBe('chat:g:kim:never');
 	});
 });
