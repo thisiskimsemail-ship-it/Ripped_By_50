@@ -61,6 +61,17 @@ class AppState {
 	members = $state<Member[]>([]);
 	season = $state<Season | null>(null);
 
+	/**
+	 * The app is the challenge (Kim's decision, 14 Dec 2026): once the season is
+	 * on, nothing from before its first day is shown or counted anywhere. This is
+	 * that first day, or '' before the season starts (then everything shows).
+	 */
+	get challengeFrom(): string {
+		const s = this.season;
+		if (!s) return '';
+		return localDateOf(new Date(), this.profile?.time_zone) >= s.start_date ? s.start_date : '';
+	}
+
 	get userId() {
 		return this.session?.user.id ?? null;
 	}

@@ -115,13 +115,16 @@ class Logs {
 			if (op.kind === 'activity') byId.set(op.row.id, op.row);
 			if (op.kind === 'activity-delete') byId.delete(op.id);
 		}
-		return [...byId.values()].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
+		// Warm-ups from before the season are kept but not shown or counted.
+		const from = app.challengeFrom;
+		return [...byId.values()].filter((a) => a.date >= from).sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
 	});
 
 	checkIns = $derived.by(() => {
 		const byKey = new Map(this.serverCheckIns.map((c) => [`${c.user_id}:${c.date}`, c]));
 		for (const { op } of this.pending) if (op.kind === 'checkin') byKey.set(`${op.row.user_id}:${op.row.date}`, op.row);
-		return [...byKey.values()];
+		const from = app.challengeFrom;
+		return [...byKey.values()].filter((c) => c.date >= from);
 	});
 
 	restDays = $derived.by(() => {
@@ -130,7 +133,8 @@ class Logs {
 			if (op.kind === 'rest') byKey.set(`${op.row.user_id}:${op.row.date}`, op.row);
 			if (op.kind === 'rest-delete') byKey.delete(`${op.row.user_id}:${op.row.date}`);
 		}
-		return [...byKey.values()];
+		const from = app.challengeFrom;
+		return [...byKey.values()].filter((r) => r.date >= from);
 	});
 
 	/** Unsent change keys, so screens can mark "waiting to send". */

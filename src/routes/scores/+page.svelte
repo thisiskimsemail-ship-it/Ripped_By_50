@@ -13,7 +13,7 @@
 	import BadgeArt from '#lib/components/BadgeArt.svelte';
 	import Screen from '#lib/components/Screen.svelte';
 	import { COACH_NAME, standingLine } from '#lib/coach.ts';
-	import { addDays, canLogFor, daysBetween, localDateOf, weekStart, type LocalDate } from '#lib/core/dates.ts';
+	import { addDays, canLogFor, dateRange, daysBetween, localDateOf, weekStart, type LocalDate } from '#lib/core/dates.ts';
 	import { CARDIO_TYPES, LONG_SESSION_MINUTES, WEIGHTS_TYPE, weeklyResult } from '#lib/core/points.ts';
 	import { ACTIVE_DAY_MINUTES, minutesByDay } from '#lib/core/streak.ts';
 	import { logs, TYPE_LABELS } from '#lib/logs.svelte.ts';
@@ -79,6 +79,26 @@
 			if ((status === 'active' || status === 'rest') && date >= season.start_date && date <= season.end_date) n++;
 		return n;
 	};
+	/**
+	 * The whole challenge as a grid: one square a day for each person, a row a week.
+	 * Shows showing up only (moved, rest, missed, to come), never how much.
+	 */
+	const grids = $derived.by(() => {
+		if (!season || today < season.start_date) return [];
+		const first = weekStart(season.start_date);
+		const all = dateRange(first, addDays(weekStart(season.end_date), 6));
+		return members.map((m) => {
+			const days = streakFor(m.user_id, today < season.end_date ? today : season.end_date).days;
+			const cells = all.map((date) => {
+				const outside = date < season.start_date || date > season.end_date;
+				const state = outside ? 'outside' : date > today ? 'ahead' : date === today && days.get(date) === 'pending' ? 'today' : (days.get(date) ?? 'missed');
+				return { date, state };
+			});
+			return { id: m.user_id, name: shown(m), me: m.user_id === app.userId, cells, done: cells.filter((c) => c.state === 'active' || c.state === 'rest').length };
+		});
+	});
+	const dayNumber = $derived(season && today >= season.start_date ? Math.min(daysBetween(season.start_date, today), daysBetween(season.start_date, season.end_date)) + 1 : 0);
+	const seasonLength = $derived(season ? daysBetween(season.start_date, season.end_date) + 1 : 0);
 	const each = $derived(season?.team_goal_days ?? 0);
 	const teamDays = $derived(app.members.reduce((n, m) => n + seasonDays(m.user_id), 0));
 	const goal = $derived(each * Math.max(1, app.members.length));
@@ -120,11 +140,13 @@
 			{ label: 'Martha days', value: martha }
 		];
 	});
-	/** Your last four weeks, oldest first, ending with this one. */
+	/** Your weeks, oldest first, ending with this one. */
 	const lastWeeks = $derived.by(() => {
 		const uid = app.userId;
 		if (!uid) return [];
-		return [3, 2, 1, 0].map((back) => {
+		// Only weeks of the challenge: nothing from before its first week.
+		const firstWeek = season && today >= season.start_date ? weekStart(season.start_date) : '';
+		return [3, 2, 1, 0].filter((back) => addDays(thisWeek, -7 * back) >= firstWeek).map((back) => {
 			const start = addDays(thisWeek, -7 * back);
 			const end = addDays(start, 6);
 			const s = weekSummaryFor(uid, start, end < today ? end : today).summary;
@@ -198,6 +220,25 @@
 			<div class="bar" role="progressbar" aria-label="Team goal" aria-valuenow={teamDays} aria-valuemin={0} aria-valuemax={goal}>
 				<span style="width: {goal ? Math.min(100, (teamDays / goal) * 100) : 0}%"></span>
 			</div>
+			{#if grids.length}
+				<div class="row-head goal">
+					<span class="label">Every day so far</span>
+					<span class="label">Day {dayNumber} of {seasonLength}</span>
+				</div>
+				<div class="grids">
+					{#each grids as g (g.id)}
+						<figure class:me={g.me}>
+							<figcaption class="label">{g.name}</figcaption>
+							<div class="grid" role="img" aria-label="{g.name}: {g.done} days done of {dayNumber} so far">
+								{#each g.cells as c (c.date)}<i class={c.state}></i>{/each}
+							</div>
+						</figure>
+					{/each}
+				</div>
+				<p class="key label" aria-hidden="true">
+					<span><i class="active"></i>Moved</span><span><i class="rest"></i>Rest</span><span><i class="missed"></i>Missed</span><span><i class="today"></i>Today</span>
+				</p>
+			{/if}
 			<table>
 				<thead>
 					<tr>
@@ -231,7 +272,7 @@
 				<li><span class="num">{n.value}</span><span class="label">{n.label}</span></li>
 			{/each}
 		</ul>
-		<h3 class="label sub">Your last four weeks</h3>
+		<h3 class="label sub">Your weeks</h3>
 		<ul class="four">
 			{#each lastWeeks as w (w.start)}
 				<li class:full={w.full} class:now={w.now}>
@@ -414,6 +455,68 @@
 	}
 	.goal {
 		margin-bottom: -6px;
+	}
+	.grids {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+		gap: 16px;
+	}
+	.grids figure {
+		margin: 0;
+		display: grid;
+		gap: 6px;
+	}
+	.grids figure.me figcaption {
+		color: var(--yellow);
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		gap: 3px;
+	}
+	.grid i,
+	.key i {
+		display: block;
+		aspect-ratio: 1;
+		border-radius: 3px;
+		border: 1px solid var(--line);
+		background: transparent;
+	}
+	.grid i.outside {
+		visibility: hidden;
+	}
+	.grid i.ahead {
+		opacity: 0.45;
+	}
+	i.active {
+		background: var(--cyan);
+		border-color: var(--cyan);
+	}
+	i.rest {
+		background: transparent;
+		border-color: var(--cyan);
+	}
+	i.missed {
+		background: var(--board);
+	}
+	i.today {
+		border-color: var(--pink);
+		box-shadow: var(--glow-pink);
+	}
+	.key {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+		margin: 0;
+		font-size: 0.6875rem;
+	}
+	.key span {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+	}
+	.key i {
+		width: 10px;
 	}
 	.bar {
 		display: block;
