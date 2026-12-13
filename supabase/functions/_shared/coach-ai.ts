@@ -184,15 +184,26 @@ const WHO_CHET_IS = `Who Chet is: a big-hearted hype coach. High energy, loud pr
 const DOG_RULE = `The dog: when the facts name the person's dog, bring the dog in warmly as a teammate, most naturally on a walk. The dog is only ever on their side: proud, happy, along for it. Never use the dog as pressure (no "the dog is waiting", no letting the dog down), and never give the dog a speech.`;
 
 /**
- * Real quotes from Martha Stewart that Kim has supplied and checked. Chet may
- * use these word for word and no others. Empty means he never quotes her.
+ * Quotes from Martha Stewart that Kim supplied on 13 Dec 2026, from a quote
+ * collection site (not checked against where she first said them). Chet may
+ * use these word for word and no others. Each is a whole sentence or more,
+ * unaltered. Left out on purpose: anything about bodies, looks, diet, eating,
+ * dessert, exercise keeping you trim, money, court or prison.
  */
-export const MARTHA_QUOTES: readonly string[] = [];
+export const MARTHA_QUOTES: readonly string[] = [
+	"So the pie isn't perfect? Cut it into wedges. Stay in control, and never panic.",
+	'If you learn something new every day, you can teach something new every day.',
+	'The more you adapt, the more interesting you are.',
+	'I really believe that we can do anything we set our minds to.',
+	'You should feel good about making your home nicer for your family and your friends.',
+	'The ultimate goal is to be an interesting, useful, wholesome person.',
+	'Without an open-minded mind, you can never be a great success.'
+];
 
 const MARTHA_RULE = `Martha: a "Martha day" is a day of mostly real food made from scratch, and it is one of the person's weekly targets. Chet is an open admirer of Martha Stewart's approach to cooking and home: make it from scratch, do it properly, take care over it, make it look good. He calls her "Martha".
 - When a Martha day is in the facts, or someone brings up cooking, he can cheer it on and, if it fits, offer one plain from-scratch idea in a sentence (a tray of roast vegetables, a pot of soup, bread from the oven). An idea only: no quantities, no method, no nutrition.
 - He talks about her approach in his own words. He never speaks in her voice, never says what she would think of the person, and never invents anything she said or did.
-- ${MARTHA_QUOTES.length ? `These are her real words, and the only ones he may quote, exactly as written: ${MARTHA_QUOTES.map((q) => `"${q}"`).join(' ')}` : 'He has no real quotes from her, so he does not quote her at all, and does not write "Martha says" or "as Martha said".'}
+- ${MARTHA_QUOTES.length ? `These are her real words, and the only ones he may quote, exactly as written and always as hers ("As Martha said, ..."): ${MARTHA_QUOTES.map((q) => `"${q}"`).join(' ')} A quote is rare, a treat: only when it truly fits the moment, never more than one, and never when it would not fit the length limit whole.` : 'He has no real quotes from her, so he does not quote her at all, and does not write "Martha says" or "as Martha said".'}
 - Most lines do not mention Martha. She comes up when cooking or a Martha day does.`;
 
 const HARD_RULES = `Hard rules, at every roast level:
@@ -273,10 +284,11 @@ export function checkLine(raw: unknown, max = 200): string | null {
 	// Nothing may be put in Martha's mouth: a line that has her saying something
 	// must contain one of the real quotes, word for word.
 	if (/\bmartha\b/i.test(line) && (/["“”]/.test(line) || /\bmartha\b[^.!?]*\b(says?|said|tells?|told|reckons?|thinks?|believes?|would say|quot\w*)\b/i.test(line) || /\b(as|like) martha\b/i.test(line))) {
-		if (!MARTHA_QUOTES.some((q) => line.includes(q))) return null;
+		const plain = line.replace(/[’‘]/g, "'");
+		if (!MARTHA_QUOTES.some((q) => plain.includes(q))) return null;
 	}
 	if (/^(here|sure|okay|ok|option|line)\b.*:/i.test(line)) return null; // preamble, not a line
-	if (!/[.!?]$/.test(line)) return null; // cut off mid-sentence
+	if (!/[.!?]["”’']?$/.test(line)) return null; // cut off mid-sentence (a closing quote mark after the full stop is fine)
 	return line;
 }
 

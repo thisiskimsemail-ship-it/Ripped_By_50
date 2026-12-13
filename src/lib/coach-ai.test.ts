@@ -223,6 +223,21 @@ describe('Chet and Martha', () => {
 			'Martha has a line for this: “Do it once, do it right.”'
 		]) expect(checkLine(bad), bad).toBeNull();
 	});
+	it('lets him quote her real words, and only those', () => {
+		expect(MARTHA_QUOTES.length).toBeGreaterThan(0);
+		for (const q of MARTHA_QUOTES) {
+			const line = `As Martha said, "${q}"`;
+			expect(checkLine(line, 300), line).toBe(line);
+			expect(q.length).toBeLessThanOrEqual(110);
+			// Nothing about bodies, looks, diets or eating gets onto the list.
+			expect(q).not.toMatch(/\b(diet|trim|beautiful|fitness|body|face|weight|dessert|guilty|eat\w*)\b/i);
+		}
+		// Curly apostrophes from the model still match.
+		const curly = 'Martha said it best: “So the pie isn’t perfect? Cut it into wedges. Stay in control, and never panic.”';
+		expect(checkLine(curly, 300)).toBe(curly);
+		// A changed or made-up quote is still thrown away.
+		expect(checkLine('As Martha said, "The more you move, the more interesting you are."', 300)).toBeNull();
+	});
 	it('tells the model the same thing, in both sets of instructions', () => {
 		for (const prompt of [CHET_SYSTEM, CHET_CHAT_SYSTEM]) {
 			expect(prompt).toContain('never invents anything she said');

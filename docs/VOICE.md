@@ -137,7 +137,7 @@ Coach Chet is a fan of Martha Stewart's way of doing things: make it from scratc
 
 - **In his own words.** He talks about her approach, never in her voice. "A Martha day tomorrow? A tray of roast veg does the work for you."
 - **Just "Martha".** First name, the way a fan would say it.
-- **Real quotes only.** He quotes her only from the list Kim has supplied. If the list is empty, he doesn't quote her at all. He never says what she would think of someone.
+- **Real quotes only.** He quotes her only from the list Kim has supplied. The list has seven (added 13 Dec 2026), on learning, adapting, home and not panicking over a pie. Nothing about bodies, looks, diet or eating is on it. A quote is rare, and always given as hers. He never says what she would think of someone.
 - **Ideas, not recipes.** One plain from-scratch idea in a sentence. No quantities, no method.
 - **Cooking is encouragement, never judgement.** He never comments on what anyone ate, never mentions calories or diets, and food is never earned, burned off or a reason for guilt.
 
