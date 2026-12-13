@@ -35,24 +35,24 @@ export const QUESTS: readonly Quest[] = [
 		name: 'Photo Finish',
 		task: 'Each of you adds a photo to a session.',
 		taskSolo: 'Add a photo to a session.',
-		intro: 'An easy one to open. Proof of movement, please. Red faces welcome.',
-		done: 'Photo Finish, done. The evidence is in and it is excellent.'
+		intro: 'An easy one to open. Snap a photo with a session. Any photo.',
+		done: 'Photo Finish, done. Nicely done.'
 	},
 	{
 		id: 'double-feature',
 		name: 'Double Feature',
 		task: 'Each of you does two sessions of 30 minutes or more.',
 		taskSolo: 'Do two sessions of 30 minutes or more.',
-		intro: 'Two longer ones each this week. Any kind. I will bring the popcorn.',
-		done: 'Double Feature, done. Two thumbs up. I only have two.'
+		intro: 'Two longer ones each this week. Any kind. You have got this.',
+		done: 'Double Feature, done. Two big sessions. Outstanding.'
 	},
 	{
 		id: 'full-house',
 		name: 'Full House',
 		task: 'Everyone logs on the same four days.',
 		taskSolo: 'Log on four days.',
-		intro: 'Four days this week where everybody moves. Coordinate. Or get lucky.',
-		done: 'Full House. Four days, everyone in. That is teamwork and I am moved.'
+		intro: 'Four days this week where everybody moves. Line them up.',
+		done: 'Full House. Four days, everyone in. That is teamwork.'
 	},
 	{
 		id: 'cheer-squad',
@@ -60,7 +60,7 @@ export const QUESTS: readonly Quest[] = [
 		task: "Each of you reacts to three of the others' posts.",
 		taskSolo: 'Do five daily check-ins.',
 		intro: 'This week the workout is applause. Three reactions each. Be generous.',
-		done: 'Cheer Squad, done. The feed has never felt so appreciated.'
+		done: 'Cheer Squad, done. That is how you back each other.'
 	},
 	{
 		id: 'weekend-shift',
@@ -68,7 +68,7 @@ export const QUESTS: readonly Quest[] = [
 		task: 'Everyone logs on both Saturday and Sunday.',
 		taskSolo: 'Log on both Saturday and Sunday.',
 		intro: 'Weekends count too. Ten minutes each day will do it.',
-		done: 'Weekend Shift, done. The weekend has been informed it is not exempt.'
+		done: 'Weekend Shift, done. Saturday and Sunday, both in. Love it.'
 	},
 	{
 		id: 'long-walk',
@@ -76,7 +76,7 @@ export const QUESTS: readonly Quest[] = [
 		task: 'Walk for two hours between you, across the week.',
 		taskSolo: 'Walk for an hour across the week.',
 		intro: 'Walking minutes only this week. Add them up together. Phone calls allowed.',
-		done: 'The Long Walk, done. Somewhere a footpath is feeling very seen.'
+		done: 'The Long Walk, done. Every minute of it. Well walked.'
 	},
 	{
 		id: 'something-new',
@@ -84,15 +84,15 @@ export const QUESTS: readonly Quest[] = [
 		task: "Each of you logs a kind of session you haven't done this season.",
 		taskSolo: "Log a kind of session you haven't done this season.",
 		intro: 'Try one thing you have not logged yet. Badly is fine. Badly still counts.',
-		done: 'Something New, done. Look at you, with range.'
+		done: 'Something New, done. Trying new things takes nerve. Proud.'
 	},
 	{
 		id: 'checked-in',
 		name: 'Checked In',
 		task: 'Each of you does five daily check-ins.',
 		taskSolo: 'Do five daily check-ins.',
-		intro: 'Five check-ins each. It takes ten seconds. I timed it. Twice.',
-		done: 'Checked In, done. I feel very well informed.'
+		intro: 'Five check-ins each. Ten seconds a day. Easy.',
+		done: 'Checked In, done. That is consistency.'
 	},
 	{
 		id: 'early-edition',
@@ -100,15 +100,15 @@ export const QUESTS: readonly Quest[] = [
 		task: 'Everyone logs a session before 9am on the same day.',
 		taskSolo: 'Log a session before 9am.',
 		intro: 'One morning this week, everyone moves before nine. Pick your day.',
-		done: 'Early Edition, done. Filed before nine. The morning never saw it coming.'
+		done: 'Early Edition, done. Before nine. What a start to the day.'
 	},
 	{
 		id: 'martha-week',
 		name: 'Martha Week',
 		task: 'Six Martha days between you.',
 		taskSolo: 'Three Martha days.',
-		intro: 'Six Martha days between you this week. The wooden spoons are ready.',
-		done: 'Martha Week, done. The chopping boards send their thanks.'
+		intro: 'Six Martha days between you this week. You can do this.',
+		done: 'Martha Week, done. Big effort all round.'
 	},
 	{
 		id: 'synchronised',
@@ -116,7 +116,7 @@ export const QUESTS: readonly Quest[] = [
 		task: 'Everyone logs a session within the same hour.',
 		taskSolo: 'Log two sessions on the same day.',
 		intro: 'Log within the same hour as each other. Together or apart. Plan it.',
-		done: 'Synchronised. Perfect timing. I would give it a ten.'
+		done: 'Synchronised. Perfect timing. Great teamwork.'
 	},
 	{
 		id: 'perfect-week',
@@ -124,7 +124,7 @@ export const QUESTS: readonly Quest[] = [
 		task: 'Everyone hits every one of their own targets.',
 		taskSolo: 'Hit every one of your targets.',
 		intro: 'The big one. Everybody hits everything they set. I believe in this group.',
-		done: 'Perfect Week. Every target, everyone. I have no notes. Only pride.'
+		done: 'Perfect Week. Every target, everyone. So proud of this group.'
 	}
 ] as const;
 
@@ -170,9 +170,9 @@ export const RECAP_TIME = '19:00';
 
 export const RECAP_READY = [
 	(week: number) => `Week ${week} is nearly in the books. Your recap is ready.`,
-	(week: number) => `Sunday bulletin: the Week ${week} recap is up. Worth a look.`,
+	(week: number) => `The Week ${week} recap is up. Come and see what you did.`,
 	(week: number) => `Week ${week}, nearly done. I've added it all up. Come and see.`,
-	(week: number) => `The Week ${week} recap is in. There are flip tiles. I'm quite proud of it.`
+	(week: number) => `The Week ${week} recap is in. Have a look at your week.`
 ] as const;
 
 export function recapReady(opts: { week: number; weekStart: string }, n: number): Push {

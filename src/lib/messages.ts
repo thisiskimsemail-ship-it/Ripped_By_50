@@ -1,63 +1,63 @@
 // App lines for logging, rest days and check-ins. All follow docs/VOICE.md:
-// the joke is on the situation, never the person; nothing about bodies, weight
-// or food; no guilt. Gentle lines only when roasting is off or it's a tough week.
+// a hype coach who cheers the effort; nothing about bodies, weight or food;
+// no guilt. Gentle lines only when roasting is off or it's a tough week.
 
 import type { WholeFoods } from './logs.svelte.ts';
 
 const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 
 const LOGGED = [
-	'Logged. Your future self just sent a thank-you card.',
-	'Done. The couch has been informed.',
+	"Logged. That's how it's done.",
+	"Done. You showed up. That's the whole game.",
 	"That's the stuff. Small days like this are the whole game.",
-	'In the book. Nicely done.',
-	'Filed. The streak thanks you for your service.',
-	"Logged. That's today sorted.",
+	'In the book. Proud of you.',
 	'Another one on the board. Lovely work.',
-	'Session received. Paperwork complete.'
+	"Logged. That's today sorted.",
+	'Session in. You said you would, and you did.',
+	'Big tick. Bring that again tomorrow.'
 ] as const;
 
 const MINIMUM = [
 	'Ten minutes counts. Ten minutes always counts. Streak safe.',
-	"Short one today. Still in the book. That's how habits are built.",
+	"Short one today. Still in the book. That's how habits get built.",
 	'Minimum met. Maximum respect.'
 ] as const;
 
 const COMEBACK = ["Welcome back. The streak resets. You don't.", "Back on the board. That's the hardest one done."] as const;
 
 const STREAK = [
-	(n: number) => `Day ${n}. At this point the streak is just showing off.`,
+	(n: number) => `Day ${n}. You keep showing up.`,
 	(n: number) => `Day ${n}. Keep it rolling.`,
-	(n: number) => `${n} days straight. The habit is getting comfortable.`
+	(n: number) => `${n} days straight. That's consistency.`
 ] as const;
 
 export const MILESTONE_LINES: Record<number, string> = {
-	7: 'Seven days straight. A week ago this was just an idea.',
-	14: 'Two weeks. The habit is starting to recognise you.',
-	30: "30 days. That's not a streak any more. That's who you are.",
-	50: 'Fifty days. Somewhere, a couch is filing a missing person report.',
-	100: "100 days. We've run out of jokes. Genuinely proud of you."
+	7: 'Seven days straight. A full week of showing up.',
+	14: 'Two weeks. This is a habit now.',
+	30: "30 days. That's not a streak any more. That's a way of life.",
+	50: 'Fifty days. Day after day after day. Outstanding.',
+	100: '100 days. One hundred. Take a bow.'
 };
 
 // Martha days: mostly real food, made from scratch. Celebrated, never judged.
 const MARTHA_LINES = [
 	'Martha day. From scratch, from you. Ticked.',
-	'Made from scratch. The jar of sauce has been made redundant.',
-	'Martha day logged. The wooden spoon is proud.',
-	'Real food, real day. Martha would plate it nicely.',
-	'From scratch. The packet aisle sends its regards.',
-	'Martha day. Somewhere a chopping board is fulfilled.',
+	'Made from scratch. Love that effort.',
+	'Martha day logged. Nicely done.',
+	'Martha day. That takes effort, and you made it.',
+	'From scratch today. Big tick.',
+	'Martha day in the book. Lovely work.',
 	'Ticked. Homemade is a love language.',
-	'Martha day in the book. Lovely work.'
+	'Another Martha day. You keep showing up for yourself.'
 ] as const;
 
 const HALF_MARTHA_LINES = [
-	'Half Martha. Still counts as cooking in our book.',
+	'Half Martha. Still counts.',
 	'Half from scratch, all in. Ticked.',
 	"Half Martha. The other half was a busy day, and that's allowed."
 ] as const;
 
-export const REST_LINES = ['Rest pass used. Streak safe. Muscles grateful.', 'Rest day. Earned, not skipped.'] as const;
+export const REST_LINES = ['Rest day. Streak safe. Smart call.', 'Rest day. Part of the plan. Well played.'] as const;
 
 /** The line shown after logging a session. */
 export function loggedLine(opts: { minutes: number; streak: number; comeback: boolean }): string {
@@ -74,17 +74,17 @@ export function checkInLine(energy: number | null, wholeFoods: WholeFoods | null
 	if (wholeFoods === 'partly') return pick(HALF_MARTHA_LINES);
 	if (energy !== null && energy >= 4) return `Energy ${energy} out of 5. Bottle it.`;
 	if (energy !== null && energy <= 2) return 'Low energy day. A gentle walk counts. So does an early night.';
-	return 'Checked in. Thanks for keeping the book honest.';
+	return 'Checked in. Good on you.';
 }
 
 // Fit checks: about the outfit and the confidence. Never the body.
 export const FIT_LINES = [
-	'Fit check filed. The outfit has entered the chat.',
-	'On the wall. The mirror has been thanked for its service.',
-	'Fit check posted. The wardrobe is feeling seen.',
-	'Filed under: outfits with something to say.',
-	'New fit on the wall. The coat hangers are talking.',
+	'Fit check in. Great outfit.',
+	'On the wall. That outfit means business.',
+	'Fit check posted. Dressed and ready. Love it.',
+	'New fit on the wall. Strong choice.',
 	'Posted. That outfit earned its spot.',
-	'Fit check in. The ironing board accepts no credit.',
-	'On the wall it goes. Strong outfit energy.'
+	'Fit check up. Outfit: ready to go.',
+	'On the wall it goes. Strong outfit energy.',
+	'Fit check up. Confidence, sorted.'
 ] as const;

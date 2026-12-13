@@ -79,14 +79,14 @@ export function sessionPhrase(minutes: number, type: string): string {
 
 // {n} = name, {s} = "30 minutes of yoga".
 export const FRIEND_LOGGED = [
-	'{n} just did {s}. Your move.',
-	'{n} just did {s}. Pressure? No. Information? Yes.',
-	'Breaking: {n} has moved. {s}. The floor is yours.',
-	"{n}'s in. {s}. Send a Fire.",
-	'{n} has logged {s}. Your shoes are reportedly available.',
-	'{s} for {n}. The couch is down a member.',
-	'{n} just filed {s}. The board has been updated.',
-	'News in: {n}, {s}. Reactions are open.'
+	'{n} just did {s}. Your turn.',
+	'{n} just did {s}. Go and cheer them on.',
+	'{n} is in for today. {s}. Send a Fire.',
+	'{n} has logged {s}. Love to see it.',
+	'{s} for {n}. Outstanding.',
+	'{n} just logged {s}. That is showing up.',
+	'{n} is on the board. {s}. Reactions are open.',
+	'{n} did {s}. Big effort. Tell them.'
 ] as const;
 
 // For anyone with roasting off: the fact and a cheer, no nudge.
@@ -123,10 +123,10 @@ export const REACTED = [
 	'A {r} from {n} on {p}. Deserved.',
 	'{n} saw {p} and sent a {r}.',
 	'Incoming {r} from {n}, for {p}.',
-	'{n} approves. One {r} on {p}.',
-	'{n} has reviewed {p}. Verdict: {r}.',
-	'One {r}, hand-delivered by {n}, for {p}.',
-	'{n} left a {r} on {p}. The crowd goes mild. Then wild.'
+	'{n} loved {p}. One {r} for you.',
+	'{n} is cheering. A {r} on {p}.',
+	'One {r} from {n} for {p}. Well deserved.',
+	'{n} left a {r} on {p}. The crowd goes wild.'
 ] as const;
 
 export function reacted(opts: { name: string; kind: string; targetKind: string; targetId: string }, n: number): Push {
@@ -189,38 +189,38 @@ export function chatKey(groupId: string, recipientId: string, lastReadAt: string
 
 /** First reminder (6pm by default). Gentle for everyone. */
 export const NUDGE_FIRST = [
-	"Ten minutes. That's one episode of something you'll forget anyway.",
-	'Evening bulletin: today still has a ten-minute gap with your name on it.',
-	'Ten minutes before dinner and the day is sorted.',
-	'A short walk counts. I checked the rules. I wrote the rules.',
-	"Today's not logged yet. Plenty of evening left.",
+	"Ten minutes. That's all today needs. You've got this.",
+	'Still time today. Ten minutes and it counts.',
+	'Ten minutes this evening and the day is sorted.',
+	'A short walk counts. Shoes on, out the door.',
+	"Today's not logged yet. Plenty of evening left. I back you.",
 	'Quick one tonight? Ten minutes makes it official.',
-	'The board has a space next to your name. Ten minutes fills it.',
-	'Shoes on, ten minutes, done. I will act surprised and delighted.'
+	'You get to move today. Ten minutes does it.',
+	'Shoes on, ten minutes, done. I will be cheering.'
 ] as const;
 
 /** Second reminder (8pm by default), roast level Mild. */
 export const NUDGE_SECOND_MILD = [
-	'Still time for ten minutes. The day is not over until I say so. Or until bedtime.',
-	'Late edition: ten minutes would still make the cut.',
+	'Still time for ten minutes. I believe in you.',
+	'Ten minutes now and the day is yours.',
 	'Last call for today. Ten minutes, any kind.',
-	'A lap of the block counts. The block is right there.',
-	'Ten minutes now and tomorrow-you gets to feel smug.',
-	"There's still a tick available tonight. Limited time. No pressure. Some pressure.",
-	'The couch will still be there in ten minutes. I asked.',
+	'A lap of the block counts. Go and get it.',
+	'Ten minutes now and tomorrow-you says thanks.',
+	"There's still a tick going tonight. Ten minutes gets it.",
+	'One short session before bed. You are well up to it.',
 	'One small session before bed. I believe in you, and in short walks.'
 ] as const;
 
 /** Second reminder, roast level Spicy. Roasts the effort and the day, never the person. */
 export const NUDGE_SECOND_SPICY = [
-	"Bold strategy, sitting down all day. Let's see how it plays out.",
-	'Breaking: local legend yet to move. More at ten. Minutes, that is.',
-	'The couch has filed for a restraining order. Ten minutes apart, starting now.',
-	"Today's session is running fashionably late. Very fashionably.",
-	'Your shoes rang. They said they miss you. It was awkward.',
-	'Our records show zero minutes. Our records would love to be wrong.',
+	'Ten minutes. Up you get. I am already clapping.',
+	'Come on, legend. Ten minutes. You know you can.',
+	"The day's not done and neither are you. Ten minutes.",
+	'Shoes. On. Ten minutes. Go.',
+	'I will not stop believing in you. Ten minutes makes me quieter.',
 	'Ten minutes. You have spent longer choosing what to watch.',
-	"It's late, the day's nearly out, and I'm still here believing in you. Annoying, isn't it."
+	"It's late and I'm still here backing you. Ten minutes, let's go.",
+	'One lap of the block. That is the whole ask. Go on.'
 ] as const;
 
 /** Both reminders when roast level is Off: a plain, kind prompt. */
@@ -273,11 +273,11 @@ export function needsNudge(minutesToday: number, restToday: boolean): boolean {
 export const MILESTONE_DAYS = [7, 14, 30, 50, 100] as const;
 
 export const FRIEND_MILESTONE = [
-	(name: string, days: number) => `${name} just hit ${days} days straight. A reaction would not go astray.`,
-	(name: string, days: number) => `Breaking: ${name} has reached ${days} days in a row. Send something nice.`,
-	(name: string, days: number) => `${days} days straight for ${name}. The feed is open for applause.`,
-	(name: string, days: number) => `${name}: ${days} days running. I'm proud. You may also be proud.`,
-	(name: string, days: number) => `Milestone alert. ${name}, ${days} days straight. Go and make a fuss.`,
+	(name: string, days: number) => `${name} just hit ${days} days straight. Go and make a fuss.`,
+	(name: string, days: number) => `${days} days in a row for ${name}. Send something nice.`,
+	(name: string, days: number) => `${days} days straight for ${name}. That deserves applause.`,
+	(name: string, days: number) => `${name}: ${days} days running. I'm proud. You should be too.`,
+	(name: string, days: number) => `Milestone. ${name}, ${days} days straight. Outstanding.`,
 	(name: string, days: number) => `${name} has done ${days} days in a row. That deserves a clap at least.`,
 	(name: string, days: number) => `${days} days for ${name}. Consistency like that should be noticed. Notice it.`,
 	(name: string, days: number) => `${name} is ${days} days deep. A quick well-done goes a long way.`
@@ -330,14 +330,14 @@ export const QUIET_CHECK_TIME = '09:00';
 
 /** To the person. Light, and pointed at today. */
 export const QUIET_SELF = [
-	"Two days off. Not a crisis. Let's not make it a trilogy.",
-	"Never miss twice. Well, there's always 'never miss three times'.",
 	"The comeback starts with ten minutes. Today's a good day for it.",
-	'Two quiet days. It happens. Ten minutes today and we say no more about it.',
-	"A two-day intermission. The second act opens with a short walk.",
+	'Two quiet days. It happens. Ten minutes today and you are back.',
+	'Fresh start today. Ten minutes and you are on the board.',
+	'Day one of the comeback. Ten minutes. I back you.',
+	'Comebacks are my favourite. Ten minutes starts yours.',
 	'Two days off the board. The board would love to see you. So would I.',
-	"Breaking: two-day pause detected. Experts say ten minutes fixes it.",
-	'Day three is where comebacks are made. Ten minutes will do.'
+	'Starting again is the hard part. Ten minutes does it.',
+	'Today is a great day to come back. Ten minutes will do.'
 ] as const;
 
 /** To the person, when roasting is off: kind and plain. */

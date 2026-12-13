@@ -79,7 +79,7 @@ describe('where the week stands', async () => {
 		expect(line(0.5, 0.5, 0)).toBe("Dead level. I can't split you. Last day.");
 	});
 	it('celebrates everyone hitting every target', () => {
-		expect(line(1, 1)).toBe('Both of you, every target. I have nothing to add. Proud.');
+		expect(line(1, 1)).toBe('Both of you, every target. Outstanding. So proud.');
 	});
 	it('never compares when roasting is off', () => {
 		expect(line(0.2, 0.9, 3, true)).toBe('Good week so far. 3 days left.');

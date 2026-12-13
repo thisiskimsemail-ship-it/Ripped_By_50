@@ -295,7 +295,7 @@
 		for (const b of board.filter((x) => !x.me && x.status === 'done')) items.push(`${b.profile.display_name} is in for today`);
 		if (mine && mine.current >= 2) items.push(`Your streak: ${mine.current} days`);
 		if (!others.length) items.push('Group of one. Invite someone');
-		items.push('The couch has been placed on notice');
+		items.push('Ten minutes counts. Every day');
 		return items;
 	});
 

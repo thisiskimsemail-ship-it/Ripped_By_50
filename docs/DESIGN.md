@@ -93,7 +93,7 @@ Kim's decision, 13 December 2026: Coach Chet does it all. Flip and Rep are not u
 
 ### Chet at celebrations
 - Chet's photo appears large in the celebration, with a pink neon edge and a gentle bob (up and down 6px, 2.4 seconds).
-- His line combines the wit and the heart, e.g. "Seven days. Mildly impressive. Genuinely proud of you. Same time tomorrow?"
+- His line is loud pride, e.g. "Seven days straight. A full week of showing up. So proud of you."
 - At gentle moments (comebacks, tough week) he uses the gentle lines only.
 
 ## 7. Animation and rewards

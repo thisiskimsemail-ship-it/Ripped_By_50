@@ -80,12 +80,12 @@ describe('wording', () => {
 	});
 	it('writes the classic friend-logged line', () => {
 		const p = friendLogged({ name: 'Kate', minutes: 30, type: 'yoga', gentle: false, activityId: 'a1' }, 0);
-		expect(p).toMatchObject({ title: 'Coach Chet', icon: '/coach/chet-192.png', body: 'Kate just did 30 minutes of yoga. Your move.', url: '/feed' });
+		expect(p).toMatchObject({ title: 'Coach Chet', icon: '/coach/chet-192.png', body: 'Kate just did 30 minutes of yoga. Your turn.', url: '/feed' });
 	});
 	it('drops the nudge when roasting is off', () => {
 		for (let n = 0; n < FRIEND_LOGGED_GENTLE.length; n++) {
 			const { body } = friendLogged({ name: 'Kate', minutes: 30, type: 'yoga', gentle: true, activityId: 'a1' }, n);
-			expect(body).not.toMatch(/your move|couch|shoes|pressure|floor is yours/i);
+			expect(body).not.toMatch(/your (move|turn)|couch|shoes|pressure|floor is yours/i);
 		}
 	});
 	it('fills every placeholder and keeps to length, even with a long name', () => {
@@ -204,7 +204,7 @@ describe('a friend hit a milestone', () => {
 	it('comes from Coach Chet, names the friend and the days, and opens the feed', () => {
 		const p = friendMilestone({ name: 'Kate', days: 7, gentle: false }, 0);
 		expect(p.title).toBe('Coach Chet');
-		expect(p.body).toBe('Kate just hit 7 days straight. A reaction would not go astray.');
+		expect(p.body).toBe('Kate just hit 7 days straight. Go and make a fuss.');
 		expect(p.url).toBe('/feed');
 	});
 	it('has at least 8 lines, all short and about effort only', () => {

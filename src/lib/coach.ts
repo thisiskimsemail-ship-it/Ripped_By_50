@@ -1,6 +1,6 @@
 // Coach Chet's line of the day on the Home screen.
 //
-// Chet is the app's voice: big-hearted hype, delivered deadpan. Every line
+// Chet is the app's voice: a big-hearted hype coach. He cheers. Every line
 // follows docs/VOICE.md: about effort and the day, never bodies or food, no
 // guilt. Anyone with roasting off gets the gentle lines.
 
@@ -11,36 +11,36 @@ export type DayStatus = 'waiting' | 'started' | 'done' | 'rest';
 
 export const COACH_LINES: Record<DayStatus, readonly string[]> = {
 	waiting: [
-		'Good news: today still has room for ten minutes. I checked.',
-		"Reporting live from your shoes. They're ready when you are.",
-		"Ten minutes counts. I don't make the rules. Actually, I do. Ten minutes counts.",
-		"The board says 'not yet'. Lovely word, yet.",
-		'No session filed so far. The day is young and so are we, roughly.',
-		"Today's forecast: a 100% chance you can find ten minutes.",
-		'Breaking: nothing yet. Developing story. I believe in the ending.',
-		'A walk counts. Yoga counts. Dancing in the kitchen counts. I have ruled on this.'
+		'Wide open day. Ten minutes and it counts. I back you.',
+		'Ten minutes. Any kind. You get to do this today.',
+		"Today's yours. A walk counts. So does a stretch.",
+		'Fresh day on the board. Ten minutes makes it count.',
+		"Whenever you're ready, I'm ready. Ten minutes does it.",
+		'A walk counts. Yoga counts. Dancing in the kitchen counts.',
+		"Not yet is fine. You've got all day and I've got all the belief.",
+		'Ten minutes beats zero every time. Pick your moment.'
 	],
 	started: [
-		"You've started. A few more minutes and today is in the bag.",
-		'Movement detected. Keep going to ten and it counts.',
+		"You've started. That's the hard part. Take it to ten.",
 		'Nearly there. Ten minutes makes it official.',
-		"That's a start. Top it up to ten and I file it under 'done'."
+		'Moving already. Love it. A few more minutes and it counts.',
+		"Good start. Top it up to ten and today's done."
 	],
 	done: [
-		"Filed and confirmed. That's today done. I could do a lap.",
-		"Today: done. In other news, you're on a roll.",
-		'Session logged. This just in: you showed up.',
-		"That's a tick. I'd high-five you, but I'm a picture.",
-		'Done for today. The couch has been notified and is taking it well.',
-		'Big energy. Day sorted. Back to you in the studio.',
-		'Confirmed by our sources: you moved. Outstanding.',
-		'Another one on the board. I have run out of ways to look impressed.'
+		"That's today done. Proud of you.",
+		'Done. You showed up. That is the whole game.',
+		"Session logged. That's how streaks get built.",
+		'Big tick today. Bring it again tomorrow.',
+		'Day sorted. That is consistency, right there.',
+		'You said you would, and you did. Outstanding.',
+		'Another one on the board. Keep stacking them.',
+		"That's a tick. I'd high-five you, but I'm a picture."
 	],
 	rest: [
-		'Rest day logged. Recovery is part of the program. I rest constantly.',
-		'Rest day. Officially sanctioned. Feet up.',
-		'Resting today. Smart. See you tomorrow.',
-		'A planned rest is still a plan. Approved.'
+		'Rest day logged. Rest is part of the program. Smart.',
+		'Rest day. Fully approved. Feet up.',
+		'Resting today. Smart call. See you tomorrow.',
+		'A planned rest is still a plan. Love the discipline.'
 	]
 };
 
@@ -67,14 +67,14 @@ export function coachLine(opts: { status: DayStatus; gentle: boolean; date: stri
 }
 
 // ---- Milestones -------------------------------------------------------------
-// One line that is both halves of Chet: the dry bit, then the warm bit.
+// Loud pride. The number first, then what it means.
 
 export const CELEBRATION_LINES: Record<number, string> = {
-	7: 'Seven days. Mildly impressive. Genuinely proud of you. Same time tomorrow?',
-	14: "Two weeks. I've stopped pretending to be surprised. Really well done.",
-	30: "Thirty days. This isn't a streak any more, it's a personality. A great one.",
-	50: "Fifty days. The couch has stopped calling. I couldn't be prouder.",
-	100: "One hundred days. I had a joke ready. I've got nothing. Just proud."
+	7: 'Seven days straight. A full week of showing up. So proud of you.',
+	14: 'Two weeks. This is a habit now, and you built it. Outstanding.',
+	30: 'Thirty days. You kept turning up. This is who you are now.',
+	50: 'Fifty days. Day after day after day. I could not be prouder.',
+	100: 'One hundred days. One hundred. Take a bow, legend.'
 };
 
 /** For anyone with roasting off: warm only. */
@@ -120,7 +120,7 @@ export function standingLine(opts: {
 	const theirs = pct(best.percent);
 	const everyone = opts.friends.length === 1 ? 'Both of you' : 'All of you';
 
-	if (mine >= 100 && opts.friends.every((f) => pct(f.percent) >= 100)) return `${everyone}, every target. I have nothing to add. Proud.`;
+	if (mine >= 100 && opts.friends.every((f) => pct(f.percent) >= 100)) return `${everyone}, every target. Outstanding. So proud.`;
 	if (opts.gentle) {
 		if (mine === 0 && theirs === 0) return `A fresh week. Start whenever you like. ${left}`;
 		return `Good week so far. ${left}`;
@@ -163,9 +163,9 @@ export function recapLine(people: { name: string; percent: number; me: boolean }
 	const solo = people.length < 2;
 
 	if (top === 0) return 'A quiet week. They happen. Monday is a clean board.';
-	if (pcts.every((p) => p >= 100)) return solo ? 'Every target, hit. I have no notes. Only pride.' : "Every target, everyone. I've checked twice. Proud of the lot of you.";
+	if (pcts.every((p) => p >= 100)) return solo ? 'Every target, hit. What a week. So proud of you.' : 'Every target, everyone. What a week. Proud of the lot of you.';
 	if (gentle || solo) {
-		if (mine >= 100) return 'Every target, hit. I have no notes. Only pride.';
+		if (mine >= 100) return 'Every target, hit. What a week. So proud of you.';
 		return mine > 0 ? "Week done. You showed up, and that's the part that counts." : 'A quiet one for you. That is allowed. Monday is a clean board.';
 	}
 	const winners = people.filter((p) => Math.round(p.percent * 100) === top);
@@ -190,7 +190,7 @@ export const OCCASION_LINES: Record<SpecialDay, Record<DayStatus, string>> = {
 	'new-year': {
 		waiting: 'Happy New Year. A fresh page. Ten minutes would be a lovely first line.',
 		started: 'Happy New Year. You have started. A few more minutes and day one counts.',
-		done: 'First session of the year, filed. A strong opening. Happy New Year.',
+		done: 'First session of the year, done. A strong start. Happy New Year.',
 		rest: 'Happy New Year. Starting with a rest day. Sensible. I approve.'
 	}
 };
