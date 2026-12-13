@@ -139,3 +139,12 @@ This replaces the older screen descriptions above where they differ.
 - **The Feed has three views:** All, Photos (session photos) and Fit checks. There is no separate Walls tab.
 - **Me holds the set-up:** profile, links to Targets and Group, then folded sections for Notifications, Coach Chet's tone, AI Coach Chet, and Apple Health.
 - **Notification level:** Everything, Messages and milestones (no alert each time a friend logs or reacts), or Coach Chet's reminders only.
+
+## Coach Chet in the chat, and weekly banners (Kim's decision, 13 Dec 2026)
+
+- **The chat is group coaching.** Coach Chet is in the group chat under his own name and picture. People's messages stay under their own names.
+- **He speaks up at the moments that matter:** Monday's side quest, a streak milestone, a finished quest, the Sunday recap, and when everyone in the group has moved today. These are written lines. No AI.
+- **He answers when spoken to.** Put "Chet" in a message and he replies in the chat. This uses AI, so it only works when everyone in the group has AI Coach Chet switched on. That message and the few before it are sent to the AI service, along with the usual effort numbers. Up to 8 replies per person per day.
+- **He stays in his lane.** He cheers; he doesn't prescribe workouts. Food, bodies and health are not his department. In a tough week, with roast level Off, or on Christmas or New Year's Day, he answers with a gentle written line instead.
+- **Only the server can post as him.** The database refuses it from anyone else.
+- **Weekly banners.** A group can have a set of banners (files named `weekly-1.jpg`, `weekly-2.jpg` and so on in its private folder). A new one comes up each Monday, in order, and the set goes round again. The banner is back at the top of Home. Banner photos stay in private storage, never in the repo.

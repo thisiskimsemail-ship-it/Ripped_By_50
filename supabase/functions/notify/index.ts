@@ -17,6 +17,7 @@
 // Also needs VAPID_PUBLIC_KEY and VAPID_SUBJECT (a mailto: or https: contact).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { cheerIfEveryoneMoved, chetTellsGroups } from '../_shared/chet-chat.ts';
 import { COACH, chatKey, chatMessage, commented, friendLogged, reacted, shouldNotify, wantsNews, type NewsKind, type Push, friendMilestone, MILESTONE_DAYS, localDay } from '../_shared/rules.ts';
 import { questDone, questForWeek } from '../_shared/quests.ts';
 import { deliver, groupmates, setUpPush, tell } from '../_shared/send.ts';
@@ -101,6 +102,9 @@ Deno.serve(async (req) => {
 	let key: string;
 	let recipients: string[];
 	let build: (gentle: boolean) => Push;
+	// Something for Chet to say in the group chat as well, once per group.
+	let inChat: { key: string; body: string } | null = null;
+	let loggedToday = false;
 
 	if (input.kind === 'activity' && typeof input.id === 'string' && UUID.test(input.id)) {
 		const { data: a } = await admin.from('activities').select('id, user_id, type, minutes, created_at').eq('id', input.id).maybeSingle();
@@ -110,6 +114,7 @@ Deno.serve(async (req) => {
 		key = `activity:${a.id}`;
 		recipients = await groupmates(admin, caller);
 		build = (gentle) => friendLogged({ name, minutes: a.minutes, type: a.type, gentle, activityId: a.id }, n);
+		loggedToday = true;
 	} else if (
 		input.kind === 'reaction' &&
 		typeof input.target_kind === 'string' &&
@@ -136,6 +141,7 @@ Deno.serve(async (req) => {
 		key = `milestone:${caller}:${days}:${new Date().toISOString().slice(0, 10)}`;
 		recipients = await groupmates(admin, caller);
 		build = (gentle) => friendMilestone({ name, days, gentle }, n);
+		inChat = { key: `milestone:${caller}:${days}`, body: friendMilestone({ name, days, gentle: false }, n).body };
 	} else if (input.kind === 'quest') {
 		// The server works out which quest is on. It is sent once per group per week.
 		const today = localDay(new Date(), me?.time_zone || 'Australia/Melbourne');
@@ -148,6 +154,7 @@ Deno.serve(async (req) => {
 		key = `quest-done:${season.group_id}:${q.weekStart}`;
 		recipients = await groupmates(admin, caller);
 		build = () => questDone(q.quest, { weekStart: q.weekStart });
+		inChat = { key: `quest-done:${q.weekStart}`, body: q.quest.done };
 	} else if (input.kind === 'comment' && typeof input.id === 'string' && UUID.test(input.id)) {
 		const { data: c } = await admin.from('comments').select('id, user_id, owner_id, body').eq('id', input.id).maybeSingle();
 		if (!c || c.user_id !== caller) return json({ error: 'Not found' }, 404);
@@ -158,5 +165,7 @@ Deno.serve(async (req) => {
 		return json({ error: 'Bad request' }, 400);
 	}
 
+	if (inChat) await chetTellsGroups(admin, caller, inChat.key, inChat.body);
+	if (loggedToday) await cheerIfEveryoneMoved(admin, caller, localDay(new Date(), me?.time_zone || 'Australia/Melbourne'));
 	return json(await tell(admin, key, recipients, build, input.kind as NewsKind));
 });

@@ -4,26 +4,37 @@
  */
 
 import { app } from './app-state.svelte.ts';
+import { coachFactsFor } from './coach-facts.svelte.ts';
+import { localDateOf } from './core/dates.ts';
 import { shrinkImage } from './images.ts';
 import { announce } from './push.svelte.ts';
+import { groupTargets } from './quest-data.svelte.ts';
 import { supabase } from './supabase.ts';
+import { mentionsChet } from '../../supabase/functions/_shared/coach-ai.ts';
 
 export interface Message {
 	id: string;
 	group_id: string;
-	user_id: string;
+	/** Empty when the message is from Coach Chet. */
+	user_id: string | null;
+	/** True for Coach Chet's own messages. Only the server can post those. */
+	coach: boolean;
 	body: string | null;
 	photo_path: string | null;
 	created_at: string;
 }
 
-const COLUMNS = 'id, group_id, user_id, body, photo_path, created_at';
+const COLUMNS = 'id, group_id, user_id, coach, body, photo_path, created_at';
 
 class Chat {
 	messages = $state<Message[]>([]);
 	loaded = $state(false);
 	/** When this person last had the chat open (ISO time), or null if never. */
 	lastRead = $state<string | null>(null);
+	/** Someone here spoke to Chet and his reply is on its way. */
+	chetThinking = $state(false);
+	/** Why Chet didn't answer, when it's worth saying. */
+	chetNote = $state('');
 
 	private started = false;
 	private timer: ReturnType<typeof setTimeout> | undefined;
@@ -98,7 +109,31 @@ class Chat {
 		}
 		if (!this.messages.some((m) => m.id === id)) this.messages = [...this.messages, data as Message];
 		announce({ kind: 'message', id });
+		if (mentionsChet(text)) void this.askChet(id);
 		return true;
+	}
+
+	/** Say Chet's name in a message and he answers in the chat, once everyone has AI Chet on. */
+	private async askChet(id: string) {
+		const everyone = 'Coach Chet answers in here once everyone in the group has AI Coach Chet switched on (Me, then AI Coach Chet).';
+		this.chetNote = '';
+		if (!app.profile?.ai_coach) {
+			this.chetNote = everyone;
+			return;
+		}
+		this.chetThinking = true;
+		try {
+			await groupTargets.load();
+			const facts = coachFactsFor(localDateOf(new Date(), app.profile?.time_zone ?? undefined));
+			if (!facts) return;
+			const { data } = await supabase.functions.invoke('coach', { body: { chat: id, facts } });
+			if (data?.why === 'group off') this.chetNote = everyone;
+			await this.load();
+		} catch {
+			// No connection or a fault: he just doesn't answer this time.
+		} finally {
+			this.chetThinking = false;
+		}
 	}
 
 	async delete(message: Message) {

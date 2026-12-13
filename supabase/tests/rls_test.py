@@ -308,6 +308,17 @@ def main():
     check("Kate can't see Kim's read marker", rows("select count(*) from public.chat_reads", kate) == ["0"])
     check("a stranger can't set a marker for the group",
           fails(f"insert into public.chat_reads (group_id) values ('{gid}')", stranger))
+    # Coach Chet posts in the chat. Only the server can speak as him.
+    check("Kim can't post as Coach Chet",
+          fails(f"insert into public.messages (id, group_id, user_id, coach, body) values ('{uuid.uuid4()}', '{gid}', null, true, 'hi')", kim))
+    check("...or mark her own message as his",
+          fails(f"insert into public.messages (id, group_id, coach, body) values ('{uuid.uuid4()}', '{gid}', true, 'hi')", kim))
+    c1 = uuid.uuid4()
+    sql(f"insert into public.messages (id, group_id, user_id, coach, body) values ('{c1}', '{gid}', null, true, 'Proud of this group.')", None)
+    check("Kate sees Coach Chet's message", rows(f"select count(*) from public.messages where id = '{c1}'", kate) == ["1"])
+    check("a stranger doesn't", rows(f"select count(*) from public.messages where id = '{c1}'", stranger) == ["0"])
+    sql(f"delete from public.messages where id = '{c1}'", kim)
+    check("Kim can't delete Coach Chet's message", rows(f"select count(*) from public.messages where id = '{c1}'", kim) == ["1"])
     sql("delete from public.messages", None)
 
     print("\nReminders")

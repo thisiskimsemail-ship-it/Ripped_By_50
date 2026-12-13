@@ -2,6 +2,9 @@
 // Runs on Supabase (an "edge function"). The app calls it when Home opens:
 //   { facts: {...} }                -> today's line for the caller
 //   { facts: {...}, sample: true }  -> a try-out line (small separate allowance)
+//   { facts: {...}, chat: id }      -> Chet answers that chat message, in the chat.
+//                                      Only if the caller wrote it, it names Chet, and
+//                                      everyone in the group has AI Chet switched on.
 //
 // What it will and won't do:
 // - Only for someone signed in, who has switched AI Chet on for themselves.
@@ -18,10 +21,28 @@
 // Secret (set in Supabase, never in the repo): ANTHROPIC_API_KEY.
 
 import Anthropic from 'npm:@anthropic-ai/sdk';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { ANGLES, AI_LINES_PER_DAY, AI_MODEL, AI_SAMPLES_PER_DAY, CHET_SYSTEM, checkLine, cleanFacts, dogNames, factsText, plainName } from '../_shared/coach-ai.ts';
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+import {
+	ANGLES,
+	AI_CHAT_REPLIES_PER_DAY,
+	AI_LINES_PER_DAY,
+	AI_MODEL,
+	AI_SAMPLES_PER_DAY,
+	CHAT_REPLY_MAX,
+	CHET_CHAT_SYSTEM,
+	CHET_SYSTEM,
+	chatPrompt,
+	checkLine,
+	cleanFacts,
+	dogNames,
+	factsText,
+	mentionsChet,
+	plainName,
+	type CoachFacts
+} from '../_shared/coach-ai.ts';
+import { chetSays } from '../_shared/chet-chat.ts';
 import { questForWeek } from '../_shared/quests.ts';
-import { isGentle, localDay, occasionOn } from '../_shared/rules.ts';
+import { CHAT_CAP, CHAT_FALLBACK, CHAT_GENTLE, isGentle, localDay, occasionOn, pickFrom } from '../_shared/rules.ts';
 
 const cors = {
 	'Access-Control-Allow-Origin': '*',
@@ -30,6 +51,116 @@ const cors = {
 };
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** One question to the model. Returns what it wrote (text is null if it stopped early), or null on a fault. */
+async function askModel(key: string, system: string, content: string): Promise<{ text: string | null } | null> {
+	try {
+		const client = new Anthropic({ apiKey: key, timeout: 25_000, maxRetries: 1 });
+		const response = await client.beta.messages.create({
+			model: AI_MODEL,
+			max_tokens: 2000,
+			// If the model declines, the service retries on its standard fallback model.
+			betas: ['server-side-fallback-2026-07-01'],
+			fallbacks: 'default',
+			output_config: { effort: 'low' },
+			system,
+			messages: [{ role: 'user', content }]
+		});
+		if (response.stop_reason !== 'end_turn') {
+			console.error('coach: stopped early:', response.stop_reason);
+			return { text: null };
+		}
+		const text = response.content.find((b) => b.type === 'text');
+		return { text: text && 'text' in text ? text.text : null };
+	} catch (error) {
+		// No credit, network, service busy.
+		if (error instanceof Anthropic.AuthenticationError) console.error('coach: the key was not accepted');
+		else if (error instanceof Anthropic.RateLimitError) console.error('coach: rate limited');
+		else if (error instanceof Anthropic.APIError) console.error(`coach: API error ${error.status}: ${error.message}`);
+		else console.error('coach: failed', error);
+		return null;
+	}
+}
+
+/**
+ * Chet answers a chat message. He always posts something once the checks
+ * pass: the AI reply if it is fit to show, otherwise one of his written lines.
+ */
+async function chatReply(
+	admin: SupabaseClient,
+	o: { caller: string; name: string; messageId: string; facts: CoachFacts; today: string; now: Date }
+): Promise<{ reply: string | null; why: string }> {
+	if (!UUID.test(o.messageId)) return { reply: null, why: 'bad request' };
+	const { data: m } = await admin.from('messages').select('id, group_id, user_id, body, created_at').eq('id', o.messageId).maybeSingle();
+	if (!m || m.user_id !== o.caller || !mentionsChet(m.body)) return { reply: null, why: 'not for Chet' };
+	if (o.now.getTime() - new Date(m.created_at).getTime() > 10 * 60 * 1000) return { reply: null, why: 'old' };
+
+	// Everyone in the group must have AI Chet on: the reply is about all of them.
+	const { data: members } = await admin.from('group_members').select('user_id').eq('group_id', m.group_id);
+	const ids = (members ?? []).map((x) => x.user_id);
+	if (!ids.includes(o.caller)) return { reply: null, why: 'not for Chet' };
+	const { data: people } = await admin.from('profiles').select('id, display_name, ai_coach, roast_level, tough_week_until, time_zone, dog_name').in('id', ids);
+	const group = people ?? [];
+	if (group.length !== ids.length || group.some((p) => !p.ai_coach)) return { reply: null, why: 'group off' };
+
+	// One answer per message, and a daily allowance per person.
+	const slot = `chat:${m.id}`;
+	const { data: todays } = await admin.from('coach_lines').select('slot').eq('user_id', o.caller).eq('date', o.today);
+	const used = (todays ?? []).filter((r) => r.slot.startsWith('chat:'));
+	if (used.some((r) => r.slot === slot)) return { reply: null, why: 'answered' };
+	const n = Math.floor(Math.random() * 1000);
+	const say = async (body: string, why: string) => {
+		// The slot is taken first, so two phones can't make him answer twice.
+		const { error: dup } = await admin.from('coach_lines').insert({ user_id: o.caller, date: o.today, slot, line: body });
+		if (dup) return { reply: null, why: 'answered' };
+		await admin.from('messages').insert({ id: crypto.randomUUID(), group_id: m.group_id, user_id: null, coach: true, body });
+		return { reply: body, why };
+	};
+	if (used.length >= AI_CHAT_REPLIES_PER_DAY) {
+		await chetSays(admin, m.group_id, `cap:${o.caller}:${o.today}`, CHAT_CAP);
+		return { reply: null, why: 'cap' };
+	}
+
+	// A tough week or roast Off anywhere in the group, or a special day: a written, gentle line. No AI.
+	if (group.some((p) => isGentle(p, o.now)) || occasionOn(o.today)) return say(pickFrom(CHAT_GENTLE, n), 'gentle');
+
+	const key = Deno.env.get('ANTHROPIC_API_KEY');
+	if (!key) return say(pickFrom(CHAT_FALLBACK, n), 'not set up');
+
+	const nameOf = (id: string) => plainName(group.find((p) => p.id === id)?.display_name, 'A friend');
+	const friendNames: Record<string, string> = {};
+	for (const p of group) if (p.id !== o.caller) friendNames[p.id] = nameOf(p.id);
+	const { data: seasons } = await admin.from('seasons').select('group_id, start_date, end_date').eq('group_id', m.group_id);
+	const season = (seasons ?? []).find((s) => s.start_date <= o.today && o.today <= s.end_date);
+	const { data: before } = await admin
+		.from('messages')
+		.select('user_id, coach, body, created_at')
+		.eq('group_id', m.group_id)
+		.lt('created_at', m.created_at)
+		.not('body', 'is', null)
+		.order('created_at', { ascending: false })
+		.limit(6);
+	const prompt = chatPrompt({
+		facts: factsText({
+			facts: o.facts,
+			name: o.name,
+			date: o.today,
+			roast: group.every((p) => p.roast_level === 'spicy') ? 'spicy' : 'mild',
+			questName: questForWeek(season, o.today)?.quest.name ?? null,
+			friendNames
+		}),
+		asker: o.name,
+		question: m.body ?? '',
+		recent: (before ?? []).reverse().map((x) => ({ who: x.coach || !x.user_id ? 'Chet' : nameOf(x.user_id), text: x.body ?? '' })),
+		dogs: group.map((p) => ({ owner: nameOf(p.id), names: dogNames(p.dog_name) }))
+	});
+	const answer = await askModel(key, CHET_CHAT_SYSTEM, prompt);
+	const reply = answer ? checkLine(answer.text, CHAT_REPLY_MAX) : null;
+	if (answer && !reply) console.error('coach: chat reply failed the checks:', answer.text ?? '(no text)');
+	return say(reply ?? pickFrom(CHAT_FALLBACK, n), reply ? 'new' : 'fallback');
+}
 
 Deno.serve(async (req) => {
 	if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -65,16 +196,20 @@ Deno.serve(async (req) => {
 	const now = new Date();
 	const zone = me.time_zone || 'Australia/Melbourne';
 	const today = localDay(now, zone);
+	// Someone spoke to Chet in the group chat: he answers there.
+	if (typeof input.chat === 'string') return json(await chatReply(admin, { caller, name: plainName(me.display_name, 'Someone'), messageId: input.chat, facts, today, now }));
+
 	// Gentle days keep the written lines: no AI in a tough week or with roasts off.
 	if (isGentle(me, now) || occasionOn(today)) return json({ line: null, why: 'gentle' });
 
 	// Already written today? Reuse it. Otherwise check the day's allowance.
 	const { data: todays } = await admin.from('coach_lines').select('slot, line').eq('user_id', caller).eq('date', today);
 	const rows = todays ?? [];
-	const isSample = (slot: string) => slot.startsWith('sample:');
+	// Try-out lines and chat replies have their own allowances.
+	const isSample = (slot: string) => slot.startsWith('sample:') || slot.startsWith('chat:');
 	let slot: string = facts.status;
 	if (sample) {
-		const used = rows.filter((r) => isSample(r.slot)).length;
+		const used = rows.filter((r) => r.slot.startsWith('sample:')).length;
 		if (used >= AI_SAMPLES_PER_DAY) return json({ line: null, why: 'cap' });
 		slot = `sample:${used + 1}`;
 	} else {
@@ -118,35 +253,12 @@ Deno.serve(async (req) => {
 		dog: dogNow ? dog : undefined
 	});
 
-	let line: string | null = null;
-	try {
-		const client = new Anthropic({ apiKey: key, timeout: 25_000, maxRetries: 1 });
-		const response = await client.beta.messages.create({
-			model: AI_MODEL,
-			max_tokens: 2000,
-			// If the model declines, the service retries on its standard fallback model.
-			betas: ['server-side-fallback-2026-07-01'],
-			fallbacks: 'default',
-			output_config: { effort: 'low' },
-			system: CHET_SYSTEM,
-			messages: [{ role: 'user', content: `${prompt}\n\nWrite Chet's line for ${plainName(me.display_name, 'them')} now.` }]
-		});
-		if (response.stop_reason === 'end_turn') {
-			const text = response.content.find((b) => b.type === 'text');
-			line = checkLine(text && 'text' in text ? text.text : null);
-			// Logged so the instructions can be tuned. It was never shown to anyone.
-			if (!line) console.error('coach: line failed the checks:', text && 'text' in text ? text.text : '(no text)');
-		} else {
-			console.error('coach: stopped early:', response.stop_reason);
-		}
-	} catch (error) {
-		// A fault on the way (no credit, network, service busy). Nothing is saved, so it can be tried again later.
-		if (error instanceof Anthropic.AuthenticationError) console.error('coach: the key was not accepted');
-		else if (error instanceof Anthropic.RateLimitError) console.error('coach: rate limited');
-		else if (error instanceof Anthropic.APIError) console.error(`coach: API error ${error.status}: ${error.message}`);
-		else console.error('coach: failed', error);
-		return json({ line: null, why: 'error' });
-	}
+	const answer = await askModel(key, CHET_SYSTEM, `${prompt}\n\nWrite Chet's line for ${plainName(me.display_name, 'them')} now.`);
+	// A fault on the way. Nothing is saved, so it can be tried again later.
+	if (!answer) return json({ line: null, why: 'error' });
+	const line = checkLine(answer.text);
+	// Logged so the instructions can be tuned. It was never shown to anyone.
+	if (!line) console.error('coach: line failed the checks:', answer.text ?? '(no text)');
 
 	// Save it, good or not, so this slot is never paid for twice.
 	await admin.from('coach_lines').insert({ user_id: caller, date: today, slot, line });

@@ -15,6 +15,7 @@
 // The rules (types, dates, no double counting) are in ../_shared/health.ts.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { cheerIfEveryoneMoved } from '../_shared/chet-chat.ts';
 import { decide } from '../_shared/health.ts';
 import { friendLogged } from '../_shared/rules.ts';
 import { groupmates, setUpPush, tell } from '../_shared/send.ts';
@@ -108,6 +109,8 @@ Deno.serve(async (req) => {
 		);
 		notified = out.sent;
 	}
+
+	if (saved.some((s) => s.date === today)) await cheerIfEveryoneMoved(admin, userId, today);
 
 	return json({ saved: saved.length, skipped: results.length - saved.length, notified, workouts: results });
 });

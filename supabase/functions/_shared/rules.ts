@@ -75,7 +75,7 @@ export function shouldNotify(r: Recipient, now: Date): boolean {
 }
 
 const short = (name: string, max: number) => (name.length > max ? `${name.slice(0, max - 1)}…` : name);
-const pickFrom = <T>(list: readonly T[], n: number): T => list[Math.abs(Math.floor(n)) % list.length];
+export const pickFrom = <T>(list: readonly T[], n: number): T => list[Math.abs(Math.floor(n)) % list.length];
 
 const DOING: Record<string, string> = {
 	walk: 'walking',
@@ -308,6 +308,35 @@ export function friendMilestone(opts: { name: string; days: number; gentle: bool
 	const line = pickFrom(opts.gentle ? FRIEND_MILESTONE_GENTLE : FRIEND_MILESTONE, n);
 	return { title: COACH.name, icon: COACH.icon, body: line(opts.name, opts.days), url: '/feed', tag: `milestone:${opts.days}` };
 }
+
+// ---- Coach Chet in the group chat ---------------------------------------------
+// Written lines for the chat. Said to the whole group, so no names and no
+// counting people ("both of you" would be wrong in a group of three).
+
+/** Everyone in the group has done their ten minutes today. */
+export const ALL_MOVED = [
+	"That's everyone moved today. Every one of you. Proud of this group.",
+	'Full house. Everybody showed up today. That is how it is done.',
+	"Everyone's in today. That's a team. Love it.",
+	'All of you, today, done. So proud.'
+] as const;
+
+/** Someone spoke to Chet while a tough week or roast Off is on in the group, or on a special day. */
+export const CHAT_GENTLE = [
+	"I'm here, and I'm on your side. Whatever today holds, that's enough.",
+	"Heard you. No pressure from me. I'm in your corner.",
+	"Right here. Go easy. Showing up counts, and you're here."
+] as const;
+
+/** Someone spoke to Chet and the AI line didn't arrive or didn't pass the checks. */
+export const CHAT_FALLBACK = [
+	"Heard you. I'm cheering from here. Keep going.",
+	"I'm with you. Ten minutes today and I'm a happy coach.",
+	'Loud and clear. Backing this group, all the way.'
+] as const;
+
+/** Chet has used up his replies for the day. */
+export const CHAT_CAP = "That's me talked out for today. Back tomorrow. Proud of you lot.";
 
 // ---- Gone quiet for two days -------------------------------------------------
 // "Never miss twice." After two missed days in a row, Chet has a gentle word

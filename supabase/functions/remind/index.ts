@@ -32,6 +32,7 @@ import {
 	type Roast
 } from '../_shared/rules.ts';
 import { mondayOf, questForWeek, questStart, RECAP_TIME, recapReady } from '../_shared/quests.ts';
+import { chetSays } from '../_shared/chet-chat.ts';
 import { deliver, setUpPush } from '../_shared/send.ts';
 
 const json = (body: unknown, status = 200) =>
@@ -107,6 +108,8 @@ Deno.serve(async (req) => {
 			const q = questForWeek(season, today);
 			if (!q) continue;
 			const solo = !(members ?? []).some((m) => groups.includes(m.group_id) && m.user_id !== p.id);
+			// Chet sets it in the group chat too, once per group.
+			if (season) await chetSays(admin, season.group_id, `quest-start:${season.group_id}:${q.weekStart}`, questStart(q.quest, { solo, weekStart: q.weekStart }).body);
 			const { error: dup } = await admin.from('notifications_sent').insert({ key: `quest-start:${p.id}:${q.weekStart}` });
 			if (!dup) {
 				quests++;
@@ -166,6 +169,7 @@ Deno.serve(async (req) => {
 			const season = (seasons ?? []).find((s) => groups.includes(s.group_id) && s.start_date <= today && today <= s.end_date);
 			const q = questForWeek(season, today);
 			if (!q) continue;
+			if (season) await chetSays(admin, season.group_id, `recap:${season.group_id}:${q.weekStart}`, recapReady({ week: q.week, weekStart: q.weekStart }, q.week).body);
 			const { error: dup } = await admin.from('notifications_sent').insert({ key: `recap:${p.id}:${q.weekStart}` });
 			if (!dup) {
 				recaps++;

@@ -8,6 +8,7 @@
 	import { page } from '$app/state';
 	import { app, gentleNow, toughWeekOn } from '#lib/app-state.svelte.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
+	import Banner from '#lib/components/Banner.svelte';
 	import FlipNumber from '#lib/components/FlipNumber.svelte';
 	import Stripes from '#lib/components/Stripes.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
@@ -328,6 +329,8 @@
 	{/each}
 
 	{#if occasion === 'christmas'}<Tinsel />{/if}
+
+	<Banner path={app.group?.banner_path ?? null} />
 
 	{#if myToday}
 		<CoachCard status={myToday.status as DayStatus} gentle={gentleNow(today)} date={today} ai={aiOn ? aiCoach.line : null} />

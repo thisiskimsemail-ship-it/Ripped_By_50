@@ -3,6 +3,7 @@
 	import { tick } from 'svelte';
 	import { app } from '#lib/app-state.svelte.ts';
 	import { chat, type Message } from '#lib/chat.svelte.ts';
+	import { COACH_NAME, COACH_PHOTO } from '#lib/coach.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import Screen from '#lib/components/Screen.svelte';
@@ -15,8 +16,8 @@
 	let failed = $state(false);
 
 	const zone = $derived(app.profile?.time_zone ?? undefined);
-	const member = (id: string) => app.members.find((m) => m.user_id === id)?.profile;
-	const nameOf = (id: string) => (id === app.userId ? 'You' : (member(id)?.display_name ?? 'Someone'));
+	const member = (id: string | null) => app.members.find((m) => m.user_id === id)?.profile;
+	const nameOf = (id: string | null) => (!id ? COACH_NAME : id === app.userId ? 'You' : (member(id)?.display_name ?? 'Someone'));
 
 	const dayOf = (m: Message) => localDateOf(new Date(m.created_at), zone);
 	const today = $derived(localDateOf(new Date(), zone));
@@ -70,7 +71,7 @@
 		{#if !chat.loaded}
 			<p class="empty">Loading…</p>
 		{:else if !chat.messages.length}
-			<p class="empty">Quiet in here. Say hello, or name a time for a walk.</p>
+			<p class="empty">Quiet in here. Say hello, name a time for a walk, or ask Chet how the week's going.</p>
 		{/if}
 		{#each chat.messages as m, i (m.id)}
 			{@const mine = m.user_id === app.userId}
@@ -78,8 +79,8 @@
 			{#if !prev || dayOf(prev) !== dayOf(m)}
 				<p class="day label">{dayLabel(dayOf(m))}</p>
 			{/if}
-			<article class="msg" class:mine>
-				{#if !mine}<Avatar name={nameOf(m.user_id)} path={member(m.user_id)?.photo_path ?? null} size={32} />{/if}
+			<article class="msg" class:mine class:coach={m.coach}>
+				{#if m.coach}<img class="chet" src={COACH_PHOTO} alt="" width="32" height="32" />{:else if !mine}<Avatar name={nameOf(m.user_id)} path={member(m.user_id)?.photo_path ?? null} size={32} />{/if}
 				<div class="bubble">
 					<p class="meta">
 						<strong>{nameOf(m.user_id)}</strong>
@@ -93,6 +94,7 @@
 				</div>
 			</article>
 		{/each}
+		{#if chat.chetThinking}<p class="thinking label" role="status">{COACH_NAME} is on it…</p>{/if}
 	</div>
 </Screen>
 
@@ -103,6 +105,7 @@
 			<button type="button" class="text-button" onclick={dropPhoto}>Remove photo</button>
 		</div>
 	{/if}
+	{#if chat.chetNote}<p class="note">{chat.chetNote}</p>{/if}
 	{#if failed}<p class="error" role="alert">That didn't send. Check your connection and try again.</p>{/if}
 	<div class="row">
 		<label class="attach" aria-label="Add a photo">
@@ -111,7 +114,7 @@
 			>
 			<input class="visually-hidden" type="file" accept="image/*" onchange={pick} />
 		</label>
-		<input class="input" bind:value={draft} maxlength="1000" placeholder="Message the group…" aria-label="Message the group" enterkeyhint="send" autocomplete="off" />
+		<input class="input" bind:value={draft} maxlength="1000" placeholder="Message the group, or ask Chet…" aria-label="Message the group" enterkeyhint="send" autocomplete="off" />
 		<button type="submit" class="send" disabled={sending || (!draft.trim() && !photo)}>{sending ? '…' : 'Send'}</button>
 	</div>
 </form>
@@ -146,6 +149,29 @@
 		border-left: 3px solid var(--cyan);
 		background: var(--panel);
 		overflow: hidden;
+	}
+	.chet {
+		flex: none;
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		object-fit: cover;
+		border: 1px solid var(--cyan);
+	}
+	.coach .bubble {
+		border-left-color: var(--yellow);
+	}
+	.coach .meta strong {
+		color: var(--yellow);
+	}
+	.thinking {
+		margin: 0;
+		color: var(--yellow);
+	}
+	.note {
+		margin: 0 0 8px;
+		color: var(--muted);
+		font-size: 0.875rem;
 	}
 	.mine .bubble {
 		border-left: 1px solid var(--line);
