@@ -64,7 +64,7 @@ describe('what the model is told', () => {
 	});
 	it('can suggest an angle, to keep lines from sounding alike', () => {
 		const t = factsText({ facts: cleanFacts(good)!, name: 'Kim', date: '2026-12-16', roast: 'mild', questName: null, friendNames: {}, angle: 'understatement' });
-		expect(t).toContain('Angle to try this time: understatement.');
+		expect(t).toContain('This time: understatement.');
 	});
 	it('leaves out a friend the server did not name (not in the group, or AI Chet off)', () => {
 		const t = factsText({ facts: cleanFacts(good)!, name: 'Kim', date: '2026-12-16', roast: 'mild', questName: null, friendNames: {} });
@@ -78,14 +78,11 @@ describe('what the model is told', () => {
 	it("Chet's instructions name no real person", () => {
 		expect(CHET_SYSTEM).not.toMatch(/jost|\brock\b|johnson|\bnorm\b|\btina\b|\bche\b|duolingo|weekend update|snl|saturday night/i);
 		expect(CHET_SYSTEM).toContain('Australian English');
-		// The model is a satirical news desk: a straight headline, then one dry turn.
-		expect(CHET_SYSTEM).toContain('The headline.');
-		expect(CHET_SYSTEM).toContain('The turn.');
-		expect(CHET_SYSTEM).toMatch(/person is never the joke/);
-		// ...and ends on a sincere affirmation, never a conditional one.
-		expect(CHET_SYSTEM).toContain('The affirmation.');
-		expect(CHET_SYSTEM).toContain('Never conditional');
-		expect(ANGLES.filter((x) => x.startsWith('affirmation only')).length).toBeGreaterThanOrEqual(3);
+		// A hype coach: cheering, not joking, and short.
+		expect(CHET_SYSTEM).toContain('hype coach');
+		expect(CHET_SYSTEM).toContain('Cheer, do not joke');
+		expect(CHET_SYSTEM).toContain('110 characters at most');
+		expect(ANGLES.length).toBeGreaterThanOrEqual(6);
 	});
 });
 
