@@ -326,6 +326,19 @@ def main():
     check("...but not Kate's", rows(f"select coalesce(tough_week_until::text, 'off') from public.profiles where id = '{kate}'", kate) == ["off"])
     check("a stranger can't see it", rows(f"select tough_week_until from public.profiles where id = '{kim}'", stranger) == [])
 
+    print("\nAI Coach Chet")
+    check("AI Chet is off until you switch it on", rows(f"select ai_coach from public.profiles where id = '{kim}'", kim) == ["f"])
+    sql("update public.profiles set ai_coach = true where id = auth.uid()", kim)
+    check("Kim can switch it on for herself", rows(f"select ai_coach from public.profiles where id = '{kim}'", kim) == ["t"])
+    sql(f"update public.profiles set ai_coach = true where id = '{kate}'", kim)
+    check("...but not for Kate", rows(f"select ai_coach from public.profiles where id = '{kate}'", kate) == ["f"])
+    psql(f"\\c t\ninsert into public.coach_lines (user_id, date, slot, line) values ('{kim}', '2026-12-14', 'done', 'A line for Kim.');")
+    check("Kim can read her own line", rows("select line from public.coach_lines", kim) == ["A line for Kim."])
+    check("Kate can't read Kim's line", rows("select count(*) from public.coach_lines", kate) == ["0"])
+    check("nobody signed in can write a line themselves",
+          fails(f"insert into public.coach_lines (user_id, date, slot, line) values ('{kim}', '2026-12-14', 'rest', 'Mine.')", kim))
+    check("...or change one", "UPDATE 1" not in sql("update public.coach_lines set line = 'Changed.'", kim))
+
     print("\nPreset photos")
     sql("insert into public.preset_photos (email, kind, path) values ('c@x','avatar','kate.jpg'),"
         "('k@x','avatar','kim.jpg'),('k@x','banner','banner.jpg');"

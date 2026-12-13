@@ -133,6 +133,15 @@ Reminders: the database runs a job every 15 minutes (`pg_cron`, set up in `supab
 
 Home shows everyone's week in columns: a percentage of their own weekly targets (the score, from `summariseWeek` in `src/lib/core/points.ts`), dots for each target, and their streak. Coach Chet adds one line on where the week stands (`standingLine` in `src/lib/coach.ts`); it compares consistency only, and makes no comparison for anyone with roast level Off. Points are still worked out but no longer shown.
 
+### AI Coach Chet
+
+Optional, and off until each person switches it on (Me screen). With it on, Chet's line on Home is written by an AI model through the `coach` function, at most three times a day per person, and saved in `coach_lines` so it is written once and reused. The written line always shows first and stays if anything goes wrong.
+
+- The rules are in `supabase/functions/_shared/coach-ai.ts`, with tests: what facts may be sent (numbers and fixed words only, names from the database), Chet's instructions, and the check every line must pass before it is shown.
+- Never used in a tough week, with roast level Off, or on Christmas or New Year's Day.
+- A friend is only mentioned if they have switched AI Chet on too.
+- It needs one secret in Supabase, `ANTHROPIC_API_KEY` (Edge Functions, Secrets). This costs money: it is a pay-as-you-go Anthropic account. Without the key the function answers "not set up" and the app carries on with written lines.
+
 ### Special days
 
 On Christmas Day, Home gets a string of tinsel (`Tinsel.svelte`) and Coach Chet says Merry Christmas; on New Year's Day he says Happy New Year. Logging on either day gets the big confetti shower. Both go by the person's own date (`occasionOn` in `supabase/functions/_shared/rules.ts`). The lines are the same at every roast level, and the evening reminders use the gentle list on those days. `/?day=2026-12-25` previews it while developing.

@@ -20,6 +20,7 @@
 	import Confetti from '#lib/components/Confetti.svelte';
 	import QuestCard from '#lib/components/QuestCard.svelte';
 	import Tinsel from '#lib/components/Tinsel.svelte';
+	import { aiCoach } from '#lib/ai-coach.svelte.ts';
 	import { OCCASION_LOGGED } from '#lib/coach.ts';
 	import { occasionOn } from '../../supabase/functions/_shared/rules.ts';
 	import { streakFor as sharedStreakFor, weekSummaryFor } from '#lib/week-data.svelte.ts';
@@ -228,6 +229,37 @@
 	const occasion = $derived(occasionOn(today));
 	let bigBurst = $state(false);
 
+	// ---- AI Coach Chet ---------------------------------------------------------------
+	// Only for someone who switched it on, and never on gentle or special days.
+	const aiOn = $derived(!!app.profile?.ai_coach && !gentleNow(today) && !occasion && !previewDay);
+	$effect(() => {
+		const me = weeks.find((w) => w.me);
+		if (!aiOn || !myToday || !mine || !me || !logs.loaded || !social.loaded || !groupTargets.rows.length) return;
+		const row = (label: string): [number, number] => {
+			const r = me.rows.find((x) => x.label === label);
+			return r ? [r.done, r.target] : [0, 0];
+		};
+		const todays = logs.activities.filter((a) => a.user_id === app.userId && a.date === today);
+		const part = questProgress?.parts.find((p) => p.who === app.userId || p.who === 'team');
+		void aiCoach.load(today, {
+			status: myToday.status as DayStatus,
+			streak: mine.current,
+			best: mine.best,
+			daysLeft: 6 - daysBetween(weekStart(today), today),
+			active: row('Active days'),
+			long: row('30+ min'),
+			martha: row('Martha days'),
+			percent: me.percent,
+			todayMinutes: todays.reduce((n, a) => n + a.minutes, 0),
+			todayTypes: [...new Set(todays.map((a) => a.type))],
+			quest: part ? [part.have, part.need] : null,
+			questDone: questProgress?.done ?? false,
+			friends: weeks
+				.filter((w) => !w.me)
+				.map((w) => ({ id: w.id, percent: w.percent, streak: w.streak, movedToday: board.find((b) => b.user_id === w.id)?.status === 'done' }))
+		});
+	});
+
 	// ---- Recap --------------------------------------------------------------------
 	// On a Sunday: this week's recap. Otherwise last week's result, once there is one.
 	const recapLink = $derived.by(() => {
@@ -309,7 +341,7 @@
 	{#if occasion === 'christmas'}<Tinsel />{/if}
 
 	{#if myToday}
-		<CoachCard status={myToday.status as DayStatus} gentle={gentleNow(today)} date={today} />
+		<CoachCard status={myToday.status as DayStatus} gentle={gentleNow(today)} date={today} ai={aiOn ? aiCoach.line : null} />
 	{/if}
 
 	<section class="streak">

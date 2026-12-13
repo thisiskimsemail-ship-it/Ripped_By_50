@@ -1,0 +1,62 @@
+<!-- The AI Coach Chet switch on the Me screen. Off until each person turns it on. -->
+<script lang="ts">
+	import { app } from '#lib/app-state.svelte.ts';
+	import { aiCoach } from '#lib/ai-coach.svelte.ts';
+	import { supabase } from '#lib/supabase.ts';
+
+	let on = $state(app.profile?.ai_coach ?? false);
+	let saveError = $state('');
+
+	async function save(next: boolean) {
+		if (!app.userId) return;
+		on = next;
+		saveError = '';
+		const { error } = await supabase.from('profiles').update({ ai_coach: next }).eq('id', app.userId);
+		if (error) {
+			on = !next;
+			saveError = "That didn't save. Check your connection and try again.";
+			return;
+		}
+		if (app.profile) app.profile.ai_coach = next;
+		if (!next) aiCoach.clear();
+	}
+</script>
+
+<section class="panel">
+	<h2 class="label">AI Coach Chet</h2>
+	<label class="switch">
+		<input type="checkbox" checked={on} onchange={(e) => save(e.currentTarget.checked)} />
+		<span>Fresh lines from Coach Chet</span>
+	</label>
+	<p class="hint">
+		With this on, Chet's line on Home is written fresh by an AI service, using your name, sessions, streak and targets. Friends who have it on
+		may be mentioned by name. Never weight, photos or check-ins. With it off, nothing about you is sent and Chet uses his written lines.
+	</p>
+	{#if saveError}<p class="error" role="alert">{saveError}</p>{/if}
+</section>
+
+<style>
+	h2 {
+		margin: 0 0 10px;
+	}
+	.switch {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		font-weight: 600;
+	}
+	.switch input {
+		width: 22px;
+		height: 22px;
+		accent-color: var(--pink);
+	}
+	.hint {
+		margin: 8px 0 0;
+		font-size: 0.8125rem;
+		color: var(--muted);
+	}
+	.error {
+		margin: 8px 0 0;
+		color: var(--orange, #ff7a1a);
+	}
+</style>

@@ -7,6 +7,7 @@
 	import Avatar from '#lib/components/Avatar.svelte';
 	import NeonButton from '#lib/components/NeonButton.svelte';
 	import NotificationSettings from '#lib/components/NotificationSettings.svelte';
+	import AiCoachSetting from '#lib/components/AiCoachSetting.svelte';
 	import Screen from '#lib/components/Screen.svelte';
 	import { DEFAULT_TIME_ZONE } from '#lib/core/dates.ts';
 	import { shrinkImage } from '#lib/images.ts';
@@ -141,6 +142,7 @@
 
 	{#if !firstTime}
 		<NotificationSettings />
+		<AiCoachSetting />
 		<a class="panel health-link" href="/health">
 			<span class="label">Apple Health</span>
 			<span>Send your watch workouts here automatically.</span>

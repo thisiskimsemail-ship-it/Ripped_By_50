@@ -2,8 +2,9 @@
 <script lang="ts">
 	import { COACH_NAME, COACH_PHOTO, coachLine, type DayStatus } from '#lib/coach.ts';
 
-	let { status, gentle, date }: { status: DayStatus; gentle: boolean; date: string } = $props();
-	const line = $derived(coachLine({ status, gentle, date }));
+	// `ai` is a line the AI wrote for today, if there is one. Otherwise a written line.
+	let { status, gentle, date, ai = null }: { status: DayStatus; gentle: boolean; date: string; ai?: string | null } = $props();
+	const line = $derived(ai ?? coachLine({ status, gentle, date }));
 </script>
 
 <section class="coach" aria-label={`A word from ${COACH_NAME}`}>

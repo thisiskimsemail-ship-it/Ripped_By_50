@@ -23,6 +23,8 @@ export interface Profile {
 	nudge_second: string;
 	/** Tough week switch: on up to and including this date. */
 	tough_week_until: string | null;
+	/** AI Coach Chet: on only if this person switched it on. */
+	ai_coach: boolean;
 }
 
 export interface Group {
@@ -87,7 +89,7 @@ class AppState {
 
 		const { data: profile } = await supabase
 			.from('profiles')
-			.select('id, display_name, photo_path, time_zone, roast_level, passes_per_week, muted, quiet_start, quiet_end, nudges_on, nudge_first, nudge_second, tough_week_until')
+			.select('id, display_name, photo_path, time_zone, roast_level, passes_per_week, muted, quiet_start, quiet_end, nudges_on, nudge_first, nudge_second, tough_week_until, ai_coach')
 			.eq('id', uid)
 			.single();
 		this.profile = profile;
