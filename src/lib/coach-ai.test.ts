@@ -76,8 +76,12 @@ describe('what the model is told', () => {
 		expect(plain).not.toMatch(/\b(weight|photos?|kg|whole food|ate|eat)\b/i);
 	});
 	it("Chet's instructions name no real person", () => {
-		expect(CHET_SYSTEM).not.toMatch(/jost|rock|johnson|norm|tina|che\b|duolingo|weekend update/i);
+		expect(CHET_SYSTEM).not.toMatch(/jost|\brock\b|johnson|\bnorm\b|\btina\b|\bche\b|duolingo|weekend update|snl|saturday night/i);
 		expect(CHET_SYSTEM).toContain('Australian English');
+		// The model is a satirical news desk: a straight headline, then one dry turn.
+		expect(CHET_SYSTEM).toContain('The headline.');
+		expect(CHET_SYSTEM).toContain('The turn.');
+		expect(CHET_SYSTEM).toMatch(/person is never the joke/);
 	});
 });
 
