@@ -1,0 +1,23 @@
+{
+	"name": "Ripped by 50",
+	"short_name": "Ripped",
+	"description": "Move every day. Keep each other honest.",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"orientation": "portrait",
+	"background_color": "#0D0B1A",
+	"theme_color": "#0D0B1A",
+	"lang": "en-AU",
+	"icons": [
+		{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+		{ "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+		{
+			"src": "/icons/icon-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
+		},
+		{ "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+	]
+}

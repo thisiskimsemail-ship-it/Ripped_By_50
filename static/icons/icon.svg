@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <rect width="400" height="400" fill="#0D0B1A"/>
+  <g font-family="'Big Shoulders Display', 'Arial Narrow', sans-serif" font-weight="800" font-size="160" fill="#F5F2FF" text-anchor="middle">
+    <rect x="75" y="82" width="120" height="168" rx="10" fill="#1F1A3A" stroke="#FF2E88" stroke-width="2"/>
+    <rect x="75" y="166" width="120" height="84" fill="#120F24"/>
+    <rect x="205" y="82" width="120" height="168" rx="10" fill="#1F1A3A" stroke="#FF2E88" stroke-width="2"/>
+    <rect x="205" y="166" width="120" height="84" fill="#120F24"/>
+    <text x="135" y="222">5</text>
+    <text x="265" y="222">0</text>
+    <rect x="75" y="164" width="250" height="3" fill="#0D0B1A"/>
+  </g>
+  <rect x="122" y="268" width="156" height="42" fill="#FF2E88"/>
+  <text x="200" y="300" font-family="'Barlow Condensed', 'Arial Narrow', sans-serif" font-weight="700" font-size="30" letter-spacing="6" fill="#0D0B1A" text-anchor="middle">RIPPED</text>
+</svg>

@@ -1,0 +1,174 @@
+/* Design tokens from docs/DESIGN.md. Use these names, never raw hex, in components. */
+:root {
+	--bg: #0d0b1a;
+	--panel: #1a1530;
+	--line: #3a2f66;
+	--text: #f5f2ff;
+	--muted: #a79bd0;
+	--pink: #ff2e88;
+	--cyan: #22e1ff;
+	--yellow: #f5ff3d;
+	--orange: #ff7a1a;
+	--tile-top: #1f1a3a;
+	--tile-bottom: #120f24;
+	--board: #05040c;
+
+	--glow-pink: 0 0 8px rgba(255, 46, 136, 0.7);
+	--glow-cyan: 0 0 8px rgba(34, 225, 255, 0.8);
+	--glow-yellow: 0 0 8px rgba(245, 255, 61, 0.6);
+	--button-glow: 0 0 18px rgba(255, 46, 136, 0.6);
+	--tile-edge: 0 0 0 1px #ff2e88, 0 0 12px rgba(255, 46, 136, 0.4);
+
+	--font-wordmark: 'Monoton', 'Bungee', sans-serif;
+	--font-head: 'Bungee', 'Arial Black', sans-serif;
+	--font-digits: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+	--font-label: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+	--font-body: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+
+	--radius-panel: 14px;
+	--radius-tag: 4px;
+	--tap: 44px;
+
+	/* Safe areas for the iPhone notch and home bar when running full screen. */
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+
+	color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	/* rem-based sizes so the app follows the phone's larger-text setting. */
+	font-size: 100%;
+	-webkit-text-size-adjust: 100%;
+	-webkit-tap-highlight-color: transparent;
+	background: var(--bg);
+}
+
+body {
+	margin: 0;
+	min-height: 100dvh;
+	background: var(--bg);
+	color: var(--text);
+	font-family: var(--font-body);
+	font-size: 1rem;
+	line-height: 1.4;
+	overscroll-behavior-y: none;
+}
+
+button {
+	font: inherit;
+	color: inherit;
+}
+
+:focus-visible {
+	outline: 2px solid var(--cyan);
+	outline-offset: 2px;
+}
+
+.label {
+	font-family: var(--font-label);
+	font-weight: 600;
+	font-size: 0.8125rem;
+	letter-spacing: 1.5px;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* Reduce Motion: show the final state, skip the show. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+	}
+}
+
+/* ---- Forms ---------------------------------------------------------- */
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.input {
+	width: 100%;
+	min-height: var(--tap);
+	padding: 12px 14px;
+	background: var(--panel);
+	color: var(--text);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-panel);
+	font-family: var(--font-body);
+	font-size: 1rem; /* 16px+ stops iPhone zooming in on focus */
+}
+.input:focus {
+	outline: none;
+	border-color: var(--pink);
+	box-shadow: 0 0 0 1px var(--pink), 0 0 12px rgba(255, 46, 136, 0.35);
+}
+.input::placeholder {
+	color: var(--muted);
+	opacity: 0.7;
+}
+
+.panel {
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-panel);
+	padding: 16px;
+}
+
+.text-button {
+	min-height: var(--tap);
+	background: none;
+	border: 0;
+	padding: 0 4px;
+	color: var(--cyan);
+	font-family: var(--font-label);
+	font-weight: 700;
+	font-size: 0.9375rem;
+	letter-spacing: 1.5px;
+	text-transform: uppercase;
+	cursor: pointer;
+	text-decoration: none;
+	display: inline-flex;
+	align-items: center;
+}
+
+.error {
+	color: var(--pink);
+	font-weight: 600;
+	margin: 0;
+}
+
+.headline {
+	font-family: var(--font-head);
+	font-weight: 400;
+	text-transform: uppercase;
+	font-size: 1.5rem;
+	line-height: 1.15;
+	margin: 0;
+	color: var(--text);
+}
+.headline .glow {
+	color: var(--yellow);
+	text-shadow: var(--glow-yellow);
+}

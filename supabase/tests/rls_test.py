@@ -1,0 +1,211 @@
+"""
+Privacy-rule tests for the Supabase migrations, run against a throwaway local
+Postgres (pgserver), with small stand-ins for Supabase's auth and storage.
+
+Run:  python3 supabase/tests/rls_test.py
+Needs: pip install pgserver
+"""
+
+import glob
+import os
+import sys
+import tempfile
+import uuid
+
+import subprocess
+
+import pgserver
+from pgserver.postgres_server import POSTGRES_BIN_PATH
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MIGRATIONS = sorted(glob.glob(os.path.join(HERE, "..", "migrations", "*.sql")))
+
+# Minimal stand-ins for what Supabase provides.
+SUPABASE_STUBS = """
+create role anon nologin;
+create role authenticated nologin;
+create schema extensions;
+-- pgcrypto isn't bundled with pgserver; this stand-in returns random bytes too.
+create function extensions.gen_random_bytes(n int) returns bytea language sql volatile as
+  $$ select substring(decode(replace(gen_random_uuid()::text, '-', '') ||
+       replace(gen_random_uuid()::text, '-', ''), 'hex') from 1 for n) $$;
+create schema auth;
+create table auth.users (id uuid primary key, email text);
+create function auth.uid() returns uuid language sql stable as
+  $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+create function auth.jwt() returns jsonb language sql stable security definer as
+  $$ select jsonb_build_object('email', (select email from auth.users where id = auth.uid())) $$;
+create schema storage;
+create table storage.buckets (id text primary key, name text, public boolean,
+  file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid primary key default gen_random_uuid(),
+  bucket_id text, name text, owner uuid);
+alter table storage.objects enable row level security;
+create function storage.foldername(name text) returns text[] language sql immutable as
+  $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+grant usage on schema public, auth, storage, extensions to anon, authenticated;
+grant execute on all functions in schema auth to anon, authenticated;
+grant execute on all functions in schema storage to anon, authenticated;
+"""
+
+# Supabase grants the app's roles access to storage. Table access in public
+# comes only from the migrations, as on a new Supabase project.
+GRANTS = """
+grant select, insert, update, delete on storage.objects to authenticated;
+"""
+
+failures = []
+
+
+def check(name, cond):
+    print(("  ok   " if cond else "  FAIL ") + name)
+    if not cond:
+        failures.append(name)
+
+
+def main():
+    tmp = tempfile.mkdtemp(prefix="ripped-rls-")
+    srv = pgserver.get_server(tmp, cleanup_mode="delete")
+    srv.psql("create database t;")
+
+    def psql(command):
+        """Run psql, returning stdout and stderr together (errors included)."""
+        r = subprocess.run([str(POSTGRES_BIN_PATH / "psql"), srv.get_uri()], input=command.encode(),
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        return r.stdout.decode("utf-8")
+
+    def sql(q, uid=None, role="authenticated"):
+        """Run as a signed-in user (uid) under the authenticated role."""
+        prefix = ""
+        if uid is not None:
+            prefix = f"set role {role}; set test.uid = '{uid}';"
+        out = psql(f"\\c t\n{prefix}\n{q}")
+        return out
+
+    def rows(q, uid):
+        out = sql(f"\\pset tuples_only on\n\\pset format unaligned\n{q}", uid)
+        lines = [l for l in out.splitlines() if l and not l.startswith(("You are now", "Tuples", "Output format", "SET"))]
+        return lines
+
+    def fails(q, uid):
+        out = sql(q, uid)
+        return "ERROR" in out
+
+    psql("\\c t\n" + SUPABASE_STUBS)
+    for m in MIGRATIONS:
+        out = psql("\\c t\n\\set ON_ERROR_STOP on\n" + open(m).read())
+        if "ERROR" in out:
+            print(out)
+            sys.exit(f"Migration failed: {os.path.basename(m)}")
+    psql("\\c t\n" + GRANTS)
+    print(f"Applied {len(MIGRATIONS)} migration(s)\n")
+
+    kim, kate, stranger = (str(uuid.uuid4()) for _ in range(3))
+    sql(f"insert into auth.users (id, email) values ('{kim}','k@x'),('{kate}','c@x'),('{stranger}','s@x');")
+
+    print("Sign-up")
+    check("everyone gets a profile row", sql("\\pset tuples_only on\nselect count(*) from public.profiles").strip().splitlines()[-1].strip() == "3")
+    check("new profiles default to Melbourne and mild roast",
+          rows("select time_zone || ' ' || roast_level from public.profiles where id = auth.uid()", kim) == ["Australia/Melbourne mild"])
+
+    print("Groups and invites")
+    gid = rows("select id from public.create_group('Kim and Kate')", kim)[0]
+    code = rows(f"select invite_code from public.groups where id = '{gid}'", kim)[0]
+    check("invite code is 8 easy-to-read characters", len(code) == 8 and not set(code) & set("0O1IL+/=") and code == code.upper())
+    check("creator is the owner", rows(f"select role from public.group_members where group_id='{gid}'", kim) == ["owner"])
+    check("a stranger can't see the group", rows("select count(*) from public.groups", stranger) == ["0"])
+    check("Kate can preview the invite before joining", rows(f"select group_name from public.preview_invite('{code.lower()}')", kate) == ["Kim and Kate"])
+    check("signed-out visitors can't preview invites", rows(f"select count(*) from public.preview_invite('{code}')", "") == ["0"])
+    check("a wrong code doesn't join anything", fails("select public.join_group('NOTACODE')", kate))
+    rows(f"select public.join_group('{code}')", kate)
+    check("Kate joins with the code", rows("select count(*) from public.group_members", kate) == ["2"])
+    rows(f"select public.join_group('{code}')", kate)
+    check("joining twice is harmless", rows("select count(*) from public.group_members", kate) == ["2"])
+    check("you can't add yourself to a group directly",
+          fails(f"insert into public.group_members (group_id, user_id) values ('{gid}', '{stranger}')", stranger))
+    check("only the owner can reset the invite", fails(f"select public.reset_invite_code('{gid}')", kate))
+    new_code = rows(f"select public.reset_invite_code('{gid}')", kim)[0]
+    check("resetting changes the code", new_code != code and len(new_code) == 8)
+    check("the old code stops working", fails(f"select public.join_group('{code}')", stranger))
+
+    print("Profiles")
+    check("groupmates see each other's profiles", rows("select count(*) from public.profiles", kim) == ["2"])
+    check("a stranger sees only their own profile", rows("select count(*) from public.profiles", stranger) == ["1"])
+    sql(f"update public.profiles set display_name = 'Hacked' where id = '{kim}'", kate)
+    check("you can't edit someone else's profile",
+          rows(f"select coalesce(nullif(display_name, ''), '(blank)') from public.profiles where id='{kim}'", kim) == ["(blank)"])
+    sql("update public.profiles set display_name = 'Kate' where id = auth.uid()", kate)
+    check("you can edit your own", rows("select display_name from public.profiles where id = auth.uid()", kate) == ["Kate"])
+    check("passes per week stays between 0 and 2", fails("update public.profiles set passes_per_week = 3 where id = auth.uid()", kate))
+
+    print("Seasons")
+    sql(f"insert into public.seasons (group_id, name, start_date, end_date, team_goal_days) values ('{gid}', 'Season 1', '2026-12-14', '2027-03-14', 150)", kim)
+    check("members see the season", rows("select name from public.seasons", kate) == ["Season 1"])
+    check("strangers don't", rows("select count(*) from public.seasons", stranger) == ["0"])
+    check("strangers can't add a season to the group",
+          fails(f"insert into public.seasons (group_id, name, start_date, end_date) values ('{gid}', 'X', '2027-01-01', '2027-02-01')", stranger))
+    check("a season must end after it starts",
+          fails(f"insert into public.seasons (group_id, name, start_date, end_date) values ('{gid}', 'X', '2027-02-01', '2027-01-01')", kim))
+
+    print("Weekly targets")
+    sql("insert into public.weekly_targets (user_id, week_start, active_days, long_sessions, whole_food_days) values (auth.uid(), '2026-12-14', 7, 4, 5)", kim)
+    check("Kate can see Kim's targets", rows("select active_days from public.weekly_targets", kate) == ["7"])
+    check("a stranger can't", rows("select count(*) from public.weekly_targets", stranger) == ["0"])
+    check("you can't set targets for someone else",
+          fails(f"insert into public.weekly_targets (user_id, week_start) values ('{kim}', '2026-12-21')", kate))
+    check("weeks must start on a Monday",
+          fails("insert into public.weekly_targets (user_id, week_start) values (auth.uid(), '2026-12-15')", kim))
+
+    print("Profile photos")
+    sql(f"insert into storage.objects (bucket_id, name) values ('avatars', '{kim}/me.jpg')", kim)
+    check("you can upload to your own folder", rows("select count(*) from storage.objects", kim) == ["1"])
+    check("you can't upload into someone else's folder",
+          fails(f"insert into storage.objects (bucket_id, name) values ('avatars', '{kim}/fake.jpg')", kate))
+    check("groupmates can see your photo", rows("select count(*) from storage.objects", kate) == ["1"])
+    check("strangers can't", rows("select count(*) from storage.objects", stranger) == ["0"])
+
+    print("Group banner")
+    sql(f"update public.groups set banner_path = '{gid}/banner.jpg' where id = '{gid}'", kate)
+    check("a member who isn't the owner can't change the group row",
+          rows(f"select coalesce(banner_path, '(none)') from public.groups where id='{gid}'", kim) == ["(none)"])
+    sql(f"update public.groups set banner_path = '{gid}/banner.jpg' where id = '{gid}'", kim)
+    check("the owner can set the banner", rows(f"select banner_path from public.groups where id='{gid}'", kate) == [f"{gid}/banner.jpg"])
+    sql(f"insert into storage.objects (bucket_id, name) values ('group-media', '{gid}/banner.jpg')", kim)
+    check("members can see the banner file", rows("select count(*) from storage.objects where bucket_id='group-media'", kate) == ["1"])
+    check("strangers can't", rows("select count(*) from storage.objects where bucket_id='group-media'", stranger) == ["0"])
+    check("strangers can't upload into the group's folder",
+          fails(f"insert into storage.objects (bucket_id, name) values ('group-media', '{gid}/x.jpg')", stranger))
+
+    print("\nPreset photos")
+    sql("insert into public.preset_photos (email, kind, path) values ('c@x','avatar','kate.jpg'),"
+        "('k@x','avatar','kim.jpg'),('k@x','banner','banner.jpg');"
+        "insert into storage.objects (bucket_id, name) values ('presets','kate.jpg'),('presets','kim.jpg'),('presets','banner.jpg');")
+    check("Kate finds her own preset photo", rows("select public.my_preset_photo('avatar')", kate) == ["kate.jpg"])
+    check("Kate can open her own preset file",
+          rows("select name from storage.objects where bucket_id='presets'", kate) == ["kate.jpg"])
+    check("...but not Kim's photo or banner",
+          rows("select count(*) from storage.objects where bucket_id='presets' and name<>'kate.jpg'", kate) == ["0"])
+    check("Kim finds her banner preset", rows("select public.my_preset_photo('banner')", kim) == ["banner.jpg"])
+    check("Kate has no banner preset", rows("select coalesce(public.my_preset_photo('banner'), 'none')", kate) == ["none"])
+    check("a stranger finds no preset", rows("select coalesce(public.my_preset_photo('avatar'), 'none')", stranger) == ["none"])
+    check("a stranger can't open any preset file",
+          rows("select count(*) from storage.objects where bucket_id='presets'", stranger) == ["0"])
+    check("nobody reads the preset list directly", fails("select count(*) from public.preset_photos", kim))
+    check("signed-out visitors can't look up presets",
+          "ERROR" in sql("select public.my_preset_photo('avatar')", "", role="anon"))
+    check("you can't add your own preset entry",
+          fails("insert into public.preset_photos (email, kind, path) values ('s@x','avatar','x.jpg')", stranger))
+
+    print("Leaving")
+    sql(f"delete from public.group_members where user_id = auth.uid() and group_id = '{gid}'", kate)
+    check("after leaving, Kate no longer sees the group", rows("select count(*) from public.groups", kate) == ["0"])
+    check("...or Kim's profile", rows("select count(*) from public.profiles", kate) == ["1"])
+
+    print()
+    if failures:
+        sys.exit(f"{len(failures)} check(s) failed")
+    print("All privacy checks passed")
+
+
+if __name__ == "__main__":
+    main()

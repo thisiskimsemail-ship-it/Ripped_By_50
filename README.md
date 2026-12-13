@@ -8,7 +8,152 @@ A private web app, saved to the phone's home screen, for friends to exercise eve
 - **Instructions for Claude Code:** [CLAUDE.md](CLAUDE.md)
 
 ## Status
-Brief, voice and design done. Ready for Claude Code to plan Stage 1.
 
-## Setup
-To be added once the project is set up.
+Stage 1 in progress.
+
+- [x] App shell: home-screen install (manifest, icons), offline caching, design tokens, fonts, flip tiles, stripes, Breaking ticker
+- [x] Core rules with tests: streaks, rest-day passes, never miss twice, points, weekly result, time zones and midnight
+- [x] Supabase: sign-in with an emailed code, profile, group and invites (link + QR), Season 1, weekly targets, group banner
+- [ ] Log a session (offline first) and the real Home screen
+- [ ] Feed, photos, reactions, comments, daily check-in
+- [ ] Notifications, quiet hours and mute
+- [ ] Apple Health via Shortcuts
+- [ ] Confetti, milestone celebration with Flip and Rep
+
+## Tech
+
+| Part | Choice | Why |
+|---|---|---|
+| App | [SvelteKit](https://svelte.dev/docs/kit) + TypeScript | Small and fast on a phone, built-in offline support |
+| Data, sign-in, photos | [Supabase](https://supabase.com) (free tier) | One service for database, email-link sign-in, storage, realtime and scheduled jobs |
+| Hosting | [Vercel](https://vercel.com) (free Hobby plan) | Deploys from GitHub automatically |
+| Tests | [Vitest](https://vitest.dev) | Fast unit tests for the rules |
+
+The app runs entirely in the browser and is pre-built as a static shell, which is what the phone caches for offline use.
+
+## Project layout
+
+```
+src/lib/core/        The rules: dates, streaks, passes, points, weekly result (+ tests)
+src/lib/components/  FlipTile, FlipNumber, Stepper, Stripes, Ticker, Wordmark, NeonButton, Screen, Avatar, Banner
+src/lib/             Supabase client, app state (who's signed in, their group), targets, image shrinking
+src/lib/styles/      Design tokens and global styles (from docs/DESIGN.md)
+src/routes/          Screens
+src/service-worker/  Offline caching
+static/              App manifest and icons
+supabase/            Database migrations, privacy tests, sign-in config and email
+```
+
+## Supabase setup (once)
+
+The database tables and privacy rules live in `supabase/migrations/`. Sign-in settings and the sign-in email live in `supabase/config.jsonc` and `supabase/templates/`.
+
+1. Copy `.env.example` to `.env` (already done if `.env` exists) and paste in the **publishable key** from the Supabase dashboard: Project Settings → API Keys. Never use the secret key here.
+2. Connect this folder to the Supabase project. The first command opens a browser to approve; the second asks for the database password you chose when making the project.
+
+```bash
+npx supabase login
+```
+
+```bash
+npx supabase link --project-ref lwpghlojlcuyykjjrnsk
+```
+
+3. Send the tables and privacy rules, then the sign-in settings. Each shows what it will change and asks before doing it.
+
+```bash
+npx supabase db push
+```
+
+```bash
+npx supabase config push
+```
+
+Why a code, not just a link: on iPhone, a sign-in link opens Safari, not the app on the home screen, so the app never sees the sign-in. The email has a 6-digit code to type into the app, and a link for computers.
+
+**Done so far (13 Dec):** the tables and privacy rules were applied through the dashboard's SQL editor instead of `db push`, and recorded as applied. The site address and redirect URL are set in Authentication → URL Configuration. The custom sign-in email (with the code) needs custom SMTP, such as a free Resend account, before Supabase lets you edit it.
+
+### Preset photos
+
+To load someone's profile photo, or the group banner, before they sign in:
+
+1. Upload the image to the private **presets** bucket (Supabase → Storage).
+2. In the SQL editor, link it to their sign-in email:
+
+```sql
+insert into public.preset_photos (email, kind, path)
+values ('someone@gmail.com', 'avatar', 'someone-avatar.jpg');
+```
+
+`kind` is `avatar` (shown on their first Welcome screen) or `banner` (added to the group they create). Each person can see only their own presets. Loaded so far: Kim's and Kate's avatars and Kim's banner.
+
+### Google sign-in (once)
+
+Google Cloud is free for this. No billing account is needed.
+
+1. In [Google Cloud Console](https://console.cloud.google.com), make a project called "Ripped by 50".
+2. **APIs & Services → OAuth consent screen** (also called Google Auth Platform → Branding):
+   - App name "Ripped by 50", your email as the support and developer contact.
+   - Audience: **External**, left in **Testing**. Add each member's Google email under **Test users**. Only those people can sign in with Google, which suits a private group.
+3. **Credentials → Create credentials → OAuth client ID**, type **Web application**:
+   - Authorised JavaScript origins: `http://localhost:5173` (add the Vercel address later).
+   - Authorised redirect URI: `https://lwpghlojlcuyykjjrnsk.supabase.co/auth/v1/callback`
+4. Google shows a **Client ID** and **Client secret**. In Supabase, open **Authentication → Sign In / Providers → Google**, switch it on, paste both, and save. The secret goes only into Supabase, never into this repo or `.env`.
+
+Someone who signs in with Google and also uses email sign-in with the same address ends up as one person, not two.
+
+### Privacy tests
+
+`supabase/tests/rls_test.py` checks the privacy rules on a throwaway local database (no Docker needed): strangers can't see a group, nobody can edit someone else's profile, old invite codes stop working, and so on.
+
+```bash
+pip3 install pgserver
+```
+
+```bash
+python3 supabase/tests/rls_test.py
+```
+
+## Run it on your Mac
+
+You need [Node.js](https://nodejs.org) 22 or later.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Then open http://localhost:5173. To see it at phone size, use your browser's device mode.
+
+## Check it
+
+```bash
+npm test
+```
+
+```bash
+npm run check
+```
+
+```bash
+npm run build
+```
+
+`npm test` runs the rules tests. `npm run check` type-checks the code. `npm run build` makes the production version.
+
+Note: offline caching (the service worker) only runs in a full browser like Chrome or Safari. The Claude app's built-in browser can't run it, so it shows a "Failed to register a ServiceWorker" warning there. That's expected.
+
+## Rules decisions to confirm
+
+The core rules follow BRIEF.md. Where the brief left a choice open, these are the defaults (marked ★ in the code):
+
+1. A missed day is covered **automatically** by that week's rest pass, if one is left.
+2. A rest day keeps the streak alive but doesn't add to the count.
+3. A missed day with no pass resets the streak to 0.
+4. Only a "yes" on whole foods scores a point. "Partly" doesn't.
+5. A "longer session" is 30 minutes or more.
+6. Rest-pass days count towards your active-days target, but don't earn the active-day point.
+7. The week's percentage is the average of your targets, each capped at 100%.
