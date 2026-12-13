@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHET_SYSTEM, checkLine, cleanFacts, factsText, plainName } from '../../supabase/functions/_shared/coach-ai.ts';
+import { ANGLES, CHET_SYSTEM, checkLine, cleanFacts, factsText, plainName } from '../../supabase/functions/_shared/coach-ai.ts';
 
 const KATE = '11111111-1111-4111-8111-111111111111';
 const good = {
@@ -82,6 +82,10 @@ describe('what the model is told', () => {
 		expect(CHET_SYSTEM).toContain('The headline.');
 		expect(CHET_SYSTEM).toContain('The turn.');
 		expect(CHET_SYSTEM).toMatch(/person is never the joke/);
+		// ...and ends on a sincere affirmation, never a conditional one.
+		expect(CHET_SYSTEM).toContain('The affirmation.');
+		expect(CHET_SYSTEM).toContain('Never conditional');
+		expect(ANGLES.filter((x) => x.startsWith('affirmation only')).length).toBeGreaterThanOrEqual(3);
 	});
 });
 
@@ -113,13 +117,17 @@ describe('checking a line before anyone sees it', () => {
 			'Nothing logged. A bit lazy for a Wednesday.'
 		]) expect(checkLine(bad)).toBeNull();
 	});
+	it('passes a sincere affirmation, and still blocks one about looks', () => {
+		expect(checkLine('You keep showing up. That is the whole thing, and you are doing it.')).not.toBeNull();
+		expect(checkLine('You are looking stronger every single day. Keep going.')).toBeNull();
+	});
 	it('throws away emoji, links, markup, shouting and swearing', () => {
 		for (const bad of ['Day three. Lovely. 🎉', 'Nice one. See https://example.com for more.', '**Day three.** Lovely work today.', 'Yes!! Day three!! Go!!', 'Bloody good walk today, that one.'])
 			expect(checkLine(bad)).toBeNull();
 	});
 	it('throws away lines that are too long, too short, cut off or not a line at all', () => {
 		expect(checkLine('Nice.')).toBeNull();
-		expect(checkLine('A'.repeat(200) + '.')).toBeNull();
+		expect(checkLine('A'.repeat(210) + '.')).toBeNull();
 		expect(checkLine('Three walks by Wednesday and the couch has')).toBeNull();
 		expect(checkLine("Here's a line for Kim: Three walks by Wednesday.")).toBeNull();
 		expect(checkLine(undefined)).toBeNull();
