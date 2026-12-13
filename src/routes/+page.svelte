@@ -20,6 +20,7 @@
 	import QuestCard from '#lib/components/QuestCard.svelte';
 	import Tinsel from '#lib/components/Tinsel.svelte';
 	import { aiCoach } from '#lib/ai-coach.svelte.ts';
+	import { askChetAboutNewSessions } from '#lib/chet-comments.svelte.ts';
 	import { OCCASION_LOGGED } from '#lib/coach.ts';
 	import { occasionOn } from '../../supabase/functions/_shared/rules.ts';
 	import { streakFor as sharedStreakFor, weekSummaryFor } from '#lib/week-data.svelte.ts';
@@ -259,6 +260,12 @@
 				.filter((w) => !w.me)
 				.map((w) => ({ id: w.id, percent: w.percent, streak: w.streak, movedToday: board.find((b) => b.user_id === w.id)?.status === 'done' }))
 		});
+	});
+
+	// A new session might deserve a comment from Chet in the Feed. The server decides.
+	$effect(() => {
+		if (previewDay || !logs.loaded || !social.loaded || !groupTargets.rows.length || !logs.activities.length) return;
+		void askChetAboutNewSessions(today);
 	});
 
 	// ---- Recap --------------------------------------------------------------------

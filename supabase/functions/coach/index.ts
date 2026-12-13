@@ -2,6 +2,8 @@
 // Runs on Supabase (an "edge function"). The app calls it when Home opens:
 //   { facts: {...} }                -> today's line for the caller
 //   { facts: {...}, sample: true }  -> a try-out line (small separate allowance)
+//   { facts: {...}, comment: { kind: 'activity', id } } -> Chet may comment on that session
+//   { comment: { kind: 'fit', id } }                    -> Chet hypes that fit check (written lines)
 //   { facts: {...}, chat: id }      -> Chet answers that chat message, in the chat.
 //                                      Only if the caller wrote it, it names Chet, and
 //                                      everyone in the group has AI Chet switched on.
@@ -25,6 +27,12 @@ import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import {
 	ANGLES,
 	AI_CHAT_REPLIES_PER_DAY,
+	CHET_COMMENT_SYSTEM,
+	COMMENT_MAX,
+	COMMENTS_PER_DAY,
+	LIGHT_MOMENT_CHANCE,
+	commentPrompt,
+	momentsFor,
 	AI_LINES_PER_DAY,
 	AI_MODEL,
 	AI_SAMPLES_PER_DAY,
@@ -41,8 +49,21 @@ import {
 	type CoachFacts
 } from '../_shared/coach-ai.ts';
 import { chetSays } from '../_shared/chet-chat.ts';
-import { questForWeek } from '../_shared/quests.ts';
-import { CHAT_CAP, CHAT_FALLBACK, CHAT_GENTLE, isGentle, localDay, occasionOn, pickFrom } from '../_shared/rules.ts';
+import { mondayOf, questForWeek } from '../_shared/quests.ts';
+import {
+	BIG_MOMENTS,
+	CHAT_CAP,
+	CHAT_FALLBACK,
+	CHAT_GENTLE,
+	FIT_CHECK_COMMENTS,
+	SESSION_COMMENTS,
+	SESSION_COMMENTS_GENTLE,
+	isGentle,
+	localDay,
+	occasionOn,
+	pickFrom,
+	type Moment
+} from '../_shared/rules.ts';
 
 const cors = {
 	'Access-Control-Allow-Origin': '*',
@@ -162,6 +183,101 @@ async function chatReply(
 	return say(reply ?? pickFrom(CHAT_FALLBACK, n), reply ? 'new' : 'fallback');
 }
 
+/**
+ * Chet comments on the caller's own post, if it is a moment. A session gets
+ * a comment for a big moment, or now and then for a light one. A fit check
+ * gets outfit hype. One decision per post, remembered so it is never redone.
+ */
+async function commentOn(
+	admin: SupabaseClient,
+	o: {
+		caller: string;
+		me: { display_name: string | null; roast_level: string | null; tough_week_until: string | null; time_zone: string | null; ai_coach: boolean; dog_name: string | null };
+		target: { kind: 'activity' | 'fit'; id: string };
+		facts: CoachFacts | null;
+		today: string;
+		now: Date;
+		zone: string;
+	}
+): Promise<{ comment: string | null; why: string }> {
+	const slot = `comment:${o.target.kind}:${o.target.id}`;
+	const { data: todays } = await admin.from('coach_lines').select('slot, line').eq('user_id', o.caller).eq('date', o.today);
+	const rows = todays ?? [];
+	if (rows.some((r) => r.slot === slot)) return { comment: null, why: 'decided' };
+	const n = Math.floor(Math.random() * 1000);
+	const gentle = isGentle(o.me, o.now) || !!occasionOn(o.today);
+	/** Remember the decision, then post the comment if there is one. */
+	const decide = async (body: string | null, why: string) => {
+		const { error: dup } = await admin.from('coach_lines').insert({ user_id: o.caller, date: o.today, slot, line: body });
+		if (dup) return { comment: null, why: 'decided' };
+		if (body) {
+			const { error } = await admin.from('comments').insert({ target_kind: o.target.kind, target_id: o.target.id, owner_id: o.caller, user_id: null, coach: true, body });
+			if (error) console.error('coach: could not comment:', error.message);
+		}
+		return { comment: body, why };
+	};
+
+	if (o.target.kind === 'fit') {
+		const { data: fit } = await admin.from('fit_checks').select('id, user_id, created_at').eq('id', o.target.id).maybeSingle();
+		if (!fit || fit.user_id !== o.caller) return { comment: null, why: 'not found' };
+		if (o.now.getTime() - new Date(fit.created_at).getTime() > 60 * 60 * 1000) return { comment: null, why: 'old' };
+		// No comments on how anyone looks in a tough week or with roast Off.
+		return gentle ? decide(null, 'gentle') : decide(pickFrom(FIT_CHECK_COMMENTS, n), 'fit');
+	}
+
+	const facts = o.facts!;
+	const { data: a } = await admin.from('activities').select('id, user_id, date, type, minutes, source, created_at').eq('id', o.target.id).maybeSingle();
+	if (!a || a.user_id !== o.caller) return { comment: null, why: 'not found' };
+	if (o.now.getTime() - new Date(a.created_at).getTime() > 12 * 60 * 60 * 1000) return { comment: null, why: 'old' };
+	if (rows.filter((r) => r.slot.startsWith('comment:activity:') && r.line).length >= COMMENTS_PER_DAY) return decide(null, 'cap');
+
+	const { data: rest } = await admin.from('activities').select('date, minutes').eq('user_id', o.caller).neq('id', a.id).limit(3000);
+	// The hour only means something when it was logged by hand on the day itself.
+	const loggedOnDay = a.source === 'manual' && localDay(new Date(a.created_at), o.zone) === a.date;
+	const hour = loggedOnDay ? Number(new Intl.DateTimeFormat('en-GB', { timeZone: o.zone, hour: '2-digit', hourCycle: 'h23' }).format(new Date(a.created_at))) : null;
+	const dog = dogNames(o.me.dog_name);
+	const found = momentsFor({ session: a, others: rest ?? [], hour, streak: facts.streak, percent: facts.percent, questDone: facts.questDone, hasDog: dog.length > 0 });
+
+	// A big moment is marked once: one comment per milestone, per comeback day, per week's targets.
+	const week = mondayOf(a.date);
+	const onceKey: Partial<Record<Moment, string>> = {
+		milestone: `${facts.streak}`,
+		comeback: a.date,
+		longest: `${a.minutes}`,
+		quest: week,
+		targets: week
+	};
+	let moment: Moment | null = null;
+	for (const m of found.big) {
+		const { error: dup } = await admin.from('notifications_sent').insert({ key: `comment:${m}:${o.caller}:${onceKey[m]}` });
+		if (!dup) {
+			moment = m;
+			break;
+		}
+	}
+	if (!moment && !gentle && found.light && Math.random() < LIGHT_MOMENT_CHANCE) moment = found.light;
+	if (!moment) return decide(null, 'not a moment');
+	if (gentle) return BIG_MOMENTS.includes(moment) ? decide(pickFrom(SESSION_COMMENTS_GENTLE, n), 'gentle') : decide(null, 'gentle');
+
+	const written = pickFrom(SESSION_COMMENTS[moment], n)({ minutes: a.minutes, days: facts.streak, dog: dog[0] ?? 'The dog' });
+	const key = Deno.env.get('ANTHROPIC_API_KEY');
+	if (!o.me.ai_coach || !key) return decide(written, moment);
+
+	// The comment is about this person only, so no friends are named to the model.
+	const name = plainName(o.me.display_name, 'them');
+	const prompt = commentPrompt({
+		facts: factsText({ facts: { ...facts, friends: [] }, name, date: o.today, roast: o.me.roast_level === 'spicy' ? 'spicy' : 'mild', questName: null, friendNames: {} }),
+		name,
+		session: { minutes: a.minutes, type: a.type },
+		moment,
+		dog
+	});
+	const answer = await askModel(key, CHET_COMMENT_SYSTEM, prompt);
+	const line = answer ? checkLine(answer.text, COMMENT_MAX) : null;
+	if (answer && !line) console.error('coach: comment failed the checks:', answer.text ?? '(no text)');
+	return decide(line ?? written, line ? `${moment} (ai)` : moment);
+}
+
 Deno.serve(async (req) => {
 	if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
 	if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
@@ -183,7 +299,10 @@ Deno.serve(async (req) => {
 		return json({ error: 'Bad request' }, 400);
 	}
 	const facts = cleanFacts(input.facts);
-	if (!facts) return json({ error: 'Bad request' }, 400);
+	// A comment on a fit check needs no numbers. Everything else does.
+	const c = (input.comment ?? null) as { kind?: unknown; id?: unknown } | null;
+	const comment = c && (c.kind === 'activity' || c.kind === 'fit') && typeof c.id === 'string' && UUID.test(c.id) ? { kind: c.kind, id: c.id } : null;
+	if (!facts && comment?.kind !== 'fit') return json({ error: 'Bad request' }, 400);
 	const sample = input.sample === true;
 
 	const { data: me } = await admin
@@ -191,11 +310,14 @@ Deno.serve(async (req) => {
 		.select('display_name, time_zone, roast_level, tough_week_until, ai_coach, dog_name')
 		.eq('id', caller)
 		.single();
-	if (!me?.ai_coach) return json({ line: null, why: 'off' });
+	if (!me) return json({ line: null, why: 'off' });
 
 	const now = new Date();
 	const zone = me.time_zone || 'Australia/Melbourne';
 	const today = localDay(now, zone);
+	// A post that might deserve a comment from Chet. Works with AI Chet off too: then the lines are written ones.
+	if (comment) return json(await commentOn(admin, { caller, me, target: comment, facts, today, now, zone }));
+	if (!me.ai_coach || !facts) return json({ line: null, why: 'off' });
 	// Someone spoke to Chet in the group chat: he answers there.
 	if (typeof input.chat === 'string') return json(await chatReply(admin, { caller, name: plainName(me.display_name, 'Someone'), messageId: input.chat, facts, today, now }));
 
@@ -206,7 +328,7 @@ Deno.serve(async (req) => {
 	const { data: todays } = await admin.from('coach_lines').select('slot, line').eq('user_id', caller).eq('date', today);
 	const rows = todays ?? [];
 	// Try-out lines and chat replies have their own allowances.
-	const isSample = (slot: string) => slot.startsWith('sample:') || slot.startsWith('chat:');
+	const isSample = (slot: string) => slot.startsWith('sample:') || slot.startsWith('chat:') || slot.startsWith('comment:');
 	let slot: string = facts.status;
 	if (sample) {
 		const used = rows.filter((r) => r.slot.startsWith('sample:')).length;

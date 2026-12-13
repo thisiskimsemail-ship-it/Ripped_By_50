@@ -1,6 +1,7 @@
 <!-- Reactions and comments under a post (a session, check-in or fit check). -->
 <script lang="ts">
 	import { app } from '#lib/app-state.svelte.ts';
+	import { COACH_NAME, COACH_PHOTO } from '#lib/coach.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import { REACTION_KINDS, REACTION_LABELS, social, targetKey, type Target } from '#lib/social.svelte.ts';
 
@@ -12,8 +13,8 @@
 	let sending = $state(false);
 	let failed = $state(false);
 
-	const photoOf = (id: string) => app.members.find((m) => m.user_id === id)?.profile.photo_path ?? null;
-	const nameOf = (id: string) => (id === app.userId ? 'You' : (app.members.find((m) => m.user_id === id)?.profile.display_name ?? 'Someone'));
+	const photoOf = (id: string | null) => app.members.find((m) => m.user_id === id)?.profile.photo_path ?? null;
+	const nameOf = (id: string | null) => (!id ? COACH_NAME : id === app.userId ? 'You' : (app.members.find((m) => m.user_id === id)?.profile.display_name ?? 'Someone'));
 
 	async function send(e: SubmitEvent) {
 		e.preventDefault();
@@ -54,13 +55,13 @@
 		<h3 class="label">{comments.length === 1 ? '1 comment' : `${comments.length} comments`}</h3>
 	{/if}
 	{#each comments as c (c.id)}
-		<div class="comment">
-			<Avatar name={nameOf(c.user_id)} path={photoOf(c.user_id)} size={28} />
+		<div class="comment" class:coach={c.coach}>
+			{#if c.coach}<img class="chet" src={COACH_PHOTO} alt="" width="28" height="28" />{:else}<Avatar name={nameOf(c.user_id)} path={photoOf(c.user_id)} size={28} />{/if}
 			<p>
 				<strong>{nameOf(c.user_id)}</strong>
 				{c.body}
 			</p>
-			{#if c.user_id === app.userId}
+			{#if c.user_id && c.user_id === app.userId}
 				<button type="button" class="del" aria-label="Delete your comment" onclick={() => social.deleteComment(c.id)}>×</button>
 			{/if}
 		</div>
@@ -130,6 +131,17 @@
 		text-transform: uppercase;
 		color: var(--cyan);
 		margin-right: 6px;
+	}
+	.chet {
+		flex: none;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		object-fit: cover;
+		border: 1px solid var(--cyan);
+	}
+	.comment.coach strong {
+		color: var(--yellow);
 	}
 	.del {
 		border: 0;

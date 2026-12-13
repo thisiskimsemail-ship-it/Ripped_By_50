@@ -13,6 +13,13 @@
 // - Every line is checked before anyone sees it. A line that fails is thrown
 //   away and the app keeps showing one of the written lines.
 
+/** Chet leaves at most this many comments on one person's sessions in a day. */
+export const COMMENTS_PER_DAY = 2;
+/** How often a light moment (the dog, an early one, a quick one) gets a comment. */
+export const LIGHT_MOMENT_CHANCE = 0.25;
+/** A comment is short. */
+export const COMMENT_MAX = 160;
+
 /** At most this many AI replies in the chat per person per day. */
 export const AI_CHAT_REPLIES_PER_DAY = 8;
 /** A chat reply may be a little longer than a Home line. */
@@ -335,5 +342,89 @@ export function chatPrompt(opts: {
 	if (recent.length) parts.push(`The chat just before this, oldest first:\n${recent.map((m) => `${m.who}: ${m.text}`).join('\n')}`);
 	parts.push(`${opts.asker} has just said in the chat: ${cleanChatText(opts.question)}`);
 	parts.push("Write Chet's reply now.");
+	return parts.join('\n\n');
+}
+
+// ---- Chet's comments on sessions ------------------------------------------------
+
+type MomentName = 'milestone' | 'comeback' | 'longest' | 'quest' | 'targets' | 'dog' | 'early' | 'late' | 'quick';
+const STREAK_MILESTONES = [7, 14, 30, 50, 100];
+const daysApart = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+/**
+ * Is this session a moment worth a comment? Returns the big moments it is,
+ * most important first, and the light moment it could be (if any). The
+ * server decides which one to use.
+ */
+export function momentsFor(o: {
+	session: { date: string; minutes: number; type: string };
+	/** The person's other sessions, any order. */
+	others: { date: string; minutes: number }[];
+	/** The hour it was logged, on the person's own clock. Null when unknown (e.g. sent later by the watch). */
+	hour: number | null;
+	streak: number;
+	percent: number;
+	questDone: boolean;
+	hasDog: boolean;
+}): { big: MomentName[]; light: MomentName | null } {
+	const { session: s, others } = o;
+	const big: MomentName[] = [];
+	const before = others.filter((x) => x.date <= s.date);
+	if (STREAK_MILESTONES.includes(o.streak)) big.push('milestone');
+	// Back after three or more days away, and this is the first session of the day.
+	const last = before.reduce<string | null>((max, x) => (!max || x.date > max ? x.date : max), null);
+	if (last && daysApart(last, s.date) >= 4) big.push('comeback');
+	if (others.length >= 3 && s.minutes >= 20 && s.minutes > Math.max(...others.map((x) => x.minutes))) big.push('longest');
+	if (o.questDone) big.push('quest');
+	if (o.percent >= 100) big.push('targets');
+	const light: MomentName | null =
+		s.type === 'walk' && o.hasDog ? 'dog' : o.hour !== null && o.hour < 6 ? 'early' : o.hour !== null && o.hour >= 21 ? 'late' : s.minutes >= 10 && s.minutes <= 12 ? 'quick' : null;
+	return { big, light };
+}
+
+const MOMENT_TEXT: Record<MomentName, string> = {
+	milestone: 'this session took their streak to a milestone number of days in a row',
+	comeback: 'this is their first session back after several days away. Celebrate the return; never mention the gap as a failure',
+	longest: 'this is the longest session they have ever logged',
+	quest: "this session finished this week's side quest",
+	targets: 'this session completed every one of their targets for the week',
+	dog: 'it was a walk, and their dog came too. A warm word about the dog',
+	early: 'they did it very early in the morning. A grin about the hour, and full credit',
+	late: 'they fitted it in late at night. A grin about the hour, and full credit',
+	quick: 'it was a short one, just over the ten minutes that makes a day count. Full credit: short and done is the whole idea'
+};
+
+export const CHET_COMMENT_SYSTEM = `You write Coach Chet's comment under one post in the feed of "Ripped by 50", a private exercise app used by a few friends in Australia. The post is a session someone just logged. Everyone in the group sees the comment, under Chet's name and picture, alongside comments from their friends.
+
+${WHO_CHET_IS}
+
+How a comment works:
+- You are told why he is commenting. Make the comment about that one thing.
+- One or two short sentences, the way a proud coach would comment on a friend's post. Fragments are good.
+- Talk to the person as "you". Their first name once is fine; most comments do not need it.
+- For a big moment: name it and be loudly proud.
+- For a light moment: a warm grin, never a joke. No bits, no wordplay, no set-up and punchline. If it sounds like it is trying to be funny, it is wrong.
+- Do not repeat every number you are given. One fact, then the feeling.
+- He has not seen any photo and knows nothing about the post beyond the facts given. He never describes what the post looks like.
+
+${DOG_RULE}
+
+${MARTHA_RULE}
+
+${HARD_RULES}
+
+Roast level: "mild" is pure encouragement. "spicy" can be a bit cheekier and more demanding in a fun way. Both follow every hard rule.
+
+Format: the comment only. 140 characters at most. No quotation marks around it, no preamble, no options.`;
+
+/** What the model is given to write a comment: the usual facts, the post, and why he is commenting. */
+export function commentPrompt(opts: { facts: string; name: string; session: { minutes: number; type: string }; moment: MomentName; dog: string[] }): string {
+	const parts = [
+		opts.facts,
+		`The post: ${opts.name} logged ${opts.session.minutes} minutes (${opts.session.type}).`,
+		`Why Chet is commenting: ${MOMENT_TEXT[opts.moment]}.`
+	];
+	if (opts.moment === 'dog' && opts.dog.length) parts.push(`The dog is called ${opts.dog[0]}${opts.dog[1] ? ` (also "${opts.dog[1]}")` : ''}.`);
+	parts.push("Write Chet's comment now.");
 	return parts.join('\n\n');
 }

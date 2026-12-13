@@ -263,3 +263,5 @@ The core rules follow BRIEF.md. Where the brief left a choice open, these are th
 7. The week's percentage is the average of your targets, each capped at 100%.
 
 **Simpler layout, Chet in the chat, weekly banners (13 Dec 2026):** four tabs (Home, Feed, Chat, Me); the walls are views inside the Feed; the ticker is no longer on Home. Migrations `…1400_notify_level` (how much each person hears about) and `…1500_chet_in_chat` (Coach Chet's own chat messages, server only). Chet's chat replies come from the `coach` function; his written chat posts come from `notify`, `remind` and `health` via `_shared/chet-chat.ts`. Weekly banners are files named `weekly-N.jpg` in the group's folder in the private `group-media` bucket; the rotation rule is `src/lib/core/banners.ts`.
+
+**Chet's comments on posts (13 Dec 2026):** migration `…1600_chet_comments` lets the server comment as Coach Chet. The app asks the `coach` function about each new session (`src/lib/chet-comments.svelte.ts`) and each fit check; the function decides whether it is a moment (`momentsFor` in `_shared/coach-ai.ts`) and posts the comment. Written lines are in `_shared/rules.ts`.

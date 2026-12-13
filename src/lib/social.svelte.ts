@@ -45,7 +45,10 @@ export interface Comment {
 	id: string;
 	target_kind: TargetKind;
 	target_id: string;
-	user_id: string;
+	/** Empty when the comment is from Coach Chet. */
+	user_id: string | null;
+	/** True for Coach Chet's own comments. Only the server can write those. */
+	coach: boolean;
 	body: string;
 	created_at: string;
 }
@@ -107,7 +110,7 @@ class Social {
 		const [f, r, c] = await Promise.all([
 			supabase.from('fit_checks').select('id, user_id, photo_path, caption, created_at').order('created_at', { ascending: false }).limit(200),
 			supabase.from('reactions').select('target_kind, target_id, user_id, kind').limit(2000),
-			supabase.from('comments').select('id, target_kind, target_id, user_id, body, created_at').order('created_at').limit(2000)
+			supabase.from('comments').select('id, target_kind, target_id, user_id, coach, body, created_at').order('created_at').limit(2000)
 		]);
 		if (f.error || r.error || c.error) return;
 		// Keep any of ours that are still on their way up.
@@ -149,7 +152,7 @@ class Social {
 		const { data, error } = await supabase
 			.from('comments')
 			.insert({ target_kind: t.kind, target_id: t.id, owner_id: t.owner, body: text })
-			.select('id, target_kind, target_id, user_id, body, created_at')
+			.select('id, target_kind, target_id, user_id, coach, body, created_at')
 			.single();
 		if (error || !data) return false;
 		if (!this.comments.some((c) => c.id === data.id)) this.comments = [...this.comments, data as Comment];
@@ -198,6 +201,8 @@ class Social {
 			takeBack();
 			return false;
 		}
+		// Coach Chet may have something to say about the outfit. It arrives as a comment.
+		void supabase.functions.invoke('coach', { body: { comment: { kind: 'fit', id } } }).catch(() => {});
 		this.fitChecks = [shown, ...this.fitChecks.filter((f) => f.id !== id)];
 		return true;
 	}

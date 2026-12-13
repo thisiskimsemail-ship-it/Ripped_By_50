@@ -338,6 +338,60 @@ export const CHAT_FALLBACK = [
 /** Chet has used up his replies for the day. */
 export const CHAT_CAP = "That's me talked out for today. Back tomorrow. Proud of you lot.";
 
+// ---- Coach Chet's comments on posts -------------------------------------------
+// One comment under a session when it is a moment worth marking, and a bit of
+// outfit hype under a fit check. Written lines; the AI may write the session
+// ones instead when the person has it on.
+
+export type Moment = 'milestone' | 'comeback' | 'longest' | 'quest' | 'targets' | 'dog' | 'early' | 'late' | 'quick';
+/** The big ones always get a comment. The rest are light moments, now and then. */
+export const BIG_MOMENTS: readonly Moment[] = ['milestone', 'comeback', 'longest', 'quest', 'targets'];
+
+type CommentFacts = { minutes: number; days: number; dog: string };
+export const SESSION_COMMENTS: Record<Moment, readonly ((f: CommentFacts) => string)[]> = {
+	milestone: [
+		(f) => `${f.days} days straight, and this is the session that did it. Huge.`,
+		(f) => `Day ${f.days}. Right here. So proud of this one.`,
+		(f) => `That makes ${f.days} in a row. Look at what you have built.`
+	],
+	comeback: [
+		() => "And you're back. Starting again is the hard part, and you just did it.",
+		() => 'There it is. Back at it. This one means a lot.',
+		() => "Welcome back. That's the one that matters most."
+	],
+	longest: [
+		(f) => `${f.minutes} minutes. Your longest yet. Look at you go.`,
+		(f) => `New longest session: ${f.minutes} minutes. That's a big one.`,
+		(f) => `${f.minutes} minutes. You have never gone longer. Outstanding.`
+	],
+	quest: [() => 'Side quest finished, right here. Love it.', () => "That's the side quest done. This is the one that did it."],
+	targets: [() => "That's every target for the week, done. Outstanding.", () => "Week's targets, all of them. This is the session that finished it."],
+	dog: [(f) => `${f.dog} approves. So do I.`, (f) => `Best training partner in the business, ${f.dog}.`, (f) => `${f.dog} had a great time. I can tell from here.`],
+	early: [() => 'Up and done before the day got going. Love an early one.', () => "Early one. The day's already won."],
+	late: [() => 'Squeezed it in before bed. Still counts. Always counts.', () => "Late one. Got it done anyway. That's the stuff."],
+	quick: [() => 'Short and done. Ten minutes is a win every single time.', () => "Quick one, in the bank. That's how streaks get built."]
+};
+/** A big moment during a tough week, with roast Off, or on a special day. */
+export const SESSION_COMMENTS_GENTLE = ["That's a big one. Quietly very proud of you.", 'Look at that. Well done, truly.'] as const;
+
+/**
+ * Fit checks: Chet hypes the outfit and the look (Kim's decision, 13 Dec 2026).
+ * He can't see the photo, so nothing here names a colour or an item. Never
+ * size, shape, weight or any part of the body.
+ */
+export const FIT_CHECK_COMMENTS = [
+	"Girrrl, you are smokin'. That is a look.",
+	'Stop it. That fit is on fire.',
+	'Okay, okay, okay. Who let you leave the house looking that good?',
+	"That is a whole look. I'm fanning myself over here.",
+	'Now that is how you dress for it. Ten out of ten, no notes.',
+	'Look at you. Serving. The gym is not ready.',
+	'Yes. Yes. Yes. That fit came to win.',
+	"Smokin'. The confidence in this one. Love it.",
+	'Well, hello. That outfit means business.',
+	"Girl. You did not have to go that hard. Glad you did."
+] as const;
+
 // ---- Gone quiet for two days -------------------------------------------------
 // "Never miss twice." After two missed days in a row, Chet has a gentle word
 // with the person, and lets their friends know it might be time to get in

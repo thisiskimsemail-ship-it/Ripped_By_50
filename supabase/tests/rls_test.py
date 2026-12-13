@@ -250,6 +250,17 @@ def main():
     sql(f"insert into public.comments (target_kind, target_id, owner_id, body) values ('fit', '{fid}', '{kim}', 'Nice')", kate)
     sql("delete from public.fit_checks", kim)
     check("deleting a post removes its comments", rows(f"select count(*) from public.comments where target_id = '{fid}'", kate) == ["0"])
+    # Coach Chet comments on posts. Only the server can comment as him.
+    check("Kate can't comment as Coach Chet",
+          fails(f"insert into public.comments (target_kind, target_id, owner_id, user_id, coach, body) values ('fit', 'x1', '{kim}', null, true, 'hi')", kate))
+    check("...or mark her own comment as his",
+          fails(f"insert into public.comments (target_kind, target_id, owner_id, coach, body) values ('fit', 'x1', '{kim}', true, 'hi')", kate))
+    sql(f"insert into public.comments (target_kind, target_id, owner_id, user_id, coach, body) values ('fit', 'x1', '{kim}', null, true, 'That is a look.')", None)
+    check("Kate sees Coach Chet's comment", rows("select count(*) from public.comments where coach", kate) == ["1"])
+    check("a stranger doesn't", rows("select count(*) from public.comments where coach", stranger) == ["0"])
+    sql("delete from public.comments where coach", kim)
+    check("Kim can't delete Coach Chet's comment", rows("select count(*) from public.comments where coach", kim) == ["1"])
+    sql("delete from public.comments where coach", None)
     check("signed-out visitors see no comments", "ERROR" in sql("select count(*) from public.comments", "", role="anon"))
 
     print("\nNotifications")

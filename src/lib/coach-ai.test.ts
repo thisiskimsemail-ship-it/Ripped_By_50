@@ -232,3 +232,69 @@ describe('Chet and Martha', () => {
 		}
 	});
 });
+
+import { BIG_MOMENTS, FIT_CHECK_COMMENTS, SESSION_COMMENTS, SESSION_COMMENTS_GENTLE } from '../../supabase/functions/_shared/rules.ts';
+import { CHET_COMMENT_SYSTEM, COMMENT_MAX, commentPrompt, momentsFor } from '../../supabase/functions/_shared/coach-ai.ts';
+
+describe("Chet's comments on posts", () => {
+	const plain = { hour: 12, streak: 3, percent: 40, questDone: false, hasDog: false };
+	const some = [
+		{ date: '2026-12-10', minutes: 30 },
+		{ date: '2026-12-11', minutes: 25 },
+		{ date: '2026-12-12', minutes: 40 }
+	];
+	const on = (session: { date: string; minutes: number; type: string }, extra = {}, others = some) => momentsFor({ session, others, ...plain, ...extra });
+
+	it('an ordinary session is not a moment', () => {
+		expect(on({ date: '2026-12-13', minutes: 30, type: 'run' })).toEqual({ big: [], light: null });
+	});
+	it('marks a streak milestone, and only on the milestone numbers', () => {
+		expect(on({ date: '2026-12-13', minutes: 30, type: 'run' }, { streak: 7 }).big).toEqual(['milestone']);
+		expect(on({ date: '2026-12-13', minutes: 30, type: 'run' }, { streak: 8 }).big).toEqual([]);
+	});
+	it('marks the longest session so far, once there is some history', () => {
+		expect(on({ date: '2026-12-13', minutes: 41, type: 'run' }).big).toEqual(['longest']);
+		expect(on({ date: '2026-12-13', minutes: 40, type: 'run' }).big).toEqual([]); // equal is not longer
+		expect(on({ date: '2026-12-13', minutes: 90, type: 'run' }, {}, some.slice(0, 2)).big).toEqual([]); // too little history
+	});
+	it('marks the first session back after three days away, not a normal next day', () => {
+		expect(on({ date: '2026-12-16', minutes: 20, type: 'walk' }).big).toEqual(['comeback']);
+		expect(on({ date: '2026-12-15', minutes: 20, type: 'walk' }).big).toEqual([]);
+		// A second session on the comeback day is not another comeback.
+		expect(on({ date: '2026-12-16', minutes: 20, type: 'walk' }, {}, [...some, { date: '2026-12-16', minutes: 15 }]).big).toEqual([]);
+		expect(on({ date: '2026-12-16', minutes: 20, type: 'walk' }, {}, []).big).toEqual([]); // a first ever session is not a comeback
+	});
+	it('marks the week\'s targets and the side quest, biggest first', () => {
+		expect(on({ date: '2026-12-13', minutes: 30, type: 'run' }, { percent: 100, questDone: true, streak: 14 }).big).toEqual(['milestone', 'quest', 'targets']);
+	});
+	it('spots the light moments', () => {
+		expect(on({ date: '2026-12-13', minutes: 30, type: 'walk' }, { hasDog: true }).light).toBe('dog');
+		expect(on({ date: '2026-12-13', minutes: 30, type: 'walk' }).light).toBeNull(); // no dog on file
+		expect(on({ date: '2026-12-13', minutes: 30, type: 'run' }, { hour: 5 }).light).toBe('early');
+		expect(on({ date: '2026-12-13', minutes: 30, type: 'run' }, { hour: 22 }).light).toBe('late');
+		expect(on({ date: '2026-12-13', minutes: 30, type: 'run' }, { hour: null }).light).toBeNull(); // sent later by the watch
+		expect(on({ date: '2026-12-13', minutes: 11, type: 'yoga' }).light).toBe('quick');
+	});
+	it('every written comment passes the same checks as an AI line', () => {
+		const f = { minutes: 45, days: 14, dog: 'Nala' };
+		for (const list of Object.values(SESSION_COMMENTS)) for (const line of list) expect(checkLine(line(f), COMMENT_MAX), line(f)).toBe(line(f));
+		for (const line of SESSION_COMMENTS_GENTLE) expect(checkLine(line, COMMENT_MAX), line).toBe(line);
+		expect(BIG_MOMENTS).toContain('milestone');
+	});
+	it('fit check hype is about the outfit and the look, never the body', () => {
+		expect(FIT_CHECK_COMMENTS.length).toBeGreaterThanOrEqual(8);
+		for (const line of FIT_CHECK_COMMENTS) {
+			expect(checkLine(line, COMMENT_MAX), line).toBe(line);
+			expect(line).not.toMatch(/\b(hot|sexy|legs?|arms?|bum|booty|curves?|figure|skin|hair|face|pretty|beautiful|gorgeous)\b/i);
+		}
+	});
+	it('tells the model why he is commenting, and keeps every rule', () => {
+		const p = commentPrompt({ facts: 'FACTS', name: 'Kim', session: { minutes: 30, type: 'walk' }, moment: 'dog', dog: ['Nala'] });
+		expect(p).toContain('Kim logged 30 minutes (walk)');
+		expect(p).toContain('The dog is called Nala');
+		expect(commentPrompt({ facts: 'F', name: 'Kim', session: { minutes: 30, type: 'run' }, moment: 'comeback', dog: ['Nala'] })).not.toContain('Nala');
+		expect(CHET_COMMENT_SYSTEM).toContain('never a joke');
+		expect(CHET_COMMENT_SYSTEM).toContain('Never mention weight, size, shape, appearance or bodies');
+		expect(CHET_COMMENT_SYSTEM).not.toMatch(/\$\{/);
+	});
+});
