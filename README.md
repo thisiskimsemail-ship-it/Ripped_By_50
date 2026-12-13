@@ -271,3 +271,5 @@ The core rules follow BRIEF.md. Where the brief left a choice open, these are th
 **Scores (13 Dec 2026):** `src/routes/scores` is the scoreboard tab. Home keeps only today.
 
 **Team goal (Kim's decision, 13 Dec 2026):** the season's goal number is active days *each*. The team bar adds everyone's days together against that number times the group size (90 each for two people is 180).
+
+Rest days count towards the team goal too (Kim's decision, 13 Dec 2026): a day is counted if it was active or covered by a rest pass, the same way the weekly targets count it.

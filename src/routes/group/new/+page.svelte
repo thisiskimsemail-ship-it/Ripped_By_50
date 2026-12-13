@@ -89,7 +89,7 @@
 			</label>
 		</div>
 		<label class="field">
-			<span class="label">Team goal: active days each</span>
+			<span class="label">Team goal: days each (active or rest)</span>
 			<input class="input" type="number" inputmode="numeric" min="1" max="9999" required bind:value={goal} />
 		</label>
 		{#if error}<p class="error" role="alert">{error}</p>{/if}

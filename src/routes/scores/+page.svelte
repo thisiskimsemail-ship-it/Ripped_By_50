@@ -71,9 +71,11 @@
 	// The team bar is everyone's days added up, against that number times the group.
 	const seasonDays = (userId: string) => {
 		if (!season) return 0;
+		// An active day or a rest day (one covered by a rest pass), the same
+		// way the week counts them. Rest days count: Kim's decision, 13 Dec 2026.
 		let n = 0;
-		for (const [date, mins] of minutesByDay(logs.activities.filter((a) => a.user_id === userId)))
-			if (mins >= ACTIVE_DAY_MINUTES && date >= season.start_date && date <= season.end_date && date <= today) n++;
+		for (const [date, status] of streakFor(userId, today).days)
+			if ((status === 'active' || status === 'rest') && date >= season.start_date && date <= season.end_date) n++;
 		return n;
 	};
 	const each = $derived(season?.team_goal_days ?? 0);
@@ -188,7 +190,7 @@
 			</div>
 			<div class="row-head goal">
 				<span class="label">Team goal</span>
-				<span class="label">{teamDays} / {goal} active days{app.members.length > 1 ? ` · ${each} each` : ''}</span>
+				<span class="label">{teamDays} / {goal} days{app.members.length > 1 ? ` · ${each} each` : ''}</span>
 			</div>
 			<div class="bar" role="progressbar" aria-label="Team goal" aria-valuenow={teamDays} aria-valuemin={0} aria-valuemax={goal}>
 				<span style="width: {goal ? Math.min(100, (teamDays / goal) * 100) : 0}%"></span>
@@ -286,7 +288,7 @@
 		<h2 class="label">How this works</h2>
 		<p>Your streak is days in a row with ten minutes or more. A rest day keeps it going.</p>
 		<p>The percentage is how far you are through your own weekly targets. Everyone sets their own, so it measures showing up, not who did more.</p>
-		<p>The team goal is a number of active days each for the season. The bar adds everyone's together.</p>
+		<p>The team goal is a number of days each for the season. Active days and rest days both count. The bar adds everyone's together.</p>
 	</section>
 </Screen>
 

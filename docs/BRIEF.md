@@ -8,3 +8,5 @@
 - The week is still scored on each person's percentage of their own targets. Nobody is ranked on minutes, distance or badges. "Weeks won" is hidden in a tough week or with roast level Off.
 
 **Team goal (Kim's decision, 13 Dec 2026):** the season's goal number is active days *each*. The team bar adds everyone's days together against that number times the group size (90 each for two people is 180).
+
+Rest days count towards the team goal too (Kim's decision, 13 Dec 2026): a day is counted if it was active or covered by a rest pass, the same way the weekly targets count it.

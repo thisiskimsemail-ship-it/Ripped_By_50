@@ -15,11 +15,10 @@
 	import Screen from '#lib/components/Screen.svelte';
 	import { COACH_NAME, COACH_PHOTO, recapHeadline, recapLine, standingLine } from '#lib/coach.ts';
 	import { addDays, daysBetween, isLocalDate, localDateOf, weekStart as mondayOf, type LocalDate } from '#lib/core/dates.ts';
-	import { ACTIVE_DAY_MINUTES, minutesByDay } from '#lib/core/streak.ts';
 	import { logs } from '#lib/logs.svelte.ts';
 	import { groupTargets, questProgressFor } from '#lib/quest-data.svelte.ts';
 	import { social } from '#lib/social.svelte.ts';
-	import { weekSummaryFor } from '#lib/week-data.svelte.ts';
+	import { streakFor, weekSummaryFor } from '#lib/week-data.svelte.ts';
 	import { questForWeek } from '../../../supabase/functions/_shared/quests.ts';
 
 	const previewDay = import.meta.env.DEV ? page.url.searchParams.get('day') : null;
@@ -91,9 +90,10 @@
 		let total = 0;
 		let added = 0;
 		for (const m of app.members) {
-			const byDay = minutesByDay(logs.activities.filter((a) => a.user_id === m.user_id));
-			for (const [date, mins] of byDay) {
-				if (mins < ACTIVE_DAY_MINUTES || date < season.start_date || date > season.end_date || date > weekEnd) continue;
+			// Active days and rest days both count, the same way the week counts them.
+			const upTo = today < weekEnd ? today : weekEnd;
+			for (const [date, status] of streakFor(m.user_id, upTo).days) {
+				if ((status !== 'active' && status !== 'rest') || date < season.start_date || date > season.end_date) continue;
 				total++;
 				if (date >= week) added++;
 			}
@@ -177,7 +177,7 @@
 			{#if team}
 				<div class="row">
 					<span class="label">Team goal</span>
-					<span>{team.total} of {team.goal} active days{team.added ? ` · ${team.added} this week` : ''}</span>
+					<span>{team.total} of {team.goal} days{team.added ? ` · ${team.added} this week` : ''}</span>
 				</div>
 			{/if}
 			{#if quest?.done}
