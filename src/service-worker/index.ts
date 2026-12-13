@@ -65,7 +65,7 @@ sw.addEventListener('fetch', (event) => {
 // The server sends { title, body, url, tag }. Show it; a tap opens the app there.
 
 sw.addEventListener('push', (event) => {
-	let data: { title?: string; body?: string; url?: string; tag?: string } = {};
+	let data: { title?: string; body?: string; url?: string; tag?: string; icon?: string } = {};
 	try {
 		data = event.data?.json() ?? {};
 	} catch {
@@ -75,7 +75,7 @@ sw.addEventListener('push', (event) => {
 		sw.registration.showNotification(data.title || 'Ripped by 50', {
 			body: data.body ?? '',
 			tag: data.tag,
-			icon: toPath('icons/icon-192.png'),
+			icon: toPath(data.icon ? data.icon.replace(/^\//, '') : 'icons/icon-192.png'),
 			badge: toPath('icons/icon-192.png'),
 			data: { url: data.url || '/' }
 		})

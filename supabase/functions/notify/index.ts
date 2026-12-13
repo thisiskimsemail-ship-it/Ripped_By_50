@@ -15,7 +15,7 @@
 // Also needs VAPID_PUBLIC_KEY and VAPID_SUBJECT (a mailto: or https: contact).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { chatKey, chatMessage, commented, friendLogged, reacted, shouldNotify, type Push } from '../_shared/rules.ts';
+import { COACH, chatKey, chatMessage, commented, friendLogged, reacted, shouldNotify, type Push } from '../_shared/rules.ts';
 import { deliver, groupmates, setUpPush, tell } from '../_shared/send.ts';
 
 const cors = {
@@ -55,8 +55,9 @@ Deno.serve(async (req) => {
 	// "Send a test" on the Me screen: straight to the caller's own phones.
 	if (input.kind === 'test') {
 		const sent = await deliver(admin, caller, {
-			title: 'Ripped by 50',
-			body: 'Test notification. It works. The couch has been informed.',
+			title: COACH.name,
+			icon: COACH.icon,
+			body: 'Testing, testing. It works. The couch has been informed.',
 			url: '/',
 			tag: 'test'
 		});

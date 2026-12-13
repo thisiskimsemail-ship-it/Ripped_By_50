@@ -12,7 +12,13 @@ export interface Push {
 	url: string;
 	/** Notifications with the same tag replace each other on the phone. */
 	tag: string;
+	/** Picture shown beside it, where the phone allows (not iPhones). */
+	icon?: string;
 }
+
+// Coach Chet is the app's voice. News about the group comes from him.
+// Words written by a person (comments, chat) stay under that person's name.
+export const COACH = { name: 'Coach Chet', icon: '/coach/chet-192.png' } as const;
 
 /** Minutes since midnight for 'HH:MM' or 'HH:MM:SS'. */
 function minutesOf(time: string): number {
@@ -99,7 +105,8 @@ export function friendLogged(opts: { name: string; minutes: number; type: string
 	const line = pickFrom(opts.gentle ? FRIEND_LOGGED_GENTLE : FRIEND_LOGGED, n);
 	const body = line.replace('{n}', short(opts.name, 24)).replace('{s}', sessionPhrase(opts.minutes, opts.type));
 	return {
-		title: `${short(opts.name, 20)} logged`,
+		title: COACH.name,
+		icon: COACH.icon,
 		// A line may start with the session ("30 minutes…"), which reads fine as is.
 		body,
 		url: '/feed',
@@ -127,7 +134,7 @@ export function reacted(opts: { name: string; kind: string; targetKind: string; 
 		.replace('{n}', short(opts.name, 24))
 		.replace('{r}', REACTION_NAMES[opts.kind] ?? 'reaction')
 		.replace('{p}', POSTS[opts.targetKind] ?? 'your post');
-	return { title: `${short(opts.name, 20)} reacted`, body, url: '/feed', tag: `reaction:${opts.targetKind}:${opts.targetId}` };
+	return { title: COACH.name, icon: COACH.icon, body, url: '/feed', tag: `reaction:${opts.targetKind}:${opts.targetId}` };
 }
 
 // The body of a comment notification is the comment itself, so the variety

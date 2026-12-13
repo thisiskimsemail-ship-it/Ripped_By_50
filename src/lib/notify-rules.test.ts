@@ -60,7 +60,7 @@ describe('wording', () => {
 	});
 	it('writes the classic friend-logged line', () => {
 		const p = friendLogged({ name: 'Kate', minutes: 30, type: 'yoga', gentle: false, activityId: 'a1' }, 0);
-		expect(p).toMatchObject({ title: 'Kate logged', body: 'Kate just did 30 minutes of yoga. Your move.', url: '/feed' });
+		expect(p).toMatchObject({ title: 'Coach Chet', icon: '/coach/chet-192.png', body: 'Kate just did 30 minutes of yoga. Your move.', url: '/feed' });
 	});
 	it('drops the nudge when roasting is off', () => {
 		for (let n = 0; n < FRIEND_LOGGED_GENTLE.length; n++) {

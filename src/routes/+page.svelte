@@ -17,6 +17,8 @@
 	import { summariseWeek } from '#lib/core/points.ts';
 	import { ACTIVE_DAY_MINUTES, computeStreak, minutesByDay } from '#lib/core/streak.ts';
 	import { logs, TYPE_LABELS } from '#lib/logs.svelte.ts';
+	import CoachCard from '#lib/components/CoachCard.svelte';
+	import type { DayStatus } from '#lib/coach.ts';
 	import { loggedLine, REST_LINES } from '#lib/messages.ts';
 	import { supabase } from '#lib/supabase.ts';
 	import { DEFAULT_TARGETS, targetsFor, toTargets, type TargetRow } from '#lib/targets.ts';
@@ -166,6 +168,10 @@
 	{/each}
 	{#if logs.failed.length}
 		<button type="button" class="text-button" onclick={() => logs.dismissFailures()}>Got it</button>
+	{/if}
+
+	{#if myToday}
+		<CoachCard status={myToday.status as DayStatus} gentle={app.profile?.roast_level === 'off'} date={today} />
 	{/if}
 
 	<section class="streak">
