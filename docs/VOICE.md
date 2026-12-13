@@ -11,7 +11,9 @@ The wit decides *how* we say it. The heart decides *why* we say it.
 
 Every message should make Kim or Kate smile, and then make them want to move. If a line is funny but leaves someone feeling bad, it fails. If it's kind but boring, it also fails.
 
-These two people are tone references only. Never use their names, faces, catchphrases or hashtags anywhere in the app.
+The voice is delivered in the app by **Coach Chet**, an original character (see DESIGN.md). Chet's lines live in `src/lib/coach.ts` and `supabase/functions/_shared/rules.ts`.
+
+The two people above are tone references only. Never use their names, faces, catchphrases or hashtags anywhere in the app.
 
 ## 2. What we're borrowing
 

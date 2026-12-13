@@ -83,22 +83,18 @@ A dark band under the header. A small pink "Breaking" tag, then scrolling news i
 ### Icons
 Simple line icons, 2px stroke, drawn as SVG. Never emoji.
 
-## 6. Mascots: Flip and Rep
+## 6. Characters
 
-Two original characters who carry the voice from `VOICE.md` at big moments. They are original designs. Never base them on, or make them look like, any real person.
+### Coach Chet (the app's voice)
+Coach Chet, an original character with his own photo (`static/coach/chet.jpg`, made by Kim), is the voice of the app. He appears on the Home coach card and as the sender of reminders and friend-activity notifications. Show his photo in a circle with a pink neon edge. He is always presented as Chet and never linked to a real person.
 
-| | Flip | Rep |
-|---|---|---|
-| What | A flip-clock tile with a face | A dumbbell with a face and raised arms |
-| Colour | Cyan edge, half-closed eyes, flat mouth | Pink plates, beaming yellow smile |
-| Role | The wit: dry, deadpan, understated | The heart: warm, proud, encouraging |
-| Example | "Seven days. Mildly impressive. Don't let it go to your head." | "A week ago this was just an idea. Proud of you. Same time tomorrow?" |
+### Flip and Rep (dropped)
+Kim's decision, 13 December 2026: Coach Chet does it all. Flip and Rep are not used anywhere in the app. The milestone reference screen (`docs/design/screens/Celebrate.dc.html`) still shows them: keep its confetti, flip tile and layout, but put Chet in their place, with one speech bubble that has both the dry line and the warm one.
 
-- They appear together at milestones: Flip with the dry line, Rep with the warm one.
-- They gently bob (up and down 6px, 2.4 seconds).
-- Rep alone handles gentle moments (comebacks, tough week). Flip never roasts when the tough week switch is on.
-- Their lines follow every rule and the checklist in `VOICE.md`.
-- Reference drawings are SVG in `docs/design/screens/Celebrate.dc.html`. Refine them, but keep the idea.
+### Chet at celebrations
+- Chet's photo appears large in the celebration, with a pink neon edge and a gentle bob (up and down 6px, 2.4 seconds).
+- His line combines the wit and the heart, e.g. "Seven days. Mildly impressive. Genuinely proud of you. Same time tomorrow?"
+- At gentle moments (comebacks, tough week) he uses the gentle lines only.
 
 ## 7. Animation and rewards
 
@@ -106,11 +102,11 @@ Two original characters who carry the voice from `VOICE.md` at big moments. They
 |---|---|
 | Log any session | Small confetti burst (about 1 second) and the streak tile flips to the new number |
 | Hit 10 minutes while logging | Short "streak safe" message under the counter |
-| Milestone (7, 14, 30, 50, 100 days) | Full celebration screen: neon confetti, big flip tile, Flip and Rep, "Tell Kate" button |
-| Win the week | Confetti on the Sunday recap. Flip delivers the coffee news |
+| Milestone (7, 14, 30, 50, 100 days) | Full celebration screen: neon confetti, big flip tile, Coach Chet, "Tell Kate" button |
+| Win the week | Confetti on the Sunday recap. Chet delivers the coffee news |
 | Kate hits a milestone | A smaller celebration card for you, with a button to send her a reaction |
-| Comeback after a break | No confetti. Rep appears alone: "Welcome back. The streak resets. You don't." |
-| Tough week switch on | No confetti, no Flip. Calm and quiet |
+| Comeback after a break | No confetti. Chet, gentle line only: "Welcome back. The streak resets. You don't." |
+| Tough week switch on | No confetti, no roasting. Calm and quiet |
 
 Rules:
 - Confetti uses the neon colours only: pink, cyan, yellow, orange, white.

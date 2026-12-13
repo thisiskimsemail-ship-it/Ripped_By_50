@@ -14,11 +14,14 @@ Stage 1 in progress.
 - [x] App shell: home-screen install (manifest, icons), offline caching, design tokens, fonts, flip tiles, stripes, Breaking ticker
 - [x] Core rules with tests: streaks, rest-day passes, never miss twice, points, weekly result, time zones and midnight
 - [x] Supabase: sign-in with an emailed code, profile, group and invites (link + QR), Season 1, weekly targets, group banner
-- [ ] Log a session (offline first) and the real Home screen
-- [ ] Feed, photos, reactions, comments, daily check-in
-- [ ] Notifications, quiet hours and mute
-- [ ] Apple Health via Shortcuts
-- [ ] Confetti, milestone celebration with Flip and Rep
+- [x] Log a session (offline first), daily check-in with Martha days, rest days and the live Home screen
+- [x] Feed, photos, reactions, comments, Sweaty wall and Fit Check wall
+- [x] Notifications, quiet hours and mute
+- [x] Group chat
+- [x] Coach Chet on Home and in notifications, with 6pm and 8pm evening reminders and roast level
+- [x] Apple Health via Shortcuts
+- [x] Home-screen app updates itself when a new version is out
+- [ ] Confetti, streak flip on logging, and the milestone celebration with Coach Chet
 
 ## Tech
 
