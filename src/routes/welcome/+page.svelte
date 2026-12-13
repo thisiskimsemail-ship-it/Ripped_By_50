@@ -6,6 +6,7 @@
 	import { app } from '#lib/app-state.svelte.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import NeonButton from '#lib/components/NeonButton.svelte';
+	import NotificationSettings from '#lib/components/NotificationSettings.svelte';
 	import Screen from '#lib/components/Screen.svelte';
 	import { DEFAULT_TIME_ZONE } from '#lib/core/dates.ts';
 	import { shrinkImage } from '#lib/images.ts';
@@ -132,6 +133,7 @@
 	</form>
 
 	{#if !firstTime}
+		<NotificationSettings />
 		<button class="text-button signout" onclick={() => app.signOut()}>Sign out</button>
 	{/if}
 </Screen>

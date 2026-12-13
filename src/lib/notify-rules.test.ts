@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import {
+	COMMENT_TITLES,
+	commented,
+	FRIEND_LOGGED,
+	FRIEND_LOGGED_GENTLE,
+	friendLogged,
+	inQuietHours,
+	REACTED,
+	reacted,
+	sessionPhrase,
+	shouldNotify
+} from '../../supabase/functions/_shared/rules.ts';
+
+const MEL = 'Australia/Melbourne'; // UTC+11 in December
+const at = (utc: string) => new Date(utc);
+
+describe('quiet hours', () => {
+	it('covers an overnight window in the person\'s own time zone', () => {
+		expect(inQuietHours(at('2026-12-13T10:00:00Z'), MEL, '21:00', '07:00')).toBe(true); // 9:00pm
+		expect(inQuietHours(at('2026-12-13T09:59:00Z'), MEL, '21:00', '07:00')).toBe(false); // 8:59pm
+		expect(inQuietHours(at('2026-12-13T15:30:00Z'), MEL, '21:00', '07:00')).toBe(true); // 2:30am
+		expect(inQuietHours(at('2026-12-13T19:59:00Z'), MEL, '21:00', '07:00')).toBe(true); // 6:59am
+		expect(inQuietHours(at('2026-12-13T20:00:00Z'), MEL, '21:00', '07:00')).toBe(false); // 7:00am
+	});
+	it('handles a same-day window and seconds in the times', () => {
+		expect(inQuietHours(at('2026-12-13T02:30:00Z'), MEL, '13:00:00', '14:00:00')).toBe(true); // 1:30pm
+		expect(inQuietHours(at('2026-12-13T03:00:00Z'), MEL, '13:00:00', '14:00:00')).toBe(false); // 2:00pm
+	});
+	it('uses each person\'s own clock', () => {
+		const now = at('2026-12-13T10:30:00Z'); // 9:30pm Melbourne, 6:30pm Perth
+		expect(inQuietHours(now, MEL, '21:00', '07:00')).toBe(true);
+		expect(inQuietHours(now, 'Australia/Perth', '21:00', '07:00')).toBe(false);
+	});
+	it('treats the same start and end as no quiet hours', () => {
+		expect(inQuietHours(at('2026-12-13T15:00:00Z'), MEL, '00:00', '00:00')).toBe(false);
+	});
+	it('handles midnight exactly', () => {
+		expect(inQuietHours(at('2026-12-13T13:00:00Z'), MEL, '21:00', '07:00')).toBe(true); // 12:00am
+	});
+});
+
+describe('shouldNotify', () => {
+	const base = { muted: false, time_zone: MEL, quiet_start: '21:00', quiet_end: '07:00' };
+	it('sends in the daytime', () => expect(shouldNotify(base, at('2026-12-13T02:00:00Z'))).toBe(true));
+	it('never sends to someone muted', () => expect(shouldNotify({ ...base, muted: true }, at('2026-12-13T02:00:00Z'))).toBe(false));
+	it('never sends in quiet hours', () => expect(shouldNotify(base, at('2026-12-13T12:00:00Z'))).toBe(false));
+});
+
+describe('wording', () => {
+	it('has at least 8 lines of each type', () => {
+		for (const list of [FRIEND_LOGGED, FRIEND_LOGGED_GENTLE, REACTED, COMMENT_TITLES]) expect(list.length).toBeGreaterThanOrEqual(8);
+	});
+	it('describes sessions naturally', () => {
+		expect(sessionPhrase(30, 'yoga')).toBe('30 minutes of yoga');
+		expect(sessionPhrase(20, 'walk')).toBe('20 minutes of walking');
+		expect(sessionPhrase(15, 'other')).toBe('15 minutes');
+	});
+	it('writes the classic friend-logged line', () => {
+		const p = friendLogged({ name: 'Kate', minutes: 30, type: 'yoga', gentle: false, activityId: 'a1' }, 0);
+		expect(p).toMatchObject({ title: 'Kate logged', body: 'Kate just did 30 minutes of yoga. Your move.', url: '/feed' });
+	});
+	it('drops the nudge when roasting is off', () => {
+		for (let n = 0; n < FRIEND_LOGGED_GENTLE.length; n++) {
+			const { body } = friendLogged({ name: 'Kate', minutes: 30, type: 'yoga', gentle: true, activityId: 'a1' }, n);
+			expect(body).not.toMatch(/your move|couch|shoes|pressure|floor is yours/i);
+		}
+	});
+	it('fills every placeholder and keeps to length, even with a long name', () => {
+		const name = 'Kimberly-Alexandra the Third';
+		const all = [
+			...FRIEND_LOGGED.map((_, n) => friendLogged({ name, minutes: 240, type: 'weights', gentle: false, activityId: 'a' }, n)),
+			...FRIEND_LOGGED_GENTLE.map((_, n) => friendLogged({ name, minutes: 240, type: 'weights', gentle: true, activityId: 'a' }, n)),
+			...REACTED.map((_, n) => reacted({ name, kind: 'strong', targetKind: 'fit', targetId: 't' }, n)),
+			...COMMENT_TITLES.map((_, n) => commented({ name, body: 'x'.repeat(400), commentId: 'c' }, n))
+		];
+		for (const p of all) {
+			expect(p.title + p.body).not.toMatch(/[{}]/);
+			expect(p.title.length).toBeLessThanOrEqual(30);
+			expect(p.body.length).toBeLessThanOrEqual(120);
+		}
+	});
+	it('names the reaction and the post', () => {
+		expect(reacted({ name: 'Kim', kind: 'fire', targetKind: 'activity', targetId: 'x' }, 0).body).toBe('Kim sent a Fire on your session.');
+		expect(reacted({ name: 'Kim', kind: 'laugh', targetKind: 'fit', targetId: 'x' }, 0).body).toBe('Kim sent a Ha on your fit check.');
+	});
+	it('quotes the comment and trims it', () => {
+		const p = commented({ name: 'Kate', body: '  Love   it  ', commentId: 'c' }, 0);
+		expect(p).toMatchObject({ title: 'Kate replied', body: 'Love it' });
+	});
+});

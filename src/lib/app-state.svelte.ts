@@ -14,6 +14,9 @@ export interface Profile {
 	time_zone: string;
 	roast_level: 'off' | 'mild' | 'spicy';
 	passes_per_week: number;
+	muted: boolean;
+	quiet_start: string;
+	quiet_end: string;
 }
 
 export interface Group {
@@ -78,7 +81,7 @@ class AppState {
 
 		const { data: profile } = await supabase
 			.from('profiles')
-			.select('id, display_name, photo_path, time_zone, roast_level, passes_per_week')
+			.select('id, display_name, photo_path, time_zone, roast_level, passes_per_week, muted, quiet_start, quiet_end')
 			.eq('id', uid)
 			.single();
 		this.profile = profile;

@@ -9,6 +9,7 @@
 import { app } from './app-state.svelte.ts';
 import { shrinkImage } from './images.ts';
 import { logs } from './logs.svelte.ts';
+import { announce } from './push.svelte.ts';
 import { supabase } from './supabase.ts';
 
 export type TargetKind = 'activity' | 'checkin' | 'fit';
@@ -132,6 +133,7 @@ class Social {
 			this.reactions = [...before, { target_kind: t.kind, target_id: t.id, user_id: uid, kind }];
 			const { error } = await supabase.from('reactions').insert({ target_kind: t.kind, target_id: t.id, owner_id: t.owner, kind });
 			if (error) this.reactions = before;
+			else announce({ kind: 'reaction', target_kind: t.kind, target_id: t.id, reaction: kind });
 		}
 	}
 
@@ -146,6 +148,7 @@ class Social {
 			.single();
 		if (error || !data) return false;
 		if (!this.comments.some((c) => c.id === data.id)) this.comments = [...this.comments, data as Comment];
+		announce({ kind: 'comment', id: data.id });
 		return true;
 	}
 

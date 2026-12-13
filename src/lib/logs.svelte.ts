@@ -10,6 +10,7 @@ import { app } from './app-state.svelte.ts';
 import { addDays, localDateOf, type LocalDate } from './core/dates.ts';
 import { idb } from './idb.ts';
 import { shrinkImage } from './images.ts';
+import { announce } from './push.svelte.ts';
 import { supabase } from './supabase.ts';
 
 export const ACTIVITY_TYPES = ['walk', 'run', 'yoga', 'weights', 'swim', 'other'] as const;
@@ -53,7 +54,7 @@ export interface RestDay {
 }
 
 type Op =
-	| { kind: 'activity'; row: Activity; photo?: Blob | null; removePhoto?: boolean }
+	| { kind: 'activity'; row: Activity; photo?: Blob | null; removePhoto?: boolean; isNew?: boolean }
 	| { kind: 'activity-delete'; id: string; user_id: string; photo_path?: string | null }
 	| { kind: 'checkin'; row: CheckIn; photo?: Blob | null }
 	| { kind: 'rest'; row: RestDay }
@@ -184,6 +185,8 @@ class Logs {
 		if ((op.kind === 'activity' || op.kind === 'checkin') && !op.photo && earlier?.kind === op.kind && earlier.photo) {
 			if (!(op.kind === 'activity' && op.removePhoto)) op.photo = earlier.photo;
 		}
+		// Edited before it was sent: it's still new to the group.
+		if (op.kind === 'activity' && earlier?.kind === 'activity' && earlier.isNew) op.isNew = true;
 		const q: Queued = { key, seq: ++this.seq, op };
 		this.pending = [...this.pending.filter((p) => p.key !== q.key), q];
 		await idb.set(q.key, q).catch(() => undefined);
@@ -267,7 +270,11 @@ class Logs {
 					photo_path: row.photo_path,
 					updated_at: new Date().toISOString()
 				});
-				if (!error) return 'ok';
+				if (!error) {
+					// A new session is news for the group. An edit isn't.
+					if (op.isNew) announce({ kind: 'activity', id: row.id });
+					return 'ok';
+				}
 				return isPermanent(status) ? `Your ${TYPE_LABELS[row.type].toLowerCase()} on ${row.date} couldn't be saved. Sessions can only be logged for today and the two days before.` : 'retry';
 			}
 			if (op.kind === 'activity-delete') {
@@ -336,7 +343,7 @@ class Logs {
 			created_at: existing?.created_at ?? new Date().toISOString()
 		};
 		const photo = input.photo ? await shrinkImage(input.photo, 1280) : null;
-		await this.enqueue({ kind: 'activity', row, photo, removePhoto: input.removePhoto });
+		await this.enqueue({ kind: 'activity', row, photo, removePhoto: input.removePhoto, isNew: !existing });
 	}
 
 	async deleteActivity(id: string) {

@@ -91,6 +91,31 @@ values ('someone@gmail.com', 'avatar', 'someone-avatar.jpg');
 
 `kind` is `avatar` (shown on their first Welcome screen) or `banner` (added to the group they create). Each person can see only their own presets. Loaded so far: Kim's and Kate's avatars and Kim's banner.
 
+### Notifications (once)
+
+Push notifications need a key pair: a public half the app uses, and a private half only Supabase holds.
+
+1. In your own terminal, make the pair:
+
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+
+2. Put the **public** key in `.env` as `PUBLIC_VAPID_KEY=` and restart the dev server.
+3. In Supabase → Edge Functions → Secrets, add:
+   - `VAPID_PUBLIC_KEY`: the public key
+   - `VAPID_PRIVATE_KEY`: the private key. This is the secret. It goes nowhere else.
+   - `VAPID_SUBJECT`: `mailto:` and a contact email address
+4. Sign the command-line tool in (`npx supabase login`), then upload the sending function:
+
+   ```bash
+   npx supabase functions deploy notify --project-ref lwpghlojlcuyykjjrnsk
+   ```
+
+5. In the app, go to **Me** and tap **Turn on notifications**. On an iPhone this only works once the app is online and added to the home screen.
+
+How it works: after a session, reaction or comment is saved, the app tells the `notify` function (`supabase/functions/notify`). The function checks the row itself, picks who in the group should hear, skips anyone muted or in quiet hours, and sends each thing once. The wording and quiet-hours rules live in `supabase/functions/_shared/rules.ts` and are covered by `src/lib/notify-rules.test.ts`.
+
 ### Google sign-in (once)
 
 Google Cloud is free for this. No billing account is needed.

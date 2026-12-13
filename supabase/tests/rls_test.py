@@ -24,6 +24,7 @@ MIGRATIONS = sorted(glob.glob(os.path.join(HERE, "..", "migrations", "*.sql")))
 SUPABASE_STUBS = """
 create role anon nologin;
 create role authenticated nologin;
+create role service_role nologin bypassrls;
 create schema extensions;
 -- pgcrypto isn't bundled with pgserver; this stand-in returns random bytes too.
 create function extensions.gen_random_bytes(n int) returns bytea language sql volatile as
@@ -250,6 +251,19 @@ def main():
     sql("delete from public.fit_checks", kim)
     check("deleting a post removes its comments", rows(f"select count(*) from public.comments where target_id = '{fid}'", kate) == ["0"])
     check("signed-out visitors see no comments", "ERROR" in sql("select count(*) from public.comments", "", role="anon"))
+
+    print("\nNotifications")
+    check("Kim registers her phone",
+          not fails("insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://push.example/kim', 'k', 'a')", kim))
+    check("Kim sees her own phone", rows("select count(*) from public.push_subscriptions", kim) == ["1"])
+    check("Kate can't see Kim's phone, even in the same group", rows("select count(*) from public.push_subscriptions", kate) == ["0"])
+    check("you can't register a phone for someone else",
+          fails(f"insert into public.push_subscriptions (endpoint, user_id, p256dh, auth) values ('https://push.example/x', '{kate}', 'k', 'a')", kim))
+    sql("delete from public.push_subscriptions", kate)
+    check("Kate can't remove Kim's phone", rows("select count(*) from public.push_subscriptions", kim) == ["1"])
+    check("nobody reads the sent list", fails("select count(*) from public.notifications_sent", kim))
+    check("nobody writes to the sent list", fails("insert into public.notifications_sent (key) values ('x')", kim))
+    check("signed-out visitors see no phones", "ERROR" in sql("select count(*) from public.push_subscriptions", "", role="anon"))
 
     print("\nPreset photos")
     sql("insert into public.preset_photos (email, kind, path) values ('c@x','avatar','kate.jpg'),"
