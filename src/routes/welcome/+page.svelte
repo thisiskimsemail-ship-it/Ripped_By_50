@@ -12,6 +12,13 @@
 	import { shrinkImage } from '#lib/images.ts';
 	import { loadPreset } from '#lib/presets.ts';
 	import { supabase } from '#lib/supabase.ts';
+	import { version } from '$app/env';
+
+	// The build's version is the time it was made. Shown so you can tell which one you have.
+	const built = new Date(Number(version));
+	const builtAt = Number.isNaN(built.getTime())
+		? version
+		: built.toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 	const detected = Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TIME_ZONE;
 	const firstTime = !app.profile?.display_name;
@@ -139,6 +146,7 @@
 			<span>Send your watch workouts here automatically.</span>
 		</a>
 		<button class="text-button signout" onclick={() => app.signOut()}>Sign out</button>
+		<p class="version">Version {builtAt}</p>
 	{/if}
 </Screen>
 
@@ -174,5 +182,11 @@
 		gap: 6px;
 		color: inherit;
 		text-decoration: none;
+	}
+	.version {
+		margin: 0;
+		text-align: center;
+		font-size: 0.8125rem;
+		color: var(--muted);
 	}
 </style>

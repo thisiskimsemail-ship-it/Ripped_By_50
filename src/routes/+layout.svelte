@@ -6,6 +6,7 @@
 	import { chat } from '#lib/chat.svelte.ts';
 	import { logs } from '#lib/logs.svelte.ts';
 	import { social } from '#lib/social.svelte.ts';
+	import { keepUpToDate } from '#lib/updates.ts';
 	import TabBar from '#lib/components/TabBar.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 	import { onMount } from 'svelte';
@@ -15,6 +16,7 @@
 
 	onMount(() => {
 		void app.start();
+		keepUpToDate();
 	});
 
 	// Where each kind of person is allowed to be. Anyone signed out goes to
