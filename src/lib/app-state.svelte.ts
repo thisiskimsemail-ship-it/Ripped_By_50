@@ -17,6 +17,9 @@ export interface Profile {
 	muted: boolean;
 	quiet_start: string;
 	quiet_end: string;
+	nudges_on: boolean;
+	nudge_first: string;
+	nudge_second: string;
 }
 
 export interface Group {
@@ -81,7 +84,7 @@ class AppState {
 
 		const { data: profile } = await supabase
 			.from('profiles')
-			.select('id, display_name, photo_path, time_zone, roast_level, passes_per_week, muted, quiet_start, quiet_end')
+			.select('id, display_name, photo_path, time_zone, roast_level, passes_per_week, muted, quiet_start, quiet_end, nudges_on, nudge_first, nudge_second')
 			.eq('id', uid)
 			.single();
 		this.profile = profile;

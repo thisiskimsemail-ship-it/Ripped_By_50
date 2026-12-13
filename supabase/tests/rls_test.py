@@ -310,6 +310,15 @@ def main():
           fails(f"insert into public.chat_reads (group_id) values ('{gid}')", stranger))
     sql("delete from public.messages", None)
 
+    print("\nReminders")
+    check("the scheduler's key exists", rows("select count(*) from public.cron_keys", None) == ["1"])
+    check("Kim can't read the scheduler's key", fails("select * from public.cron_keys", kim))
+    check("signed-out visitors can't either", "ERROR" in sql("select * from public.cron_keys", "", role="anon"))
+    sql("update public.profiles set nudges_on = false, nudge_first = '17:30' where id = auth.uid()", kim)
+    check("Kim can change her own reminders", rows(f"select nudges_on::text || ' ' || nudge_first::text from public.profiles where id = '{kim}'", kim) == ["false 17:30:00"])
+    sql(f"update public.profiles set nudges_on = false where id = '{kate}'", kim)
+    check("...but not Kate's", rows(f"select nudges_on::text from public.profiles where id = '{kate}'", kate) == ["true"])
+
     print("\nPreset photos")
     sql("insert into public.preset_photos (email, kind, path) values ('c@x','avatar','kate.jpg'),"
         "('k@x','avatar','kim.jpg'),('k@x','banner','banner.jpg');"

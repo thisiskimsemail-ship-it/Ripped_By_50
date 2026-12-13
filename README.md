@@ -120,6 +120,12 @@ How it works: after a session, reaction or comment is saved, the app tells the `
 
 One running conversation per group, on the Chat tab. Messages and photos are visible to group members only (`supabase/migrations/20261213000800_chat.sql`). You can delete your own messages. A burst of messages buzzes each person once; the next buzz comes after they've opened the chat. Sending needs a connection.
 
+### Coach Chet and evening reminders
+
+Coach Chet is the app's voice (rules in `CLAUDE.md`, lines in `src/lib/coach.ts` and `supabase/functions/_shared/rules.ts`).
+
+Reminders: the database runs a job every 15 minutes (`pg_cron`, set up in `supabase/migrations/20261213000900_reminders.sql`) that calls the `remind` function. It sends up to two reminders an evening (6pm and 8pm by default, each person's own time zone) to anyone who hasn't done ten minutes and isn't resting. Mute, quiet hours and roast level are respected. Each person can change the times or turn them off on the Me screen. The job proves itself to the function with a key kept only in the database.
+
 ### Apple Health (step 7)
 
 A website can't read Apple Health, so each person's iPhone sends workouts with an Apple Shortcut.

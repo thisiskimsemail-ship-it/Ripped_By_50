@@ -181,3 +181,88 @@ export function chatMessage(opts: { name: string; body: string | null; hasPhoto:
 export function chatKey(groupId: string, recipientId: string, lastReadAt: string | null): string {
 	return `chat:${groupId}:${recipientId}:${lastReadAt ? new Date(lastReadAt).getTime() : 'never'}`;
 }
+
+// ---- Evening reminders from Coach Chet ------------------------------------
+// Two a day at most, and only if the person hasn't done ten minutes and
+// hasn't taken a rest day. The first is gentle. The second is cheekier,
+// matched to the person's roast level. Roasting off gets encouragement only.
+
+/** First reminder (6pm by default). Gentle for everyone. */
+export const NUDGE_FIRST = [
+	"Ten minutes. That's one episode of something you'll forget anyway.",
+	'Evening bulletin: today still has a ten-minute gap with your name on it.',
+	'Ten minutes before dinner and the day is sorted.',
+	'A short walk counts. I checked the rules. I wrote the rules.',
+	"Today's not logged yet. Plenty of evening left.",
+	'Quick one tonight? Ten minutes makes it official.',
+	'The board has a space next to your name. Ten minutes fills it.',
+	'Shoes on, ten minutes, done. I will act surprised and delighted.'
+] as const;
+
+/** Second reminder (8pm by default), roast level Mild. */
+export const NUDGE_SECOND_MILD = [
+	'Still time for ten minutes. The day is not over until I say so. Or until bedtime.',
+	'Late edition: ten minutes would still make the cut.',
+	'Last call for today. Ten minutes, any kind.',
+	'A lap of the block counts. The block is right there.',
+	'Ten minutes now and tomorrow-you gets to feel smug.',
+	"There's still a tick available tonight. Limited time. No pressure. Some pressure.",
+	'The couch will still be there in ten minutes. I asked.',
+	'One small session before bed. I believe in you, and in short walks.'
+] as const;
+
+/** Second reminder, roast level Spicy. Roasts the effort and the day, never the person. */
+export const NUDGE_SECOND_SPICY = [
+	"Bold strategy, sitting down all day. Let's see how it plays out.",
+	'Breaking: local legend yet to move. More at ten. Minutes, that is.',
+	'The couch has filed for a restraining order. Ten minutes apart, starting now.',
+	"Today's session is running fashionably late. Very fashionably.",
+	'Your shoes rang. They said they miss you. It was awkward.',
+	'Our records show zero minutes. Our records would love to be wrong.',
+	'Ten minutes. You have spent longer choosing what to watch.',
+	"It's late, the day's nearly out, and I'm still here believing in you. Annoying, isn't it."
+] as const;
+
+/** Both reminders when roast level is Off: a plain, kind prompt. */
+export const NUDGE_GENTLE = [
+	'Ten minutes any time this evening counts.',
+	'Still time today if you feel like it. Small is fine.',
+	'A short walk tonight would count as a full day.',
+	'Today is still open. Ten minutes does it.',
+	'If you have ten minutes tonight, it counts.',
+	'A gentle stretch counts. So does a walk.',
+	"There's room for a short one this evening.",
+	'No rush. Ten minutes before bed still counts.'
+] as const;
+
+export type Roast = 'off' | 'mild' | 'spicy';
+
+export function nudge(opts: { which: 1 | 2; roast: Roast; date: string }, n: number): Push {
+	const list = opts.roast === 'off' ? NUDGE_GENTLE : opts.which === 1 ? NUDGE_FIRST : opts.roast === 'spicy' ? NUDGE_SECOND_SPICY : NUDGE_SECOND_MILD;
+	return { title: COACH.name, icon: COACH.icon, body: pickFrom(list, n), url: '/log', tag: `nudge:${opts.date}` };
+}
+
+/**
+ * Which reminder is due right now for someone, if any. A reminder is due
+ * from its set time for `windowMinutes` (the job runs every 15 minutes, so a
+ * 30-minute window means a late run still catches it). If both are due at
+ * once, the later one wins. Times are in the person's own time zone.
+ */
+export function dueNudge(now: Date, timeZone: string, first: string, second: string, windowMinutes = 30): 1 | 2 | null {
+	const t = localMinutes(now, timeZone);
+	const due = (time: string) => {
+		const start = minutesOf(time);
+		return t >= start && t < start + windowMinutes;
+	};
+	return due(second) ? 2 : due(first) ? 1 : null;
+}
+
+/** The date right now in a time zone, as YYYY-MM-DD. */
+export function localDay(now: Date, timeZone: string): string {
+	return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/** Should this person get a reminder? Not if they've done ten minutes or are resting today. */
+export function needsNudge(minutesToday: number, restToday: boolean): boolean {
+	return minutesToday < 10 && !restToday;
+}

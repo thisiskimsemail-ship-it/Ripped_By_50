@@ -477,6 +477,11 @@
     // private key itself (see supabase/functions/health/index.ts).
     "health": {
       "verify_jwt": false
+    },
+    // Evening reminders. Called by the database's scheduled job, which proves
+    // itself with a key kept only in the database (public.cron_keys).
+    "remind": {
+      "verify_jwt": false
     }
   },
 

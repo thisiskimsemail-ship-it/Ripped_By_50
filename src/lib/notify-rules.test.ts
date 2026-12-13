@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+	dueNudge,
+	localDay,
+	needsNudge,
+	nudge,
+	NUDGE_FIRST,
+	NUDGE_GENTLE,
+	NUDGE_SECOND_MILD,
+	NUDGE_SECOND_SPICY,
 	chatKey,
 	chatMessage,
 	COMMENT_TITLES,
@@ -118,5 +126,64 @@ describe('chat notifications', () => {
 		// Each person has their own key, and so does someone who has never opened it.
 		expect(chatKey('g', 'kate', '2026-12-14T08:00:00Z')).not.toBe(first);
 		expect(chatKey('g', 'kim', null)).toBe('chat:g:kim:never');
+	});
+});
+
+describe('evening reminders', () => {
+	const lists = { NUDGE_FIRST, NUDGE_SECOND_MILD, NUDGE_SECOND_SPICY, NUDGE_GENTLE };
+
+	it('has at least 8 lines of each kind, all short', () => {
+		for (const list of Object.values(lists)) {
+			expect(list.length).toBeGreaterThanOrEqual(8);
+			for (const line of list) expect(line.length).toBeLessThanOrEqual(110);
+		}
+	});
+	it('never mentions bodies, food or guilt', () => {
+		const banned = /\b(weight|fat|thin|skinny|slim|body|bodies|belly|abs|calorie|diet|eat|ate|food|lazy|guilt|shame|disappoint|letting .* down|excuse)/i;
+		for (const list of Object.values(lists)) for (const line of list) expect(line).not.toMatch(banned);
+	});
+	it('comes from Coach Chet and opens the log screen', () => {
+		expect(nudge({ which: 1, roast: 'mild', date: '2026-12-14' }, 0)).toEqual({
+			title: 'Coach Chet',
+			icon: '/coach/chet-192.png',
+			body: NUDGE_FIRST[0],
+			url: '/log',
+			tag: 'nudge:2026-12-14'
+		});
+	});
+	it('matches the second reminder to the roast level', () => {
+		expect(NUDGE_SECOND_MILD).toContain(nudge({ which: 2, roast: 'mild', date: 'd' }, 3).body);
+		expect(NUDGE_SECOND_SPICY).toContain(nudge({ which: 2, roast: 'spicy', date: 'd' }, 3).body);
+		// The first one is gentle even at Spicy.
+		expect(NUDGE_FIRST).toContain(nudge({ which: 1, roast: 'spicy', date: 'd' }, 3).body);
+	});
+	it('only encourages when roasting is off', () => {
+		for (const which of [1, 2] as const) expect(NUDGE_GENTLE).toContain(nudge({ which, roast: 'off', date: 'd' }, 5).body);
+	});
+
+	it('is due at the set time in the person\'s own time zone', () => {
+		// 6:00pm in Melbourne is 07:00 UTC in December.
+		expect(dueNudge(at('2026-12-14T06:59:00Z'), MEL, '18:00', '20:00')).toBeNull();
+		expect(dueNudge(at('2026-12-14T07:00:00Z'), MEL, '18:00', '20:00')).toBe(1);
+		expect(dueNudge(at('2026-12-14T07:29:00Z'), MEL, '18:00', '20:00')).toBe(1);
+		expect(dueNudge(at('2026-12-14T07:30:00Z'), MEL, '18:00', '20:00')).toBeNull();
+		expect(dueNudge(at('2026-12-14T09:10:00Z'), MEL, '18:00', '20:00')).toBe(2);
+		// The same moment is only 3pm in Perth: nothing due there.
+		expect(dueNudge(at('2026-12-14T07:00:00Z'), 'Australia/Perth', '18:00', '20:00')).toBeNull();
+	});
+	it('follows changed times, and the later one wins if they overlap', () => {
+		expect(dueNudge(at('2026-12-14T06:00:00Z'), MEL, '17:00', '19:30')).toBe(1);
+		expect(dueNudge(at('2026-12-14T07:10:00Z'), MEL, '18:00', '18:00')).toBe(2);
+	});
+	it('knows what day it is for the person, either side of midnight', () => {
+		expect(localDay(at('2026-12-14T12:59:00Z'), MEL)).toBe('2026-12-14'); // 11:59pm
+		expect(localDay(at('2026-12-14T13:00:00Z'), MEL)).toBe('2026-12-15'); // midnight
+		expect(localDay(at('2026-12-14T13:00:00Z'), 'Australia/Perth')).toBe('2026-12-14');
+	});
+	it('leaves people alone once they have done ten minutes or are resting', () => {
+		expect(needsNudge(0, false)).toBe(true);
+		expect(needsNudge(9, false)).toBe(true);
+		expect(needsNudge(10, false)).toBe(false);
+		expect(needsNudge(0, true)).toBe(false);
 	});
 });

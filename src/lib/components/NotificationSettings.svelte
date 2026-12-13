@@ -1,6 +1,7 @@
 <!--
   Notifications on the Me screen: turn them on for this phone, mute, and
-  quiet hours. Mute and quiet hours save as soon as they change.
+  quiet hours, the coach's evening reminders and roast level. Each setting
+  saves as soon as it changes.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
@@ -11,12 +12,16 @@
 	let muted = $state(app.profile?.muted ?? false);
 	let quietStart = $state((app.profile?.quiet_start ?? '21:00').slice(0, 5));
 	let quietEnd = $state((app.profile?.quiet_end ?? '07:00').slice(0, 5));
+	let nudgesOn = $state(app.profile?.nudges_on ?? true);
+	let nudgeFirst = $state((app.profile?.nudge_first ?? '18:00').slice(0, 5));
+	let nudgeSecond = $state((app.profile?.nudge_second ?? '20:00').slice(0, 5));
+	let roast = $state(app.profile?.roast_level ?? 'mild');
 	let note = $state('');
 	let saveError = $state('');
 
 	onMount(() => void push.refresh());
 
-	async function save(change: { muted?: boolean; quiet_start?: string; quiet_end?: string }) {
+	async function save(change: Partial<Pick<NonNullable<typeof app.profile>, 'muted' | 'quiet_start' | 'quiet_end' | 'nudges_on' | 'nudge_first' | 'nudge_second' | 'roast_level'>>) {
 		if (!app.userId) return;
 		saveError = '';
 		const { error } = await supabase.from('profiles').update(change).eq('id', app.userId);
@@ -91,6 +96,34 @@
 		</div>
 		<p class="hint">Nothing arrives in quiet hours, and nothing is saved up for later.</p>
 	</div>
+
+	<label class="switch">
+		<input type="checkbox" bind:checked={nudgesOn} onchange={() => save({ nudges_on: nudgesOn })} />
+		<span>Evening reminders from Coach Chet</span>
+	</label>
+	<div class="quiet" class:dim={muted || !nudgesOn}>
+		<div class="times">
+			<label>
+				<span class="visually-hidden">First reminder</span>
+				<input class="input" type="time" bind:value={nudgeFirst} onchange={() => nudgeFirst && save({ nudge_first: nudgeFirst })} />
+			</label>
+			<span>then</span>
+			<label>
+				<span class="visually-hidden">Second reminder</span>
+				<input class="input" type="time" bind:value={nudgeSecond} onchange={() => nudgeSecond && save({ nudge_second: nudgeSecond })} />
+			</label>
+		</div>
+		<p class="hint">Only if you haven't done ten minutes and aren't resting. The second one is cheekier.</p>
+	</div>
+
+	<label class="field">
+		<span class="label">Roast level</span>
+		<select class="input" bind:value={roast} onchange={() => save({ roast_level: roast })}>
+			<option value="off">Off: encouragement only</option>
+			<option value="mild">Mild: gentle cheek</option>
+			<option value="spicy">Spicy: proper ribbing</option>
+		</select>
+	</label>
 	{#if saveError}<p class="error" role="alert">{saveError}</p>{/if}
 </section>
 
