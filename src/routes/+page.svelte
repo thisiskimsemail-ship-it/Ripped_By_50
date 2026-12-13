@@ -19,6 +19,9 @@
 	import Celebration from '#lib/components/Celebration.svelte';
 	import Confetti from '#lib/components/Confetti.svelte';
 	import QuestCard from '#lib/components/QuestCard.svelte';
+	import Tinsel from '#lib/components/Tinsel.svelte';
+	import { OCCASION_LOGGED } from '#lib/coach.ts';
+	import { occasionOn } from '../../supabase/functions/_shared/rules.ts';
 	import { streakFor as sharedStreakFor, weekSummaryFor } from '#lib/week-data.svelte.ts';
 	import { groupTargets, questProgressFor } from '#lib/quest-data.svelte.ts';
 	import { questForWeek } from '../../supabase/functions/_shared/quests.ts';
@@ -158,7 +161,7 @@
 
 		if (justLogged) {
 			const latest = myRecent[0];
-			toast = loggedLine({ minutes: latest?.minutes ?? 30, streak: now, comeback });
+			toast = occasion ? OCCASION_LOGGED[occasion] : loggedLine({ minutes: latest?.minutes ?? 30, streak: now, comeback });
 			void goto('/', { replace: true, shallow: true });
 		}
 
@@ -172,6 +175,7 @@
 		} else if (justLogged && !comeback && !toughWeekOn(today)) {
 			// A comeback gets Chet's gentle line and no confetti.
 			burst = true;
+			bigBurst = !!occasion;
 		}
 		if (now > before) {
 			// Show the old number for a beat, then flip to the new one.
@@ -219,6 +223,10 @@
 		if (!already) await social.toggleReaction({ kind: 'activity', id: f.activityId, owner: f.userId }, 'clap');
 		toast = `Clap sent to ${f.name}.`;
 	}
+
+	// ---- Special days: Christmas tinsel, New Year fireworks --------------------------
+	const occasion = $derived(occasionOn(today));
+	let bigBurst = $state(false);
 
 	// ---- Recap --------------------------------------------------------------------
 	// On a Sunday: this week's recap. Otherwise last week's result, once there is one.
@@ -297,6 +305,8 @@
 			</div>
 		</section>
 	{/each}
+
+	{#if occasion === 'christmas'}<Tinsel />{/if}
 
 	{#if myToday}
 		<CoachCard status={myToday.status as DayStatus} gentle={gentleNow(today)} date={today} />
@@ -427,7 +437,7 @@
 	</div>
 </main>
 
-{#if burst}<Confetti ondone={() => (burst = false)} />{/if}
+{#if burst}<Confetti big={bigBurst} ondone={() => (burst = false)} />{/if}
 {#if milestone}
 	<Celebration
 		days={milestone}

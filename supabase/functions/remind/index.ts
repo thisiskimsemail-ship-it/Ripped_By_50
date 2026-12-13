@@ -5,6 +5,7 @@
 // have they done ten minutes today, are they resting, are they muted or in
 // quiet hours. Each reminder is sent at most once.
 //
+// On Christmas Day and New Year's Day the evening reminders are the gentle ones.
 // On Monday at 9am it announces the week's side quest, and on Sunday at 7pm
 // it says the week's recap is ready.
 // It also sends the "gone quiet for two days" messages at 9am: one to the
@@ -19,6 +20,7 @@ import {
 	dueNudge,
 	goneQuiet,
 	isGentle,
+	occasionOn,
 	localDay,
 	needsNudge,
 	nudge,
@@ -81,7 +83,7 @@ Deno.serve(async (req) => {
 		// Once only.
 		const { error: dup } = await admin.from('notifications_sent').insert({ key: `nudge:${p.id}:${today}:${which}` });
 		if (dup) continue;
-		sent += await deliver(admin, p.id, nudge({ which, roast: p.roast_level as Roast, date: today, toughWeek: isGentle({ ...p, roast_level: null }, now) }, Math.floor(Math.random() * 1000)));
+		sent += await deliver(admin, p.id, nudge({ which, roast: (occasionOn(today) ? 'off' : p.roast_level) as Roast, date: today, toughWeek: isGentle({ ...p, roast_level: null }, now) }, Math.floor(Math.random() * 1000)));
 	}
 
 	// ---- Gone quiet for two days ---------------------------------------------

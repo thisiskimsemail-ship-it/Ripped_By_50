@@ -394,3 +394,14 @@ export const NUDGE_TOUGH_WEEK = [
 	'Thinking of you. Something small counts in full.',
 	'One step at a time this week. I am in your corner.'
 ] as const;
+
+// ---- Special days -------------------------------------------------------------
+
+export type Occasion = 'christmas' | 'new-year';
+
+/** Christmas Day or New Year's Day, going by the person's own date (YYYY-MM-DD). */
+export function occasionOn(date: string): Occasion | null {
+	if (date.endsWith('-12-25')) return 'christmas';
+	if (date.endsWith('-01-01')) return 'new-year';
+	return null;
+}

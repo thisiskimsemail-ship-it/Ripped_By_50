@@ -133,6 +133,10 @@ Reminders: the database runs a job every 15 minutes (`pg_cron`, set up in `supab
 
 Home shows everyone's week in columns: a percentage of their own weekly targets (the score, from `summariseWeek` in `src/lib/core/points.ts`), dots for each target, and their streak. Coach Chet adds one line on where the week stands (`standingLine` in `src/lib/coach.ts`); it compares consistency only, and makes no comparison for anyone with roast level Off. Points are still worked out but no longer shown.
 
+### Special days
+
+On Christmas Day, Home gets a string of tinsel (`Tinsel.svelte`) and Coach Chet says Merry Christmas; on New Year's Day he says Happy New Year. Logging on either day gets the big confetti shower. Both go by the person's own date (`occasionOn` in `supabase/functions/_shared/rules.ts`). The lines are the same at every roast level, and the evening reminders use the gentle list on those days. `/?day=2026-12-25` previews it while developing.
+
 ### Tough week switch
 
 On the Me screen. It saves a date on the person's profile (`tough_week_until`, seven days including today) and switches itself off after that. While it is on, Coach Chet uses his gentle lines everywhere, reminders come from a softer list, there is no confetti, and friends are not sent the "gone quiet" heads-up about that person. The app never shows the switch to anyone else. `isGentle` in `supabase/functions/_shared/rules.ts` is the one rule the server uses; `gentleNow` in `src/lib/app-state.svelte.ts` is the app's.

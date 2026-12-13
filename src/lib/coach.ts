@@ -59,6 +59,8 @@ export const COACH_LINES_GENTLE: Record<DayStatus, readonly string[]> = {
 
 /** One line per day: it changes at midnight, not every time the screen opens. */
 export function coachLine(opts: { status: DayStatus; gentle: boolean; date: string }): string {
+	const special = opts.date.endsWith('-12-25') ? 'christmas' : opts.date.endsWith('-01-01') ? 'new-year' : null;
+	if (special) return OCCASION_LINES[special][opts.status];
 	const list = (opts.gentle ? COACH_LINES_GENTLE : COACH_LINES)[opts.status];
 	const day = Math.floor(Date.parse(`${opts.date}T00:00:00Z`) / 86_400_000);
 	return list[((day % list.length) + list.length) % list.length];
@@ -171,3 +173,30 @@ export function recapLine(people: { name: string; percent: number; me: boolean }
 	if (winners.some((w) => w.me)) return winners.length > 1 ? 'A shared win. I am counting it for each of you.' : 'The week is yours. It was earned one day at a time. Same again?';
 	return `${nameList(winners.map((w) => w.name))} took this one. Monday is a clean board, and I like your chances.`;
 }
+
+// ---- Special days -------------------------------------------------------------
+// Christmas Day and New Year's Day. Warm for everyone, no cheek, no pressure:
+// these lines are the same whatever the roast level. Nothing about food.
+
+type SpecialDay = 'christmas' | 'new-year';
+
+export const OCCASION_LINES: Record<SpecialDay, Record<DayStatus, string>> = {
+	christmas: {
+		waiting: 'Merry Christmas. Ten minutes counts today, and so does a proper rest. Your call entirely.',
+		started: 'Merry Christmas. You have started. A few more minutes and today counts.',
+		done: 'You moved on Christmas Day. That goes straight on the nice list. Merry Christmas.',
+		rest: 'Merry Christmas. Rest day logged, and very well chosen.'
+	},
+	'new-year': {
+		waiting: 'Happy New Year. A fresh page. Ten minutes would be a lovely first line.',
+		started: 'Happy New Year. You have started. A few more minutes and day one counts.',
+		done: 'First session of the year, filed. A strong opening. Happy New Year.',
+		rest: 'Happy New Year. Starting with a rest day. Sensible. I approve.'
+	}
+};
+
+/** What Chet says when you log on a special day. */
+export const OCCASION_LOGGED: Record<SpecialDay, string> = {
+	christmas: 'Logged on Christmas Day. I have put up the tinsel in your honour.',
+	'new-year': 'First one of the year. I arranged fireworks. Happy New Year.'
+};

@@ -135,3 +135,31 @@ describe('the Sunday recap', async () => {
 		expect(recapLine(solo, false)).toBe("Week done. You showed up, and that's the part that counts.");
 	});
 });
+
+describe('special days', async () => {
+	const { coachLine, OCCASION_LINES, OCCASION_LOGGED } = await import('./coach');
+	const { occasionOn } = await import('../../supabase/functions/_shared/rules.ts');
+
+	it('knows Christmas Day and New Year\'s Day, and nothing else', () => {
+		expect(occasionOn('2026-12-25')).toBe('christmas');
+		expect(occasionOn('2027-01-01')).toBe('new-year');
+		expect(occasionOn('2026-12-24')).toBeNull();
+		expect(occasionOn('2026-12-26')).toBeNull();
+		expect(occasionOn('2026-12-31')).toBeNull();
+	});
+	it('Chet has a Christmas line for every kind of day, the same at any roast level', () => {
+		for (const status of ['waiting', 'started', 'done', 'rest'] as const) {
+			const line = coachLine({ status, gentle: false, date: '2026-12-25' });
+			expect(line).toBe(OCCASION_LINES.christmas[status]);
+			expect(coachLine({ status, gentle: true, date: '2026-12-25' })).toBe(line);
+		}
+		expect(coachLine({ status: 'done', gentle: false, date: '2027-01-01' })).toContain('Happy New Year');
+		expect(coachLine({ status: 'done', gentle: false, date: '2026-12-26' })).not.toContain('Christmas');
+	});
+	it('special-day lines never mention food, bodies or guilt', () => {
+		const all = [...Object.values(OCCASION_LINES).flatMap((o) => Object.values(o)), ...Object.values(OCCASION_LOGGED)];
+		for (const line of all) {
+			expect(line).not.toMatch(/\b(eat|ate|food|lunch|dinner|pudding|feast|calorie|burn|earn|work off|weight|should|must|excuse)/i);
+		}
+	});
+});
