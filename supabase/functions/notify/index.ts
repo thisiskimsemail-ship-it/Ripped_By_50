@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
 			body: 'Testing, testing. It works. The couch has been informed.',
 			url: '/',
 			tag: 'test'
-		});
+		}, { keep: false });
 		return json({ sent });
 	}
 
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
 			const lastRead = reads?.find((r) => r.user_id === person.id)?.last_read_at ?? null;
 			const { error: dup } = await admin.from('notifications_sent').insert({ key: chatKey(m.group_id, person.id, lastRead) });
 			if (dup) continue;
-			sent += await deliver(admin, person.id, push);
+			sent += await deliver(admin, person.id, push, { keep: false });
 		}
 		return json({ sent });
 	}

@@ -21,6 +21,7 @@
 	import { aiCoach } from '#lib/ai-coach.svelte.ts';
 	import { askChetAboutNewSessions } from '#lib/chet-comments.svelte.ts';
 	import { badgeUnlocks } from '#lib/badge-unlocks.svelte.ts';
+	import { chetNotes } from '#lib/chet-notes.svelte.ts';
 	import BadgeUnlock from '#lib/components/BadgeUnlock.svelte';
 	import { OCCASION_LOGGED } from '#lib/coach.ts';
 	import { occasionOn } from '../../supabase/functions/_shared/rules.ts';
@@ -256,6 +257,14 @@
 	const badgePreview = import.meta.env.DEV ? (page.url.searchParams.get('badge')?.split(':') ?? null) : null;
 	let badgePreviewOpen = $state(true);
 
+	// ---- From Chet: the bell ----------------------------------------------------
+	onMount(() => {
+		void chetNotes.load();
+		const again = () => document.visibilityState === 'visible' && void chetNotes.load();
+		document.addEventListener('visibilitychange', again);
+		return () => document.removeEventListener('visibilitychange', again);
+	});
+
 	// ---- Side quest ---------------------------------------------------------------
 	const quest = $derived(questForWeek(season, today));
 	const questProgress = $derived(quest ? questProgressFor(quest.quest.id, quest.weekStart) : null);
@@ -282,7 +291,13 @@
 
 <header class="top">
 	<Wordmark />
-	<a class="label season" href="/group">{seasonLabel}</a>
+	<span class="top-right">
+		<a class="label season" href="/group">{seasonLabel}</a>
+		<a class="bell" href="/from-chet" aria-label={chetNotes.unread ? `From Chet, ${chetNotes.unread} new` : 'From Chet'}>
+			<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15zM10 21a2 2 0 0 0 4 0" /></svg>
+			{#if chetNotes.unread}<span class="dot"></span>{/if}
+		</a>
+	</span>
 </header>
 <Stripes />
 
@@ -419,6 +434,31 @@
 	.season {
 		text-decoration: none;
 		text-align: right;
+	}
+	.top-right {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.bell {
+		position: relative;
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: var(--tap);
+		height: var(--tap);
+		margin-right: -10px;
+		color: var(--cyan);
+	}
+	.bell .dot {
+		position: absolute;
+		top: 9px;
+		right: 9px;
+		width: 9px;
+		height: 9px;
+		border-radius: 50%;
+		background: var(--pink);
+		box-shadow: var(--glow-pink);
 	}
 	main {
 		flex: 1;

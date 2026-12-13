@@ -261,6 +261,17 @@ def main():
     sql("delete from public.comments where coach", kim)
     check("Kim can't delete Coach Chet's comment", rows("select count(*) from public.comments where coach", kim) == ["1"])
     sql("delete from public.comments where coach", None)
+    # "From Chet": each person's own list of what Coach Chet has told them.
+    sql(f"insert into public.chet_notes (user_id, title, body, url) values ('{kim}', 'Coach Chet', 'Kate logged a walk.', '/feed')", None)
+    check("Kim sees her own note from Chet", rows("select body from public.chet_notes", kim) == ["Kate logged a walk."])
+    check("Kate can't see Kim's notes", rows("select count(*) from public.chet_notes", kate) == ["0"])
+    check("Kim can't write a note herself",
+          fails(f"insert into public.chet_notes (user_id, title, body) values ('{kim}', 'Coach Chet', 'Made up')", kim))
+    check("Kim can mark it read", not fails("update public.chet_notes set read_at = now()", kim))
+    check("...but can't change what it says", fails("update public.chet_notes set body = 'Changed'", kim))
+    sql("update public.chet_notes set read_at = null", kate)
+    check("Kate can't mark Kim's note unread", rows("select count(*) from public.chet_notes where read_at is not null", kim) == ["1"])
+    check("signed-out visitors see no notes", "ERROR" in sql("select count(*) from public.chet_notes", "", role="anon"))
     check("signed-out visitors see no comments", "ERROR" in sql("select count(*) from public.comments", "", role="anon"))
 
     print("\nNotifications")

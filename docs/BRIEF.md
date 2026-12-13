@@ -10,3 +10,6 @@
 **Team goal (Kim's decision, 13 Dec 2026):** the season's goal number is active days *each*. The team bar adds everyone's days together against that number times the group size (90 each for two people is 180).
 
 Rest days count towards the team goal too (Kim's decision, 13 Dec 2026): a day is counted if it was active or covered by a rest pass, the same way the weekly targets count it.
+
+## From Chet (added 13 Dec 2026)
+A bell at the top of Home opens "From Chet": the last 30 days of what Coach Chet has told you, newest first, each one linking to what it is about. A pink dot shows when something is new. Messages are kept whether or not the notification arrived, including ones held back by quiet hours or mute. Chat messages, evening reminders and the test notification are not kept. Each person's list is private to them; only the server can add to it.

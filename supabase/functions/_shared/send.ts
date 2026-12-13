@@ -22,8 +22,25 @@ export function setUpPush(): { ok: true } | { ok: false; error: string; detail?:
 	}
 }
 
-/** Send one notification to every phone a person has registered. Returns how many went. */
-export async function deliver(admin: SupabaseClient, userId: string, push: Push): Promise<number> {
+/**
+ * Keep a message in the person's "From Chet" list, so it isn't lost if the
+ * notification never arrives or is swiped away. Old ones are cleared out.
+ */
+export async function keep(admin: SupabaseClient, userId: string, push: Push): Promise<void> {
+	const url = push.url.startsWith('/') ? push.url.slice(0, 300) : '/';
+	const { error } = await admin.from('chet_notes').insert({ user_id: userId, title: push.title.slice(0, 120), body: push.body.slice(0, 500), url });
+	if (error) console.error('could not keep a note:', error.message);
+	const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+	await admin.from('chet_notes').delete().eq('user_id', userId).lt('created_at', monthAgo);
+}
+
+/**
+ * Send one notification to every phone a person has registered. Returns how
+ * many went. It is also kept in their "From Chet" list unless `keep` is false
+ * (tests, chat messages and evening reminders aren't worth keeping).
+ */
+export async function deliver(admin: SupabaseClient, userId: string, push: Push, opts: { keep?: boolean } = {}): Promise<number> {
+	if (opts.keep !== false) await keep(admin, userId, push);
 	let count = 0;
 	const { data: subs } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', userId);
 	for (const sub of subs ?? []) {
@@ -77,8 +94,12 @@ export async function tell(
 	const now = new Date();
 	let sent = 0;
 	for (const person of people ?? []) {
-		if (!shouldNotify(person, now) || !wantsNews(person.notify_level, kind)) continue;
-		sent += await deliver(admin, person.id, build(isGentle(person, now)));
+		// Chose not to hear about this kind of news: nothing at all.
+		if (!wantsNews(person.notify_level, kind)) continue;
+		const push = build(isGentle(person, now));
+		// Muted or in quiet hours: no buzz, but it waits in their "From Chet" list.
+		if (!shouldNotify(person, now)) await keep(admin, person.id, push);
+		else sent += await deliver(admin, person.id, push);
 	}
 	return { sent };
 }

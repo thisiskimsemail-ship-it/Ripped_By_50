@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
 		// Once only.
 		const { error: dup } = await admin.from('notifications_sent').insert({ key: `nudge:${p.id}:${today}:${which}` });
 		if (dup) continue;
-		sent += await deliver(admin, p.id, nudge({ which, roast: (occasionOn(today) ? 'off' : p.roast_level) as Roast, date: today, toughWeek: isGentle({ ...p, roast_level: null }, now) }, Math.floor(Math.random() * 1000)));
+		sent += await deliver(admin, p.id, nudge({ which, roast: (occasionOn(today) ? 'off' : p.roast_level) as Roast, date: today, toughWeek: isGentle({ ...p, roast_level: null }, now) }, Math.floor(Math.random() * 1000)), { keep: false });
 	}
 
 	// ---- Gone quiet for two days ---------------------------------------------
