@@ -22,7 +22,7 @@
 	import { social } from '#lib/social.svelte.ts';
 	import { logs, TYPE_LABELS } from '#lib/logs.svelte.ts';
 	import CoachCard from '#lib/components/CoachCard.svelte';
-	import type { DayStatus } from '#lib/coach.ts';
+	import { standingLine, type DayStatus } from '#lib/coach.ts';
 	import { loggedLine, REST_LINES } from '#lib/messages.ts';
 	import { supabase } from '#lib/supabase.ts';
 	import { DEFAULT_TARGETS, targetsFor, toTargets, type TargetRow } from '#lib/targets.ts';
@@ -68,33 +68,66 @@
 		})
 	);
 
-	// ---- Your week ------------------------------------------------------------
-	let targetRows = $state<TargetRow[]>([]);
-	onMount(() => {
-		if (!app.userId) return;
+	// ---- This week, side by side ------------------------------------------------
+	// Everyone's week against their OWN targets. The percentage is the score.
+	let targetRows = $state<(TargetRow & { user_id: string })[]>([]);
+	const memberIds = $derived(app.members.map((m) => m.user_id).join(','));
+	$effect(() => {
+		if (!memberIds) return;
 		void supabase
 			.from('weekly_targets')
-			.select('week_start, active_days, long_sessions, whole_food_days')
-			.eq('user_id', app.userId)
+			.select('user_id, week_start, active_days, long_sessions, whole_food_days')
+			.in('user_id', memberIds.split(','))
 			.then(({ data }) => (targetRows = data ?? []));
 	});
-	const targets = $derived.by(() => {
-		const row = targetsFor(targetRows, today);
-		return row ? toTargets(row) : DEFAULT_TARGETS;
-	});
-	const week = $derived.by(() => {
-		const uid = app.userId;
-		if (!uid || !mine) return null;
+	function weekFor(userId: string) {
+		const row = targetsFor(targetRows.filter((r) => r.user_id === userId), today);
+		const targets = row ? toTargets(row) : DEFAULT_TARGETS;
 		const start = weekStart(today);
 		const inWeek = (d: LocalDate) => d >= start && d <= addDays(start, 6);
-		return summariseWeek({
+		const streak = userId === app.userId && mine ? mine : streakFor(userId);
+		const summary = summariseWeek({
 			weekStart: start,
 			targets,
-			activities: logs.activities.filter((a) => a.user_id === uid && inWeek(a.date)),
+			activities: logs.activities.filter((a) => a.user_id === userId && inWeek(a.date)),
 			checkIns: logs.checkIns
-				.filter((c) => c.user_id === uid && inWeek(c.date) && c.whole_foods)
+				.filter((c) => c.user_id === userId && inWeek(c.date) && c.whole_foods)
 				.map((c) => ({ date: c.date, wholeFoods: c.whole_foods! })),
-			dayStatuses: mine.days
+			dayStatuses: streak.days
+		});
+		return { targets, summary, streak: streak.current };
+	}
+	const weeks = $derived(
+		// You first, then everyone else.
+		[...app.members]
+			.sort((x, y) => Number(y.user_id === app.userId) - Number(x.user_id === app.userId))
+			.map((m) => {
+				const w = weekFor(m.user_id);
+				const me = m.user_id === app.userId;
+				return {
+					id: m.user_id,
+					me,
+					name: me ? 'You' : m.profile.display_name,
+					photo: m.profile.photo_path,
+					percent: Math.round(w.summary.percent * 100),
+					streak: w.streak,
+					rows: [
+						{ label: 'Active days', done: w.summary.activeDays + w.summary.restDays, target: w.targets.activeDays },
+						{ label: '30+ min', done: w.summary.longSessions, target: w.targets.longSessions },
+						{ label: 'Martha days', done: w.summary.wholeFoodDays, target: w.targets.wholeFoodDays }
+					].filter((r) => r.target > 0),
+					raw: w.summary.percent
+				};
+			})
+	);
+	const standing = $derived.by(() => {
+		const me = weeks.find((w) => w.me);
+		if (!me) return null;
+		return standingLine({
+			mine: me.raw,
+			friends: weeks.filter((w) => !w.me).map((w) => ({ name: w.name, percent: w.raw })),
+			daysLeft: 6 - daysBetween(weekStart(today), today),
+			gentle: app.profile?.roast_level === 'off'
 		});
 	});
 
@@ -308,26 +341,42 @@
 		{/if}
 	</section>
 
-	{#if week}
+	{#if weeks.length}
 		<section class="panel">
 			<div class="row-head">
-				<h2 class="label">Your week</h2>
-				<a class="label link" href="/targets">{week.points} pts</a>
+				<h2 class="label">This week</h2>
+				<a class="label link" href="/targets">Your targets</a>
 			</div>
-			<dl class="week">
-				<div>
-					<dt class="label">Active days</dt>
-					<dd>{week.activeDays + week.restDays}<span>/ {targets.activeDays}</span></dd>
-				</div>
-				<div>
-					<dt class="label">30+ min</dt>
-					<dd>{week.longSessions}<span>/ {targets.longSessions}</span></dd>
-				</div>
-				<div>
-					<dt class="label">Martha days</dt>
-					<dd>{week.wholeFoodDays}<span>/ {targets.wholeFoodDays}</span></dd>
-				</div>
-			</dl>
+			<div class="weeks" class:solo={weeks.length === 1} class:many={weeks.length > 2}>
+				{#each weeks as w (w.id)}
+					<div class="col" class:me={w.me}>
+						<div class="who-row">
+							<Avatar name={w.name} path={w.photo} size={32} />
+							<span class="who">{w.name}</span>
+						</div>
+						<p class="score" aria-label={`${w.name}: ${w.percent} percent of this week's targets`}>{w.percent}<span>%</span></p>
+						{#each w.rows as r (r.label)}
+							<div class="target">
+								<span class="label">{r.label}</span>
+								<span class="count">{r.done} of {r.target}</span>
+								<span class="dots" aria-hidden="true">
+									{#each Array(r.target) as _, i (i)}<i class:on={i < r.done}></i>{/each}
+								</span>
+							</div>
+						{/each}
+						<p class="label run">Streak {w.streak}</p>
+					</div>
+				{/each}
+			</div>
+			{#if standing}
+				<p class="standing"><span class="label">Coach Chet</span>{standing}</p>
+			{/if}
+			<details class="how">
+				<summary class="label">How this works</summary>
+				<p>Your streak is days in a row with ten minutes or more. A rest day keeps it going.</p>
+				<p>The percentage is how far you are through your own weekly targets. Everyone sets their own, so it measures showing up, not who did more.</p>
+				<p>The team goal adds up everyone's active days for the season.</p>
+			</details>
 		</section>
 	{/if}
 
@@ -513,28 +562,123 @@
 		text-decoration: none;
 		color: var(--yellow);
 	}
-	.week {
+	.weeks {
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 8px;
-		margin: 12px 0 0;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+		margin-top: 12px;
 	}
-	.week div {
+	.weeks.solo {
+		grid-template-columns: 1fr;
+	}
+	.weeks.many {
+		display: flex;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+	}
+	.weeks.many .col {
+		flex: 0 0 46%;
+		scroll-snap-align: start;
+	}
+	.col {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: 10px;
+		min-width: 0;
+		padding: 12px;
+		border: 1px solid var(--line);
+		border-radius: 10px;
+		background: var(--board);
 	}
-	.week dd {
+	.col.me {
+		border-color: var(--pink);
+	}
+	.who-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+	}
+	.who-row .who {
+		font-weight: 600;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.score {
 		margin: 0;
 		font-family: var(--font-digits);
 		font-weight: 800;
-		font-size: 2rem;
-		line-height: 1;
+		font-size: 3.25rem;
+		line-height: 0.9;
 	}
-	.week dd span {
-		font-size: 1rem;
+	.col.me .score {
+		color: var(--yellow);
+		text-shadow: var(--glow-yellow);
+	}
+	.score span {
+		font-size: 1.25rem;
+		margin-left: 2px;
 		color: var(--muted);
-		margin-left: 4px;
+		text-shadow: none;
+	}
+	.target {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 4px 6px;
+		align-items: baseline;
+	}
+	.target .count {
+		font-size: 0.8125rem;
+		color: var(--muted);
+		white-space: nowrap;
+	}
+	.dots {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+	.dots i {
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		border: 1.5px solid var(--muted);
+	}
+	.dots i.on {
+		background: var(--cyan);
+		border-color: var(--cyan);
+		box-shadow: var(--glow-cyan);
+	}
+	.run {
+		margin: 2px 0 0;
+		color: var(--muted);
+	}
+	.standing {
+		margin: 12px 0 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding-left: 10px;
+		border-left: 3px solid var(--yellow);
+	}
+	.standing .label {
+		color: var(--yellow);
+	}
+	.how {
+		margin-top: 12px;
+	}
+	.how summary {
+		cursor: pointer;
+		color: var(--cyan);
+		min-height: var(--tap);
+		display: flex;
+		align-items: center;
+	}
+	.how p {
+		margin: 0 0 8px;
+		color: #cfc6f0;
+		font-size: 0.9375rem;
 	}
 	.bar {
 		margin-top: 10px;

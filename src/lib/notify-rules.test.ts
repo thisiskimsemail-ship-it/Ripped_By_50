@@ -269,6 +269,6 @@ describe('gone quiet for two days', () => {
 	it('comes from Coach Chet; gentle wording when roasting is off', () => {
 		expect(quietSelf({ gentle: false, date: 'd' }, 0)).toMatchObject({ title: 'Coach Chet', body: QUIET_SELF[0], url: '/log' });
 		expect(QUIET_SELF_GENTLE).toContain(quietSelf({ gentle: true, date: 'd' }, 4).body);
-		expect(quietFriend({ name: 'Kim', date: 'd' }, 0)).toMatchObject({ title: 'Coach Chet', body: "Kim's been quiet for two days. A call or a walk invite might do it.", url: '/chat' });
+		expect(quietFriend({ name: 'Kim', date: 'd' }, 0)).toMatchObject({ title: 'Coach Chet', body: "Kim has been quiet for two days. A call or a walk invite might do it.", url: '/chat' });
 	});
 });

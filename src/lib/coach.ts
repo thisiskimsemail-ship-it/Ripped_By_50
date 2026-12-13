@@ -88,3 +88,44 @@ export function celebrationLine(days: number, gentle: boolean): string {
 	const lines = gentle ? CELEBRATION_LINES_GENTLE : CELEBRATION_LINES;
 	return lines[days] ?? `${days} days straight. Well done.`;
 }
+
+// ---- Where the week stands ---------------------------------------------------
+// One line under the side-by-side week. Each person is scored against their
+// own targets, so this compares consistency only, never fitness. With roasts
+// off there is no comparing at all.
+
+const pct = (n: number) => Math.round(n * 100);
+
+function daysLeftText(daysLeft: number): string {
+	if (daysLeft <= 0) return 'Last day.';
+	return daysLeft === 1 ? '1 day left.' : `${daysLeft} days left.`;
+}
+
+/**
+ * `mine` and each friend's `percent` are 0 to 1. `daysLeft` is the number of
+ * days after today in this week (Sunday is 0). Returns null with no friends.
+ */
+export function standingLine(opts: {
+	mine: number;
+	friends: { name: string; percent: number }[];
+	daysLeft: number;
+	gentle: boolean;
+}): string | null {
+	if (!opts.friends.length) return null;
+	const left = daysLeftText(opts.daysLeft);
+	const best = [...opts.friends].sort((a, b) => b.percent - a.percent)[0];
+	const mine = pct(opts.mine);
+	const theirs = pct(best.percent);
+	const everyone = opts.friends.length === 1 ? 'Both of you' : 'All of you';
+
+	if (mine >= 100 && opts.friends.every((f) => pct(f.percent) >= 100)) return `${everyone}, every target. I have nothing to add. Proud.`;
+	if (opts.gentle) {
+		if (mine === 0 && theirs === 0) return `A fresh week. Start whenever you like. ${left}`;
+		return `Good week so far. ${left}`;
+	}
+	if (mine === 0 && theirs === 0) return `The week is wide open. First to move sets the pace. ${left}`;
+	if (mine === theirs) return `Dead level. I can't split you. ${left}`;
+	const gap = Math.abs(mine - theirs);
+	if (mine > theirs) return gap < 10 ? `You're ahead by a nose. ${left}` : `You're setting the pace this week. ${left}`;
+	return gap < 10 ? `${best.name} is ahead by a nose. ${left}` : `${best.name} is setting the pace this week. ${left}`;
+}

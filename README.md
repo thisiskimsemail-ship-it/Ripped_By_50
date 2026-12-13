@@ -129,6 +129,10 @@ Coach Chet is the app's voice (rules in `CLAUDE.md`, lines in `src/lib/coach.ts`
 
 Reminders: the database runs a job every 15 minutes (`pg_cron`, set up in `supabase/migrations/20261213000900_reminders.sql`) that calls the `remind` function. It sends up to two reminders an evening (6pm and 8pm by default, each person's own time zone) to anyone who hasn't done ten minutes and isn't resting. Mute, quiet hours and roast level are respected. Each person can change the times or turn them off on the Me screen. The same job sends the "gone quiet for two days" messages at 9am: a gentle word to anyone whose last two days were both missed (once per quiet stretch, never before the season starts), and a heads-up to each friend in their group. The job proves itself to the function with a key kept only in the database.
 
+### This week, side by side
+
+Home shows everyone's week in columns: a percentage of their own weekly targets (the score, from `summariseWeek` in `src/lib/core/points.ts`), dots for each target, and their streak. Coach Chet adds one line on where the week stands (`standingLine` in `src/lib/coach.ts`); it compares consistency only, and makes no comparison for anyone with roast level Off. Points are still worked out but no longer shown.
+
 ### Celebrations (step 8)
 
 - Logging a session: a one-second confetti burst and the streak tile flips to the new number.

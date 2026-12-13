@@ -354,14 +354,14 @@ export const QUIET_SELF_GENTLE = [
 
 /** To the friend. Suggests getting in touch; never blames. */
 export const QUIET_FRIEND = [
-	(name: string) => `${name}'s been quiet for two days. A call or a walk invite might do it.`,
-	(name: string) => `${name}'s gone quiet. Time to be the friend who rings.`,
+	(name: string) => `${name} has been quiet for two days. A call or a walk invite might do it.`,
+	(name: string) => `${name} has gone quiet. Time to be the friend who rings.`,
 	(name: string) => `Two quiet days from ${name}. A message from you would land better than one from me.`,
 	(name: string) => `${name} hasn't logged for two days. A walk together might be just the thing.`,
 	(name: string) => `No word from ${name} for two days. Might be a good moment to check in.`,
-	(name: string) => `${name}'s had a quiet couple of days. An invite for a walk could help.`,
+	(name: string) => `${name} has had a quiet couple of days. An invite for a walk could help.`,
 	(name: string) => `It's been two days for ${name}. A quick hello goes a long way.`,
-	(name: string) => `${name}'s off the board for two days. You're better at this bit than I am. Give them a ring.`
+	(name: string) => `${name} is off the board for two days. You're better at this bit than I am. Give them a ring.`
 ] as const;
 
 export function quietSelf(opts: { gentle: boolean; date: string }, n: number): Push {
