@@ -18,6 +18,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
 	dueNudge,
 	goneQuiet,
+	isGentle,
 	localDay,
 	needsNudge,
 	nudge,
@@ -55,7 +56,7 @@ Deno.serve(async (req) => {
 
 	const { data: people, error } = await admin
 		.from('profiles')
-		.select('id, display_name, time_zone, muted, quiet_start, quiet_end, roast_level, nudges_on, nudge_first, nudge_second')
+		.select('id, display_name, time_zone, muted, quiet_start, quiet_end, roast_level, tough_week_until, nudges_on, nudge_first, nudge_second')
 		.eq('muted', false);
 	if (error) return json({ error: 'Could not read profiles' }, 500);
 
@@ -80,7 +81,7 @@ Deno.serve(async (req) => {
 		// Once only.
 		const { error: dup } = await admin.from('notifications_sent').insert({ key: `nudge:${p.id}:${today}:${which}` });
 		if (dup) continue;
-		sent += await deliver(admin, p.id, nudge({ which, roast: p.roast_level as Roast, date: today }, Math.floor(Math.random() * 1000)));
+		sent += await deliver(admin, p.id, nudge({ which, roast: p.roast_level as Roast, date: today, toughWeek: isGentle({ ...p, roast_level: null }, now) }, Math.floor(Math.random() * 1000)));
 	}
 
 	// ---- Gone quiet for two days ---------------------------------------------
@@ -93,7 +94,7 @@ Deno.serve(async (req) => {
 	if (awake.length) {
 		const { data: members } = await admin.from('group_members').select('group_id, user_id');
 		const { data: seasons } = await admin.from('seasons').select('group_id, start_date, end_date');
-		const { data: everyone } = await admin.from('profiles').select('id, display_name, time_zone');
+		const { data: everyone } = await admin.from('profiles').select('id, display_name, time_zone, tough_week_until');
 
 		// Monday morning: Chet sets this week's side quest.
 		for (const p of awake) {
@@ -120,7 +121,8 @@ Deno.serve(async (req) => {
 			if (!season) continue;
 			const friends = new Set((members ?? []).filter((m) => groups.includes(m.group_id) && m.user_id !== person.id).map((m) => m.user_id));
 			const toSelf = awake.find((p) => p.id === person.id && p.nudges_on);
-			const toFriends = awake.filter((p) => friends.has(p.id));
+			// In someone's tough week, nobody else is told they've gone quiet.
+			const toFriends = isGentle({ ...person, roast_level: null }, now) ? [] : awake.filter((p) => friends.has(p.id));
 			if (!toSelf && !toFriends.length) continue;
 
 			const since = shiftDay(today, -3);
@@ -138,7 +140,7 @@ Deno.serve(async (req) => {
 			const n = Math.floor(Math.random() * 1000);
 			if (toSelf) {
 				const { error: dup } = await admin.from('notifications_sent').insert({ key: `quiet:${person.id}:${today}` });
-				if (!dup) sent += await deliver(admin, person.id, quietSelf({ gentle: toSelf.roast_level === 'off', date: today }, n));
+				if (!dup) sent += await deliver(admin, person.id, quietSelf({ gentle: isGentle(toSelf, now), date: today }, n));
 			}
 			for (const f of toFriends) {
 				const { error: dup } = await admin.from('notifications_sent').insert({ key: `quiet:${person.id}:${today}:${f.id}` });

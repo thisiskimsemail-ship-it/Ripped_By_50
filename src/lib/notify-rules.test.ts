@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+	isGentle,
+	NUDGE_TOUGH_WEEK,
 	goneQuiet,
 	QUIET_FRIEND,
 	QUIET_SELF,
@@ -270,5 +272,31 @@ describe('gone quiet for two days', () => {
 		expect(quietSelf({ gentle: false, date: 'd' }, 0)).toMatchObject({ title: 'Coach Chet', body: QUIET_SELF[0], url: '/log' });
 		expect(QUIET_SELF_GENTLE).toContain(quietSelf({ gentle: true, date: 'd' }, 4).body);
 		expect(quietFriend({ name: 'Kim', date: 'd' }, 0)).toMatchObject({ title: 'Coach Chet', body: "Kim has been quiet for two days. A call or a walk invite might do it.", url: '/chat' });
+	});
+});
+
+describe('tough week', () => {
+	const noon = at('2026-12-16T01:00:00Z'); // midday Wed 16 Dec in Melbourne
+	it('is gentle while the switch is on, including its last day', () => {
+		expect(isGentle({ roast_level: 'spicy', tough_week_until: '2026-12-20', time_zone: MEL }, noon)).toBe(true);
+		expect(isGentle({ roast_level: 'spicy', tough_week_until: '2026-12-16', time_zone: MEL }, noon)).toBe(true);
+	});
+	it('switches itself off the day after', () => {
+		expect(isGentle({ roast_level: 'spicy', tough_week_until: '2026-12-15', time_zone: MEL }, noon)).toBe(false);
+		expect(isGentle({ roast_level: 'mild', tough_week_until: null, time_zone: MEL }, noon)).toBe(false);
+	});
+	it('goes by the person\'s own date either side of midnight', () => {
+		// 11:30pm on the 16th in Melbourne is still the 16th there.
+		expect(isGentle({ roast_level: 'mild', tough_week_until: '2026-12-16', time_zone: MEL }, at('2026-12-16T12:30:00Z'))).toBe(true);
+		// Half an hour later it is the 17th.
+		expect(isGentle({ roast_level: 'mild', tough_week_until: '2026-12-16', time_zone: MEL }, at('2026-12-16T13:30:00Z'))).toBe(false);
+	});
+	it('roast level Off is always gentle', () => {
+		expect(isGentle({ roast_level: 'off' }, noon)).toBe(true);
+	});
+	it('reminders in a tough week are the soft ones, even at Spicy and even the second one', () => {
+		expect(NUDGE_TOUGH_WEEK.length).toBeGreaterThanOrEqual(8);
+		expect(NUDGE_TOUGH_WEEK).toContain(nudge({ which: 2, roast: 'spicy', date: 'd', toughWeek: true }, 3).body);
+		for (const line of NUDGE_TOUGH_WEEK) expect(line).not.toMatch(/\b(couch|bold|still|late|last call|zero|records)\b/i);
 	});
 });

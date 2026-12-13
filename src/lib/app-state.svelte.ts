@@ -21,6 +21,8 @@ export interface Profile {
 	nudges_on: boolean;
 	nudge_first: string;
 	nudge_second: string;
+	/** Tough week switch: on up to and including this date. */
+	tough_week_until: string | null;
 }
 
 export interface Group {
@@ -85,7 +87,7 @@ class AppState {
 
 		const { data: profile } = await supabase
 			.from('profiles')
-			.select('id, display_name, photo_path, time_zone, roast_level, passes_per_week, muted, quiet_start, quiet_end, nudges_on, nudge_first, nudge_second')
+			.select('id, display_name, photo_path, time_zone, roast_level, passes_per_week, muted, quiet_start, quiet_end, nudges_on, nudge_first, nudge_second, tough_week_until')
 			.eq('id', uid)
 			.single();
 		this.profile = profile;
@@ -139,6 +141,17 @@ export function pickCurrentSeason(seasons: Season[], today: string) {
 export const app = new AppState();
 
 /** A short-lived link to a private photo (profile or post). */
+/** True while your tough week switch is on. */
+export function toughWeekOn(today: string): boolean {
+	const until = app.profile?.tough_week_until;
+	return !!until && until >= today;
+}
+
+/** True when Coach Chet should be gentle with you: roasts off, or a tough week. */
+export function gentleNow(today: string): boolean {
+	return app.profile?.roast_level === 'off' || toughWeekOn(today);
+}
+
 export async function photoUrl(bucket: string, path: string | null): Promise<string | null> {
 	if (!path) return null;
 	// A photo picked on this phone moments ago: show it without waiting for the upload.

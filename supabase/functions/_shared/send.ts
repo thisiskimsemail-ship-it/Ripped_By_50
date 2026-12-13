@@ -3,7 +3,7 @@
 
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
-import { shouldNotify, type Push } from './rules.ts';
+import { shouldNotify, type Push, isGentle } from './rules.ts';
 
 /** Load the push keys. Returns an error message if they're missing or the wrong shape. */
 export function setUpPush(): { ok: true } | { ok: false; error: string; detail?: string } {
@@ -70,13 +70,13 @@ export async function tell(
 
 	const { data: people } = await admin
 		.from('profiles')
-		.select('id, muted, time_zone, quiet_start, quiet_end, roast_level')
+		.select('id, muted, time_zone, quiet_start, quiet_end, roast_level, tough_week_until')
 		.in('id', recipients);
 	const now = new Date();
 	let sent = 0;
 	for (const person of people ?? []) {
 		if (!shouldNotify(person, now)) continue;
-		sent += await deliver(admin, person.id, build(person.roast_level === 'off'));
+		sent += await deliver(admin, person.id, build(isGentle(person, now)));
 	}
 	return { sent };
 }

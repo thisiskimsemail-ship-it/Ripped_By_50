@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
 	import { page } from '$app/state';
-	import { app } from '#lib/app-state.svelte.ts';
+	import { app, gentleNow } from '#lib/app-state.svelte.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Confetti from '#lib/components/Confetti.svelte';
 	import FlipNumber from '#lib/components/FlipNumber.svelte';
@@ -69,7 +69,7 @@
 				};
 			})
 	);
-	const gentle = $derived(app.profile?.roast_level === 'off');
+	const gentle = $derived(gentleNow(today));
 	const headline = $derived(final ? recapHeadline(people) : `Week ${weekNumber} so far`);
 	const top = $derived(Math.max(0, ...people.map((p) => p.score)));
 	const line = $derived.by(() => {

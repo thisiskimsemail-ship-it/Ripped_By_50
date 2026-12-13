@@ -319,6 +319,13 @@ def main():
     sql(f"update public.profiles set nudges_on = false where id = '{kate}'", kim)
     check("...but not Kate's", rows(f"select nudges_on::text from public.profiles where id = '{kate}'", kate) == ["true"])
 
+    print("\nTough week")
+    sql("update public.profiles set tough_week_until = '2026-12-20' where id = auth.uid()", kim)
+    check("Kim can switch her tough week on", rows(f"select tough_week_until::text from public.profiles where id = '{kim}'", kim) == ["2026-12-20"])
+    sql(f"update public.profiles set tough_week_until = '2026-12-20' where id = '{kate}'", kim)
+    check("...but not Kate's", rows(f"select coalesce(tough_week_until::text, 'off') from public.profiles where id = '{kate}'", kate) == ["off"])
+    check("a stranger can't see it", rows(f"select tough_week_until from public.profiles where id = '{kim}'", stranger) == [])
+
     print("\nPreset photos")
     sql("insert into public.preset_photos (email, kind, path) values ('c@x','avatar','kate.jpg'),"
         "('k@x','avatar','kim.jpg'),('k@x','banner','banner.jpg');"

@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { app } from '#lib/app-state.svelte.ts';
+	import { addDays, localDateOf } from '#lib/core/dates.ts';
 	import { push, sendTest } from '#lib/push.svelte.ts';
 	import { supabase } from '#lib/supabase.ts';
 
@@ -16,12 +17,23 @@
 	let nudgeFirst = $state((app.profile?.nudge_first ?? '18:00').slice(0, 5));
 	let nudgeSecond = $state((app.profile?.nudge_second ?? '20:00').slice(0, 5));
 	let roast = $state(app.profile?.roast_level ?? 'mild');
+	// Tough week: on for seven days, then it switches itself off.
+	const today = localDateOf(new Date(), app.profile?.time_zone);
+	let toughUntil = $state(app.profile?.tough_week_until ?? null);
+	const tough = $derived(!!toughUntil && toughUntil >= today);
+	const toughLabel = $derived(
+		tough && toughUntil ? new Date(`${toughUntil}T12:00:00`).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' }) : ''
+	);
+	async function setTough(on: boolean) {
+		toughUntil = on ? addDays(today, 6) : null;
+		await save({ tough_week_until: toughUntil });
+	}
 	let note = $state('');
 	let saveError = $state('');
 
 	onMount(() => void push.refresh());
 
-	async function save(change: Partial<Pick<NonNullable<typeof app.profile>, 'muted' | 'quiet_start' | 'quiet_end' | 'nudges_on' | 'nudge_first' | 'nudge_second' | 'roast_level'>>) {
+	async function save(change: Partial<Pick<NonNullable<typeof app.profile>, 'muted' | 'quiet_start' | 'quiet_end' | 'nudges_on' | 'nudge_first' | 'nudge_second' | 'roast_level' | 'tough_week_until'>>) {
 		if (!app.userId) return;
 		saveError = '';
 		const { error } = await supabase.from('profiles').update(change).eq('id', app.userId);
@@ -124,6 +136,18 @@
 			<option value="spicy">Spicy: proper ribbing</option>
 		</select>
 	</label>
+
+	<label class="switch">
+		<input type="checkbox" checked={tough} onchange={(e) => setTough(e.currentTarget.checked)} />
+		<span>Tough week</span>
+	</label>
+	<p class="hint">
+		{#if tough}
+			On until {toughLabel}. Coach Chet goes easy: no roasting, no confetti, softer reminders. Nobody else is told.
+		{:else}
+			Having a rough one? Switch this on and Coach Chet goes easy for seven days. Nobody else is told.
+		{/if}
+	</p>
 	{#if saveError}<p class="error" role="alert">{saveError}</p>{/if}
 </section>
 

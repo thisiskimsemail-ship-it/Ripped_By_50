@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { app } from '#lib/app-state.svelte.ts';
+	import { app, gentleNow, toughWeekOn } from '#lib/app-state.svelte.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Banner from '#lib/components/Banner.svelte';
 	import FlipNumber from '#lib/components/FlipNumber.svelte';
@@ -96,7 +96,7 @@
 			mine: me.raw,
 			friends: weeks.filter((w) => !w.me).map((w) => ({ name: w.name, percent: w.raw })),
 			daysLeft: 6 - daysBetween(weekStart(today), today),
-			gentle: app.profile?.roast_level === 'off'
+			gentle: gentleNow(today)
 		});
 	});
 
@@ -169,7 +169,7 @@
 		if (hit && (preview || remember.get('milestone') !== seenKey)) {
 			if (!preview) remember.set('milestone', seenKey);
 			milestone = hit;
-		} else if (justLogged && !comeback) {
+		} else if (justLogged && !comeback && !toughWeekOn(today)) {
 			// A comeback gets Chet's gentle line and no confetti.
 			burst = true;
 		}
@@ -238,7 +238,7 @@
 		const key = `${quest.quest.id}:${quest.weekStart}`;
 		if (remember.get('quest') === key) return;
 		remember.set('quest', key);
-		if (!milestone) burst = true;
+		if (!milestone && !toughWeekOn(today)) burst = true;
 		toast = quest.quest.done;
 		announce({ kind: 'quest' });
 	});
@@ -299,7 +299,7 @@
 	{/each}
 
 	{#if myToday}
-		<CoachCard status={myToday.status as DayStatus} gentle={app.profile?.roast_level === 'off'} date={today} />
+		<CoachCard status={myToday.status as DayStatus} gentle={gentleNow(today)} date={today} />
 	{/if}
 
 	<section class="streak">
@@ -431,8 +431,9 @@
 {#if milestone}
 	<Celebration
 		days={milestone}
-		gentle={app.profile?.roast_level === 'off'}
+		gentle={gentleNow(today)}
 		friends={others.map((m) => m.profile.display_name)}
+		quiet={toughWeekOn(today)}
 		ontell={tellFriends}
 		onclose={() => (milestone = null)}
 	/>

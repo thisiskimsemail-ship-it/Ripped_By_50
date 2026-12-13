@@ -15,9 +15,10 @@
 		days,
 		gentle,
 		friends,
+		quiet = false,
 		ontell,
 		onclose
-	}: { days: number; gentle: boolean; friends: string[]; ontell: () => void; onclose: () => void } = $props();
+	}: { days: number; gentle: boolean; friends: string[]; quiet?: boolean; ontell: () => void; onclose: () => void } = $props();
 
 	const line = $derived(celebrationLine(days, gentle));
 	const tellLabel = $derived(friends.length === 1 ? `Tell ${friends[0]}` : 'Tell the group');
@@ -45,7 +46,7 @@
 </script>
 
 <dialog bind:this={dialog} onclose={onclose} aria-label={`${days} days straight`}>
-	<Confetti big />
+	{#if !quiet}<Confetti big />{/if}
 	<Stripes />
 	<div class="inner">
 		<p class="kicker">Milestone unlocked</p>

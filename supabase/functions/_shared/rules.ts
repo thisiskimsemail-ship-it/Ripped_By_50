@@ -237,8 +237,8 @@ export const NUDGE_GENTLE = [
 
 export type Roast = 'off' | 'mild' | 'spicy';
 
-export function nudge(opts: { which: 1 | 2; roast: Roast; date: string }, n: number): Push {
-	const list = opts.roast === 'off' ? NUDGE_GENTLE : opts.which === 1 ? NUDGE_FIRST : opts.roast === 'spicy' ? NUDGE_SECOND_SPICY : NUDGE_SECOND_MILD;
+export function nudge(opts: { which: 1 | 2; roast: Roast; date: string; toughWeek?: boolean }, n: number): Push {
+	const list = opts.toughWeek ? NUDGE_TOUGH_WEEK : opts.roast === 'off' ? NUDGE_GENTLE : opts.which === 1 ? NUDGE_FIRST : opts.roast === 'spicy' ? NUDGE_SECOND_SPICY : NUDGE_SECOND_MILD;
 	return { title: COACH.name, icon: COACH.icon, body: pickFrom(list, n), url: '/log', tag: `nudge:${opts.date}` };
 }
 
@@ -371,3 +371,26 @@ export function quietSelf(opts: { gentle: boolean; date: string }, n: number): P
 export function quietFriend(opts: { name: string; date: string }, n: number): Push {
 	return { title: COACH.name, icon: COACH.icon, body: pickFrom(QUIET_FRIEND, n)(short(opts.name, 24)), url: '/chat', tag: `quiet-friend:${opts.date}` };
 }
+
+// ---- Tough week ---------------------------------------------------------------
+
+/**
+ * True when Chet should be gentle with someone: their roast level is Off, or
+ * their tough week switch is on today (their own time zone).
+ */
+export function isGentle(p: { roast_level?: string | null; tough_week_until?: string | null; time_zone?: string | null }, now: Date): boolean {
+	if (p.roast_level === 'off') return true;
+	return !!p.tough_week_until && p.tough_week_until >= localDay(now, p.time_zone || 'Australia/Melbourne');
+}
+
+/** Evening reminders during a tough week (VOICE.md: always gentle). */
+export const NUDGE_TOUGH_WEEK = [
+	'Easy does it this week. Ten minutes is plenty.',
+	'No pressure today. A walk counts. So does rest.',
+	'A gentle ten minutes, if today has room for it.',
+	'Small is fine this week. A stretch counts.',
+	'Only if it helps: a short walk tonight.',
+	'Go easy. Ten minutes, or a rest day. Both are fine.',
+	'Thinking of you. Something small counts in full.',
+	'One step at a time this week. I am in your corner.'
+] as const;

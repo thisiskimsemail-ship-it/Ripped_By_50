@@ -119,7 +119,7 @@ These are recommendations. Confirm the stack with Kim before building, and flag 
 - Escalating nudges: gentle at 6pm, cheekier at 8pm if not logged (times adjustable).
 - **This week, side by side** (built): Home shows each person's percentage of their own weekly targets next to their friends', with one line from Chet on where the week stands. Points are worked out but not shown.
 - Sunday recap card: who won the week, streaks, team progress, best photo, who owes coffee. Easy to screenshot. (Built, except the coffee stakes.)
-- Busy week mode and tough week switch.
+- Busy week mode and tough week switch. (Tough week switch built 13 December 2026; busy week mode not yet.)
 - Slow start target guidance.
 - Shared sessions (count double), including a standing weekly session.
 - Stakes.
