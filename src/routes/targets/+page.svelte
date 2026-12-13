@@ -96,10 +96,10 @@
 			</div>
 			<div class="target panel">
 				<div>
-					<h3 class="label">Whole-food days</h3>
-					<p>Mostly real food. No counting.</p>
+					<h3 class="label">Martha days</h3>
+					<p>Days of mostly real food, made from scratch where you can. No counting.</p>
 				</div>
-				<Stepper bind:value={food} min={0} max={7} label="whole-food days" />
+				<Stepper bind:value={food} min={0} max={7} label="Martha days" />
 			</div>
 
 			<p class="muted small">

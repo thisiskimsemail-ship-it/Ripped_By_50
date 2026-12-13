@@ -1,17 +1,26 @@
 <!--
-  Home. Real group, season and people; logging arrives in the next step, so
-  the streak and board show their starting state until then.
+  Home: your streak, today's board for everyone, your week against your
+  targets, the team goal and the big Log button. Everything is worked out
+  on the phone from the logs, using the tested rules in core/.
 -->
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { app } from '#lib/app-state.svelte.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
 	import Banner from '#lib/components/Banner.svelte';
 	import FlipNumber from '#lib/components/FlipNumber.svelte';
-	import NeonButton from '#lib/components/NeonButton.svelte';
 	import Stripes from '#lib/components/Stripes.svelte';
 	import Ticker from '#lib/components/Ticker.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
-	import { daysBetween, localDateOf } from '#lib/core/dates.ts';
+	import { addDays, canLogFor, daysBetween, localDateOf, weekStart, type LocalDate } from '#lib/core/dates.ts';
+	import { summariseWeek } from '#lib/core/points.ts';
+	import { ACTIVE_DAY_MINUTES, computeStreak, minutesByDay } from '#lib/core/streak.ts';
+	import { logs, TYPE_LABELS } from '#lib/logs.svelte.ts';
+	import { loggedLine, REST_LINES } from '#lib/messages.ts';
+	import { supabase } from '#lib/supabase.ts';
+	import { DEFAULT_TARGETS, targetsFor, toTargets, type TargetRow } from '#lib/targets.ts';
+	import { onMount } from 'svelte';
 
 	const today = $derived(localDateOf(new Date(), app.profile?.time_zone));
 	const season = $derived(app.season);
@@ -23,10 +32,119 @@
 		return `${season.name} · Wk ${Math.floor(d / 7) + 1}`;
 	});
 
-	const streak = 0;
-	const teamDays = 0;
+	// ---- Streak -------------------------------------------------------------
+	function streakFor(userId: string) {
+		const acts = logs.activities.filter((a) => a.user_id === userId);
+		const first = acts.reduce<LocalDate | null>((min, a) => (!min || a.date < min ? a.date : min), null);
+		// Counting starts at the season start, or your first log if that's earlier
+		// (so a warm-up session before the season still starts a streak).
+		const seasonStart = season?.start_date ?? today;
+		const startDate = first && first < seasonStart ? first : seasonStart;
+		return computeStreak({
+			activities: acts,
+			passDays: logs.restDays.filter((r) => r.user_id === userId).map((r) => r.date),
+			today,
+			startDate,
+			passesPerWeek: userId === app.userId ? app.profile?.passes_per_week : undefined
+		});
+	}
+	const mine = $derived(app.userId ? streakFor(app.userId) : null);
+
+	// ---- Today's board ------------------------------------------------------
+	const board = $derived(
+		app.members.map((m) => {
+			const mins = logs.activities.filter((a) => a.user_id === m.user_id && a.date === today).reduce((n, a) => n + a.minutes, 0);
+			const rest = logs.restDays.some((r) => r.user_id === m.user_id && r.date === today);
+			const checkedIn = logs.checkIns.some((c) => c.user_id === m.user_id && c.date === today);
+			const status = mins >= ACTIVE_DAY_MINUTES ? 'done' : rest ? 'rest' : mins > 0 ? 'started' : 'waiting';
+			const tag = status === 'done' ? `${mins} min` : status === 'rest' ? 'Rest day' : status === 'started' ? `${mins} min so far` : 'Not yet';
+			return { ...m, status, tag, checkedIn, me: m.user_id === app.userId };
+		})
+	);
+
+	// ---- Your week ------------------------------------------------------------
+	let targetRows = $state<TargetRow[]>([]);
+	onMount(() => {
+		if (!app.userId) return;
+		void supabase
+			.from('weekly_targets')
+			.select('week_start, active_days, long_sessions, whole_food_days')
+			.eq('user_id', app.userId)
+			.then(({ data }) => (targetRows = data ?? []));
+	});
+	const targets = $derived.by(() => {
+		const row = targetsFor(targetRows, today);
+		return row ? toTargets(row) : DEFAULT_TARGETS;
+	});
+	const week = $derived.by(() => {
+		const uid = app.userId;
+		if (!uid || !mine) return null;
+		const start = weekStart(today);
+		const inWeek = (d: LocalDate) => d >= start && d <= addDays(start, 6);
+		return summariseWeek({
+			weekStart: start,
+			targets,
+			activities: logs.activities.filter((a) => a.user_id === uid && inWeek(a.date)),
+			checkIns: logs.checkIns
+				.filter((c) => c.user_id === uid && inWeek(c.date) && c.whole_foods)
+				.map((c) => ({ date: c.date, wholeFoods: c.whole_foods! })),
+			dayStatuses: mine.days
+		});
+	});
+
+	// ---- Team goal ----------------------------------------------------------
+	const teamDays = $derived.by(() => {
+		if (!season) return 0;
+		let n = 0;
+		for (const m of app.members) {
+			const byDay = minutesByDay(logs.activities.filter((a) => a.user_id === m.user_id));
+			for (const [date, mins] of byDay) if (mins >= ACTIVE_DAY_MINUTES && date >= season.start_date && date <= season.end_date) n++;
+		}
+		return n;
+	});
 	const goal = $derived(season?.team_goal_days ?? 0);
+
+	// ---- Me -------------------------------------------------------------------
+	const myToday = $derived(board.find((b) => b.me));
+	const myRecent = $derived(logs.activities.filter((a) => a.user_id === app.userId).slice(0, 5));
+	const restToday = $derived(myToday?.status === 'rest');
+	const canRest = $derived(myToday?.status === 'waiting' && (mine?.passesLeftThisWeek ?? 0) > 0);
+	const checkedInToday = $derived(myToday?.checkedIn ?? false);
+
+	let toast = $state('');
+	onMount(() => {
+		if (page.url.searchParams.get('logged') && mine) {
+			const latest = myRecent[0];
+			toast = loggedLine({
+				minutes: latest?.minutes ?? 30,
+				streak: mine.current,
+				comeback: mine.current === 1 && mine.best > 1
+			});
+			void goto('/', { replace: true, shallow: true });
+		}
+	});
+
+	async function toggleRest() {
+		const on = !restToday;
+		await logs.setRestDay(today, on);
+		toast = on ? REST_LINES[Math.floor(Math.random() * REST_LINES.length)] : 'Rest day undone. Today is open again.';
+	}
+
 	const others = $derived(app.members.filter((m) => m.user_id !== app.userId));
+	const ticker = $derived.by(() => {
+		const items: string[] = [];
+		for (const b of board.filter((x) => !x.me && x.status === 'done')) items.push(`${b.profile.display_name} is in for today`);
+		if (mine && mine.current >= 2) items.push(`Your streak: ${mine.current} days`);
+		if (!others.length) items.push('Group of one. Invite someone');
+		items.push('The couch has been placed on notice');
+		return items;
+	});
+
+	function dayLabel(d: LocalDate) {
+		if (d === today) return 'Today';
+		if (d === addDays(today, -1)) return 'Yesterday';
+		return new Date(`${d}T12:00:00`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+	}
 </script>
 
 <header class="top">
@@ -34,48 +152,105 @@
 	<a class="label season" href="/group">{seasonLabel}</a>
 </header>
 <Stripes />
-<Ticker
-	items={[
-		others.length ? `${app.group?.name} assembled` : 'Group of one. Invite someone',
-		'Logging arrives shortly',
-		'The couch has been placed on notice'
-	]}
-/>
+<Ticker items={ticker} />
 
 <main>
 	<Banner path={app.group?.banner_path ?? null} />
 
+	{#if toast}
+		<button type="button" class="toast" onclick={() => (toast = '')} aria-live="polite">{toast}</button>
+	{/if}
+
+	{#each logs.failed as msg, i (i)}
+		<p class="error" role="alert">{msg}</p>
+	{/each}
+	{#if logs.failed.length}
+		<button type="button" class="text-button" onclick={() => logs.dismissFailures()}>Got it</button>
+	{/if}
+
 	<section class="streak">
 		<span class="label">Your streak</span>
-		<FlipNumber value={streak} size={96} label="days straight" />
-		<span class="label">Days straight</span>
+		<FlipNumber value={mine?.current ?? 0} size={96} label="days straight" />
+		<span class="label">Days straight{mine && mine.best > mine.current ? ` · Best ${mine.best}` : ''}</span>
 	</section>
 
 	<section class="panel">
 		<h2 class="label">Today's board</h2>
-		<ul>
-			{#each app.members as m (m.user_id)}
+		<ul class="board">
+			{#each board as b (b.user_id)}
 				<li>
-					<Avatar name={m.profile.display_name} path={m.profile.photo_path} size={36} />
-					<span class="who">{m.user_id === app.userId ? 'You' : m.profile.display_name}</span>
-					<span class="tag">Not yet</span>
+					<Avatar name={b.profile.display_name} path={b.profile.photo_path} size={36} />
+					<span class="who">{b.me ? 'You' : b.profile.display_name}</span>
+					{#if b.checkedIn}<span class="tick" title="Checked in" aria-label="Checked in">✓</span>{/if}
+					<span class="tag {b.status}">{b.tag}</span>
 				</li>
 			{/each}
 		</ul>
+		<div class="today-actions">
+			<a class="text-button" href="/checkin">{checkedInToday ? 'Edit check-in' : 'Daily check-in'}</a>
+			{#if restToday}
+				<button type="button" class="text-button" onclick={toggleRest}>Undo rest day</button>
+			{:else if canRest}
+				<button type="button" class="text-button" onclick={toggleRest}>Take a rest day</button>
+			{/if}
+		</div>
 		{#if !others.length}
 			<a class="text-button" href="/group">Invite a friend</a>
 		{/if}
 	</section>
 
+	{#if week}
+		<section class="panel">
+			<div class="row-head">
+				<h2 class="label">Your week</h2>
+				<a class="label link" href="/targets">{week.points} pts</a>
+			</div>
+			<dl class="week">
+				<div>
+					<dt class="label">Active days</dt>
+					<dd>{week.activeDays + week.restDays}<span>/ {targets.activeDays}</span></dd>
+				</div>
+				<div>
+					<dt class="label">30+ min</dt>
+					<dd>{week.longSessions}<span>/ {targets.longSessions}</span></dd>
+				</div>
+				<div>
+					<dt class="label">Martha days</dt>
+					<dd>{week.wholeFoodDays}<span>/ {targets.wholeFoodDays}</span></dd>
+				</div>
+			</dl>
+		</section>
+	{/if}
+
 	{#if season}
 		<section class="panel">
-			<div class="goal-head">
+			<div class="row-head">
 				<h2 class="label">Team goal</h2>
 				<span class="label">{teamDays} / {goal} active days</span>
 			</div>
 			<div class="bar" role="progressbar" aria-valuenow={teamDays} aria-valuemin={0} aria-valuemax={goal}>
 				<span style="width: {goal ? Math.min(100, (teamDays / goal) * 100) : 0}%"></span>
 			</div>
+		</section>
+	{/if}
+
+	{#if myRecent.length}
+		<section class="panel">
+			<h2 class="label">Your sessions</h2>
+			<ul class="sessions">
+				{#each myRecent as a (a.id)}
+					<li>
+						<a href={`/log?id=${a.id}`}>
+							<span class="what">{TYPE_LABELS[a.type]} · {a.minutes} min</span>
+							<span class="when">
+								{dayLabel(a.date)}
+								{#if logs.pendingKeys.has(`a:${a.id}`)}<span class="waiting">· Waiting to send</span>{/if}
+							</span>
+							{#if canLogFor(a.date, today)}<span class="edit label">Edit</span>{/if}
+						</a>
+					</li>
+				{/each}
+			</ul>
 		</section>
 	{/if}
 
@@ -86,7 +261,7 @@
 	</nav>
 
 	<div class="cta">
-		<NeonButton disabled>Log a session</NeonButton>
+		<a class="log-button" href="/log">Log a session</a>
 	</div>
 </main>
 
@@ -109,6 +284,18 @@
 		gap: 20px;
 		padding: 20px 20px 24px;
 	}
+	.toast {
+		border: 1px solid var(--yellow);
+		background: var(--panel);
+		color: var(--yellow);
+		border-radius: var(--radius-panel);
+		padding: 14px 16px;
+		font: inherit;
+		font-weight: 600;
+		text-align: left;
+		box-shadow: var(--glow-yellow);
+		cursor: pointer;
+	}
 	.streak {
 		display: flex;
 		flex-direction: column;
@@ -126,7 +313,7 @@
 		flex-direction: column;
 		gap: 10px;
 	}
-	li {
+	.board li {
 		display: flex;
 		align-items: center;
 		gap: 12px;
@@ -134,6 +321,10 @@
 	.who {
 		flex: 1;
 		font-weight: 600;
+	}
+	.tick {
+		color: var(--cyan);
+		font-weight: 700;
 	}
 	.tag {
 		font-family: var(--font-label);
@@ -146,9 +337,55 @@
 		border-radius: var(--radius-tag);
 		padding: 2px 8px;
 	}
-	.goal-head {
+	.tag.done {
+		color: var(--bg);
+		background: var(--cyan);
+		border-color: var(--cyan);
+	}
+	.tag.rest {
+		color: var(--yellow);
+		border-color: var(--yellow);
+	}
+	.tag.started {
+		color: var(--orange);
+		border-color: var(--orange);
+	}
+	.today-actions {
 		display: flex;
 		justify-content: space-between;
+		margin-top: 12px;
+	}
+	.row-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+	}
+	.link {
+		text-decoration: none;
+		color: var(--yellow);
+	}
+	.week {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 8px;
+		margin: 12px 0 0;
+	}
+	.week div {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.week dd {
+		margin: 0;
+		font-family: var(--font-digits);
+		font-weight: 800;
+		font-size: 2rem;
+		line-height: 1;
+	}
+	.week dd span {
+		font-size: 1rem;
+		color: var(--muted);
+		margin-left: 4px;
 	}
 	.bar {
 		margin-top: 10px;
@@ -164,11 +401,52 @@
 		background: var(--cyan);
 		box-shadow: 0 0 10px rgba(34, 225, 255, 0.6);
 	}
+	.sessions a {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 2px 12px;
+		text-decoration: none;
+		color: var(--text);
+		min-height: var(--tap);
+	}
+	.what {
+		font-weight: 600;
+	}
+	.when {
+		grid-row: 2;
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+	.waiting {
+		color: var(--orange);
+	}
+	.edit {
+		grid-row: 1 / span 2;
+		grid-column: 2;
+		align-self: center;
+		color: var(--cyan);
+	}
 	.links {
 		display: flex;
 		justify-content: space-around;
 	}
 	.cta {
 		margin-top: auto;
+		position: sticky;
+		bottom: calc(12px + var(--safe-bottom));
+	}
+	.log-button {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 60px;
+		border-radius: 999px;
+		background: var(--pink);
+		color: var(--bg);
+		box-shadow: var(--button-glow);
+		font-family: var(--font-head);
+		font-size: 1.125rem;
+		text-transform: uppercase;
+		text-decoration: none;
 	}
 </style>

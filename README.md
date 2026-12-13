@@ -71,6 +71,8 @@ npx supabase config push
 
 Why a code, not just a link: on iPhone, a sign-in link opens Safari, not the app on the home screen, so the app never sees the sign-in. The email has a 6-digit code to type into the app, and a link for computers.
 
+**Logging (step 4):** migrations `…0300_table_grants` and `…0400_activities_checkins` are applied the same way. They add sessions, daily check-ins, rest days and a private `log-photos` bucket. Sessions can only be added or changed for today and the two days before, in your own time zone. On the phone, changes wait in an outbox (IndexedDB) and send when there's signal.
+
 **Done so far (13 Dec):** the tables and privacy rules were applied through the dashboard's SQL editor instead of `db push`, and recorded as applied. The site address and redirect URL are set in Authentication → URL Configuration. The custom sign-in email (with the code) needs custom SMTP, such as a free Resend account, before Supabase lets you edit it.
 
 ### Preset photos

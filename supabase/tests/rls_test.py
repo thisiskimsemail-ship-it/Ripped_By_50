@@ -176,6 +176,44 @@ def main():
     check("strangers can't upload into the group's folder",
           fails(f"insert into storage.objects (bucket_id, name) values ('group-media', '{gid}/x.jpg')", stranger))
 
+    print("\nLogging")
+    T = "public.my_today()"
+    check("Kim logs a session for today",
+          not fails(f"insert into public.activities (id, date, type, minutes) values (gen_random_uuid(), {T}, 'yoga', 30)", kim))
+    check("...and for two days ago",
+          not fails(f"insert into public.activities (id, date, type, minutes) values (gen_random_uuid(), {T} - 2, 'walk', 20)", kim))
+    check("...but not three days ago",
+          fails(f"insert into public.activities (id, date, type, minutes) values (gen_random_uuid(), {T} - 3, 'walk', 20)", kim))
+    check("...or tomorrow",
+          fails(f"insert into public.activities (id, date, type, minutes) values (gen_random_uuid(), {T} + 1, 'walk', 20)", kim))
+    check("you can't log for someone else",
+          fails(f"insert into public.activities (id, user_id, date, type, minutes) values (gen_random_uuid(), '{kate}', {T}, 'run', 20)", kim))
+    check("minutes must be sensible", fails(f"insert into public.activities (id, date, type, minutes) values (gen_random_uuid(), {T}, 'run', 0)", kim))
+    check("unknown types are refused", fails(f"insert into public.activities (id, date, type, minutes) values (gen_random_uuid(), {T}, 'napping', 20)", kim))
+    check("Kate sees Kim's sessions", rows("select count(*) from public.activities", kate) == ["2"])
+    check("a stranger doesn't", rows("select count(*) from public.activities", stranger) == ["0"])
+    sql("update public.activities set minutes = 99", kate)
+    check("Kate can't change Kim's session", rows("select count(*) from public.activities where minutes = 99", kim) == ["0"])
+    sql("delete from public.activities", kate)
+    check("...or delete it", rows("select count(*) from public.activities", kim) == ["2"])
+    sql("update public.activities set minutes = 45 where type = 'yoga'", kim)
+    check("Kim can edit her own", rows("select minutes from public.activities where type = 'yoga'", kim) == ["45"])
+    check("check-ins: Kate checks in for today",
+          not fails(f"insert into public.check_ins (date, energy, whole_foods) values ({T}, 4, 'yes')", kate))
+    check("energy must be 1 to 5", fails(f"insert into public.check_ins (date, energy) values ({T} - 1, 6)", kate))
+    check("Kim sees Kate's check-in", rows("select whole_foods from public.check_ins", kim) == ["yes"])
+    check("a stranger doesn't", rows("select count(*) from public.check_ins", stranger) == ["0"])
+    check("rest days: Kate takes yesterday off", not fails(f"insert into public.rest_days (date) values ({T} - 1)", kate))
+    check("Kim sees it", rows("select count(*) from public.rest_days", kim) == ["1"])
+    check("you can't take a rest day for someone else",
+          fails(f"insert into public.rest_days (user_id, date) values ('{kate}', {T})", kim))
+    sql(f"insert into storage.objects (bucket_id, name) values ('log-photos', '{kim}/a.jpg')", kim)
+    check("Kate sees Kim's session photo", rows("select count(*) from storage.objects where bucket_id='log-photos'", kate) == ["1"])
+    check("strangers can't", rows("select count(*) from storage.objects where bucket_id='log-photos'", stranger) == ["0"])
+    check("you can't put photos in someone else's folder",
+          fails(f"insert into storage.objects (bucket_id, name) values ('log-photos', '{kate}/b.jpg')", kim))
+    check("signed-out visitors see no sessions", "ERROR" in sql("select count(*) from public.activities", "", role="anon"))
+
     print("\nPreset photos")
     sql("insert into public.preset_photos (email, kind, path) values ('c@x','avatar','kate.jpg'),"
         "('k@x','avatar','kim.jpg'),('k@x','banner','banner.jpg');"

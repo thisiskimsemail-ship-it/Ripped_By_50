@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { app } from '#lib/app-state.svelte.ts';
+	import { logs } from '#lib/logs.svelte.ts';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
@@ -34,6 +35,12 @@
 	}
 
 	let allowed = $state(false);
+
+	// Once we know the group, load everyone's logs and start sending any
+	// saved on the phone while offline.
+	$effect(() => {
+		if (app.ready && app.members.length) void logs.start();
+	});
 
 	$effect(() => {
 		if (!app.ready) return;

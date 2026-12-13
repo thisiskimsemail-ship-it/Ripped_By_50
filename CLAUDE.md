@@ -30,6 +30,7 @@ Ripped by 50 is a private web app, saved to the phone's home screen, for a small
 - The app's voice may roast effort, never bodies. No comments on weight, size, shape, appearance or what someone ate. No food guilt.
 - No roasting when a user's tough week switch is on, or when their roast level is Off.
 - Don't use celebrity names, faces or catchphrases anywhere in the app.
+  - Exception (Kim's decision, 13 Dec 2026): whole-food days are called "Martha days" (made from scratch). First name only: no surname, likeness, images or catchphrases.
 - Every notification and piece of app text must pass the checklist in `docs/VOICE.md`.
 - Match `docs/DESIGN.md`. Don't fall back on default UI styles, and avoid everything in its "must not look AI-made" list.
 - The mascots Flip and Rep are original characters. Never make them resemble a real person.
