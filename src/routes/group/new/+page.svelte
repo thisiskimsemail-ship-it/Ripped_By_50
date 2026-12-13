@@ -16,7 +16,7 @@
 	let seasonName = $state('Season 1');
 	let start = $state(nextMonday);
 	let end = $state(addDays(nextMonday, 13 * 7 - 1)); // 13 weeks, ends on a Sunday
-	let goal = $state(150);
+	let goal = $state(90);
 	let code = $state('');
 	let busy = $state(false);
 	let error = $state('');
@@ -89,7 +89,7 @@
 			</label>
 		</div>
 		<label class="field">
-			<span class="label">Team goal: active days between you</span>
+			<span class="label">Team goal: active days each</span>
 			<input class="input" type="number" inputmode="numeric" min="1" max="9999" required bind:value={goal} />
 		</label>
 		{#if error}<p class="error" role="alert">{error}</p>{/if}

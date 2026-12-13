@@ -98,7 +98,7 @@
 				if (date >= week) added++;
 			}
 		}
-		return { total, added, goal: season.team_goal_days };
+		return { total, added, goal: season.team_goal_days * Math.max(1, app.members.length) };
 	});
 
 	// ---- Side quest -----------------------------------------------------------

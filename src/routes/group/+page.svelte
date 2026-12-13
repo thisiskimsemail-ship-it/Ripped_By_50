@@ -119,7 +119,7 @@
 		<section class="panel">
 			<h2 class="label">{s.name}</h2>
 			<p>{s.start_date} to {s.end_date} · {daysBetween(s.start_date, s.end_date) + 1} days</p>
-			<p>Team goal: <strong>{s.team_goal_days}</strong> active days between you.</p>
+			<p>Team goal: <strong>{s.team_goal_days}</strong> active days each.</p>
 		</section>
 	{/if}
 </Screen>

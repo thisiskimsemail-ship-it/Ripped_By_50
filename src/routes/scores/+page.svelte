@@ -67,16 +67,18 @@
 	});
 
 	// ---- The season -----------------------------------------------------------
-	const teamDays = $derived.by(() => {
+	// The goal is a number of active days EACH (Kim's decision, 13 Dec 2026).
+	// The team bar is everyone's days added up, against that number times the group.
+	const seasonDays = (userId: string) => {
 		if (!season) return 0;
 		let n = 0;
-		for (const m of app.members) {
-			const byDay = minutesByDay(logs.activities.filter((a) => a.user_id === m.user_id));
-			for (const [date, mins] of byDay) if (mins >= ACTIVE_DAY_MINUTES && date >= season.start_date && date <= season.end_date) n++;
-		}
+		for (const [date, mins] of minutesByDay(logs.activities.filter((a) => a.user_id === userId)))
+			if (mins >= ACTIVE_DAY_MINUTES && date >= season.start_date && date <= season.end_date && date <= today) n++;
 		return n;
-	});
-	const goal = $derived(season?.team_goal_days ?? 0);
+	};
+	const each = $derived(season?.team_goal_days ?? 0);
+	const teamDays = $derived(app.members.reduce((n, m) => n + seasonDays(m.user_id), 0));
+	const goal = $derived(each * Math.max(1, app.members.length));
 	/** The finished weeks of the season, oldest first. */
 	const finishedWeeks = $derived.by(() => {
 		if (!season) return [];
@@ -89,13 +91,14 @@
 	const seasonRows = $derived.by(() => {
 		const won = new Map<string, number>();
 		for (const w of finishedWeeks) {
-			const result = weeklyResult(members.map((m) => ({ id: m.user_id, summary: weekSummaryFor(m.user_id, w, addDays(w, 6)).summary })));
-			if (!result.ranking.length || result.ranking[0].percent <= 0) continue;
-			for (const id of result.winners) won.set(id, (won.get(id) ?? 0) + 1);
+			const people = members.map((m) => ({ id: m.user_id, summary: weekSummaryFor(m.user_id, w, addDays(w, 6)).summary }));
+			const result = weeklyResult(people);
+			// An unused rest pass still scores a little, so a week only counts for someone who actually moved in it.
+			for (const id of result.winners) if ((people.find((x) => x.id === id)?.summary.activeDays ?? 0) > 0) won.set(id, (won.get(id) ?? 0) + 1);
 		}
 		return members.map((m) => {
 			const s = streakFor(m.user_id, today);
-			return { id: m.user_id, me: m.user_id === app.userId, name: shown(m), photo: m.profile.photo_path, won: won.get(m.user_id) ?? 0, streak: s.current, best: s.best };
+			return { id: m.user_id, me: m.user_id === app.userId, name: shown(m), photo: m.profile.photo_path, won: won.get(m.user_id) ?? 0, days: seasonDays(m.user_id), streak: s.current, best: s.best };
 		});
 	});
 	const showWins = $derived(!gentle && members.length > 1 && finishedWeeks.length > 0);
@@ -185,7 +188,7 @@
 			</div>
 			<div class="row-head goal">
 				<span class="label">Team goal</span>
-				<span class="label">{teamDays} / {goal} active days</span>
+				<span class="label">{teamDays} / {goal} active days{app.members.length > 1 ? ` · ${each} each` : ''}</span>
 			</div>
 			<div class="bar" role="progressbar" aria-label="Team goal" aria-valuenow={teamDays} aria-valuemin={0} aria-valuemax={goal}>
 				<span style="width: {goal ? Math.min(100, (teamDays / goal) * 100) : 0}%"></span>
@@ -194,6 +197,7 @@
 				<thead>
 					<tr>
 						<th scope="col"><span class="visually-hidden">Who</span></th>
+						<th scope="col" class="label">Days</th>
 						{#if showWins}<th scope="col" class="label">Weeks won</th>{/if}
 						<th scope="col" class="label">Streak</th>
 						<th scope="col" class="label">Best</th>
@@ -203,6 +207,7 @@
 					{#each seasonRows as r (r.id)}
 						<tr class:me={r.me}>
 							<th scope="row"><Avatar name={r.name} path={r.photo} size={28} /><span>{r.name}</span></th>
+							<td>{r.days}<span class="of">/{each}</span></td>
 							{#if showWins}<td>{r.won}</td>{/if}
 							<td>{r.streak}</td>
 							<td>{r.best}</td>
@@ -281,7 +286,7 @@
 		<h2 class="label">How this works</h2>
 		<p>Your streak is days in a row with ten minutes or more. A rest day keeps it going.</p>
 		<p>The percentage is how far you are through your own weekly targets. Everyone sets their own, so it measures showing up, not who did more.</p>
-		<p>The team goal adds up everyone's active days for the season.</p>
+		<p>The team goal is a number of active days each for the season. The bar adds everyone's together.</p>
 	</section>
 </Screen>
 
@@ -445,11 +450,16 @@
 		font-weight: 600;
 	}
 	td {
-		width: 22%;
+		width: 19%;
 		text-align: right;
 		font-family: var(--font-digits);
 		font-weight: 800;
 		font-size: 1.5rem;
+	}
+	td .of {
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--muted);
 	}
 	tr.me td {
 		color: var(--yellow);

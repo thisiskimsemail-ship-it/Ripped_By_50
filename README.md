@@ -269,3 +269,5 @@ The core rules follow BRIEF.md. Where the brief left a choice open, these are th
 **Badges (13 Dec 2026):** the list and wording are in `supabase/functions/_shared/badges.ts`, the counting rules in `src/lib/core/badges.ts` (tested), the shelf at `src/routes/badges`. Preview the unlock screen while developing with `/?badge=long-haul:2`. The `notify` function has a `badge` kind so Coach Chet can mention a new level in the chat.
 
 **Scores (13 Dec 2026):** `src/routes/scores` is the scoreboard tab. Home keeps only today.
+
+**Team goal (Kim's decision, 13 Dec 2026):** the season's goal number is active days *each*. The team bar adds everyone's days together against that number times the group size (90 each for two people is 180).
