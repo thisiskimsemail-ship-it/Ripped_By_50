@@ -3,7 +3,7 @@
 
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
-import { shouldNotify, type Push, isGentle } from './rules.ts';
+import { shouldNotify, wantsNews, type NewsKind, type Push, isGentle } from './rules.ts';
 
 /** Load the push keys. Returns an error message if they're missing or the wrong shape. */
 export function setUpPush(): { ok: true } | { ok: false; error: string; detail?: string } {
@@ -55,14 +55,16 @@ export async function groupmates(admin: SupabaseClient, userId: string): Promise
 
 /**
  * Tell these people about one thing, once. `key` names the thing; if it has
- * been sent before, nothing happens. Skips anyone muted or in quiet hours.
+ * been sent before, nothing happens. Skips anyone muted, in quiet hours, or
+ * who has chosen not to hear about this `kind` of news.
  * `build(gentle)` makes the wording; gentle is true for people with roasts off.
  */
 export async function tell(
 	admin: SupabaseClient,
 	key: string,
 	recipients: string[],
-	build: (gentle: boolean) => Push
+	build: (gentle: boolean) => Push,
+	kind: NewsKind
 ): Promise<{ sent: number; skipped?: string }> {
 	if (!recipients.length) return { sent: 0 };
 	const { error: dup } = await admin.from('notifications_sent').insert({ key });
@@ -70,12 +72,12 @@ export async function tell(
 
 	const { data: people } = await admin
 		.from('profiles')
-		.select('id, muted, time_zone, quiet_start, quiet_end, roast_level, tough_week_until')
+		.select('id, muted, time_zone, quiet_start, quiet_end, roast_level, tough_week_until, notify_level')
 		.in('id', recipients);
 	const now = new Date();
 	let sent = 0;
 	for (const person of people ?? []) {
-		if (!shouldNotify(person, now)) continue;
+		if (!shouldNotify(person, now) || !wantsNews(person.notify_level, kind)) continue;
 		sent += await deliver(admin, person.id, build(isGentle(person, now)));
 	}
 	return { sent };

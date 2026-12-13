@@ -17,7 +17,7 @@
 // Also needs VAPID_PUBLIC_KEY and VAPID_SUBJECT (a mailto: or https: contact).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { COACH, chatKey, chatMessage, commented, friendLogged, reacted, shouldNotify, type Push, friendMilestone, MILESTONE_DAYS, localDay } from '../_shared/rules.ts';
+import { COACH, chatKey, chatMessage, commented, friendLogged, reacted, shouldNotify, wantsNews, type NewsKind, type Push, friendMilestone, MILESTONE_DAYS, localDay } from '../_shared/rules.ts';
 import { questDone, questForWeek } from '../_shared/quests.ts';
 import { deliver, groupmates, setUpPush, tell } from '../_shared/send.ts';
 
@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
 		const ids = (members ?? []).map((x) => x.user_id);
 		if (!ids.length) return json({ sent: 0 });
 		const [{ data: people }, { data: reads }] = await Promise.all([
-			admin.from('profiles').select('id, muted, time_zone, quiet_start, quiet_end').in('id', ids),
+			admin.from('profiles').select('id, muted, time_zone, quiet_start, quiet_end, notify_level').in('id', ids),
 			admin.from('chat_reads').select('user_id, last_read_at').eq('group_id', m.group_id).in('user_id', ids)
 		]);
 		const push = chatMessage({ name, body: m.body, hasPhoto: !!m.photo_path, groupId: m.group_id });
@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
 		let sent = 0;
 		for (const person of people ?? []) {
 			// Muted or in quiet hours: dropped, and it doesn't use up their one buzz.
-			if (!shouldNotify(person, now)) continue;
+			if (!shouldNotify(person, now) || !wantsNews(person.notify_level, 'chat')) continue;
 			const lastRead = reads?.find((r) => r.user_id === person.id)?.last_read_at ?? null;
 			const { error: dup } = await admin.from('notifications_sent').insert({ key: chatKey(m.group_id, person.id, lastRead) });
 			if (dup) continue;
@@ -158,5 +158,5 @@ Deno.serve(async (req) => {
 		return json({ error: 'Bad request' }, 400);
 	}
 
-	return json(await tell(admin, key, recipients, build));
+	return json(await tell(admin, key, recipients, build, input.kind as NewsKind));
 });

@@ -103,7 +103,8 @@ Deno.serve(async (req) => {
 		const name = profile?.display_name || 'Someone';
 		const n = Math.floor(Math.random() * 1000);
 		const out = await tell(admin, `health:${userId}:${today}`, await groupmates(admin, userId), (gentle) =>
-			friendLogged({ name, minutes: news.minutes, type: news.type, gentle, activityId: news.id }, n)
+			friendLogged({ name, minutes: news.minutes, type: news.type, gentle, activityId: news.id }, n),
+			'activity'
 		);
 		notified = out.sent;
 	}

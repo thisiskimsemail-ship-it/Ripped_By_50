@@ -31,7 +31,8 @@ import {
 	REACTED,
 	reacted,
 	sessionPhrase,
-	shouldNotify
+	shouldNotify,
+	wantsNews
 } from '../../supabase/functions/_shared/rules.ts';
 
 const MEL = 'Australia/Melbourne'; // UTC+11 in December
@@ -59,6 +60,20 @@ describe('quiet hours', () => {
 	});
 	it('handles midnight exactly', () => {
 		expect(inQuietHours(at('2026-12-13T13:00:00Z'), MEL, '21:00', '07:00')).toBe(true); // 12:00am
+	});
+});
+
+describe('what each person wants to hear about', () => {
+	const kinds = ['activity', 'reaction', 'comment', 'chat', 'milestone', 'quest'] as const;
+	it('everything, by default and for anything unexpected', () => {
+		for (const k of kinds) expect(wantsNews('all', k)).toBe(true);
+		for (const k of kinds) expect(wantsNews(null, k)).toBe(true);
+	});
+	it('"important" drops friend-logged and reactions, keeps words and big moments', () => {
+		expect(kinds.filter((k) => wantsNews('important', k))).toEqual(['comment', 'chat', 'milestone', 'quest']);
+	});
+	it('"reminders" drops all news about the group', () => {
+		for (const k of kinds) expect(wantsNews('reminders', k)).toBe(false);
 	});
 });
 

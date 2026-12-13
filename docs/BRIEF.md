@@ -222,3 +222,14 @@ Design: follow [DESIGN.md](DESIGN.md), an 80s neon gym look with flip-clock scor
 - Kate's email for her invite.
 
 **Dogs (Kim's decision, 13 Dec 2026):** each person can give Coach Chet their dog's name on the Me screen (Kim: Nala; Kate: Nutmeg, also Nutty). Chet mentions the dog now and then, mostly after a walk. The dog is only ever pleased, never used as pressure.
+
+## Simplified layout (Kim's decision, 13 Dec 2026)
+
+This replaces the older screen descriptions above where they differ.
+
+- **Four tabs:** Home, Feed, Chat, Me.
+- **Home is about today:** Coach Chet's line, the streak, Today's board, then This week as one line per person (tap "See the detail" for the dots). No banner and no ticker on Home. The banner lives on the Group screen.
+- **Logging leads into the check-in:** after a new session, the two-tap check-in follows (skippable), then Home.
+- **The Feed has three views:** All, Photos (session photos) and Fit checks. There is no separate Walls tab.
+- **Me holds the set-up:** profile, links to Targets and Group, then folded sections for Notifications, Coach Chet's tone, AI Coach Chet, and Apple Health.
+- **Notification level:** Everything, Messages and milestones (no alert each time a friend logs or reacts), or Coach Chet's reminders only.

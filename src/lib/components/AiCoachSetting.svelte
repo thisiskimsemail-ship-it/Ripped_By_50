@@ -38,8 +38,11 @@
 	}
 </script>
 
-<section class="panel">
-	<h2 class="label">AI Coach Chet</h2>
+<details class="panel">
+	<summary>
+		<span class="label">AI Coach Chet</span>
+		<span class="state">{on ? 'On' : 'Off'}{dog.trim() ? ` · ${dog.split(',')[0].trim()}` : ''}</span>
+	</summary>
 	<label class="switch">
 		<input type="checkbox" checked={on} onchange={(e) => save(e.currentTarget.checked)} />
 		<span>Fresh lines from Coach Chet</span>
@@ -54,11 +57,28 @@
 	</label>
 	<p class="hint">Chet mentions your dog now and then, mostly after a walk. Add a nickname after a comma.{dogSaved ? ' Saved.' : ''}</p>
 	{#if saveError}<p class="error" role="alert">{saveError}</p>{/if}
-</section>
+</details>
 
 <style>
-	h2 {
-		margin: 0 0 10px;
+	summary {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+		min-height: var(--tap);
+		cursor: pointer;
+		list-style: none;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	.state {
+		color: var(--cyan);
+		font-weight: 600;
+		font-size: 0.875rem;
+	}
+	.switch {
+		margin-top: 12px;
 	}
 	.switch {
 		display: flex;

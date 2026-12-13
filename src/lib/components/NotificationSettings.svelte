@@ -17,6 +17,9 @@
 	let nudgeFirst = $state((app.profile?.nudge_first ?? '18:00').slice(0, 5));
 	let nudgeSecond = $state((app.profile?.nudge_second ?? '20:00').slice(0, 5));
 	let roast = $state(app.profile?.roast_level ?? 'mild');
+	let level = $state(app.profile?.notify_level ?? 'all');
+	const LEVELS = { all: 'Everything', important: 'Messages and milestones', reminders: 'Reminders only' } as const;
+	const ROASTS = { off: 'Off', mild: 'Mild', spicy: 'Spicy' } as const;
 	// Tough week: on for seven days, then it switches itself off.
 	const today = localDateOf(new Date(), app.profile?.time_zone);
 	let toughUntil = $state(app.profile?.tough_week_until ?? null);
@@ -33,7 +36,7 @@
 
 	onMount(() => void push.refresh());
 
-	async function save(change: Partial<Pick<NonNullable<typeof app.profile>, 'muted' | 'quiet_start' | 'quiet_end' | 'nudges_on' | 'nudge_first' | 'nudge_second' | 'roast_level' | 'tough_week_until'>>) {
+	async function save(change: Partial<Pick<NonNullable<typeof app.profile>, 'muted' | 'quiet_start' | 'quiet_end' | 'nudges_on' | 'nudge_first' | 'nudge_second' | 'roast_level' | 'tough_week_until' | 'notify_level'>>) {
 		if (!app.userId) return;
 		saveError = '';
 		const { error } = await supabase.from('profiles').update(change).eq('id', app.userId);
@@ -56,8 +59,12 @@
 	}
 </script>
 
-<section class="panel">
-	<h2 class="label">Notifications</h2>
+<details class="panel">
+	<summary>
+		<span class="label">Notifications</span>
+		<span class="state">{muted ? 'Muted' : push.status === 'on' ? LEVELS[level] : 'Off on this phone'}</span>
+	</summary>
+	<div class="body">
 
 	{#if push.status === 'on'}
 		<p>On for this phone. You'll hear when a friend logs, reacts or replies.</p>
@@ -83,6 +90,24 @@
 		<p>Notifications aren't set up for the app yet. Mute and quiet hours below are saved for when they are.</p>
 	{/if}
 	{#if note}<p class="note" aria-live="polite">{note}</p>{/if}
+
+	<label class="field">
+		<span class="label">What you hear about</span>
+		<select class="input" bind:value={level} onchange={() => save({ notify_level: level })}>
+			<option value="all">Everything</option>
+			<option value="important">Messages and milestones</option>
+			<option value="reminders">Coach Chet's reminders only</option>
+		</select>
+	</label>
+	<p class="hint">
+		{#if level === 'all'}
+			Friends logging, reactions, comments, chat and milestones, plus Coach Chet's reminders.
+		{:else if level === 'important'}
+			Comments, chat, milestones and finished quests. No alert each time a friend logs or reacts.
+		{:else}
+			Only Coach Chet's own messages to you: evening reminders, the week's quest and the Sunday recap.
+		{/if}
+	</p>
 
 	<label class="switch">
 		<input
@@ -125,15 +150,25 @@
 				<input class="input" type="time" bind:value={nudgeSecond} onchange={() => nudgeSecond && save({ nudge_second: nudgeSecond })} />
 			</label>
 		</div>
-		<p class="hint">Only if you haven't done ten minutes and aren't resting. The second one is cheekier.</p>
+		<p class="hint">Only if you haven't done ten minutes and aren't resting.</p>
 	</div>
 
+	{#if saveError}<p class="error" role="alert">{saveError}</p>{/if}
+	</div>
+</details>
+
+<details class="panel">
+	<summary>
+		<span class="label">Coach Chet's tone</span>
+		<span class="state">{tough ? 'Tough week' : ROASTS[roast as keyof typeof ROASTS]}</span>
+	</summary>
+	<div class="body">
 	<label class="field">
 		<span class="label">Roast level</span>
 		<select class="input" bind:value={roast} onchange={() => save({ roast_level: roast })}>
-			<option value="off">Off: encouragement only</option>
-			<option value="mild">Mild: gentle cheek</option>
-			<option value="spicy">Spicy: proper ribbing</option>
+			<option value="off">Off: gentle encouragement only</option>
+			<option value="mild">Mild: full hype</option>
+			<option value="spicy">Spicy: hype with a push</option>
 		</select>
 	</label>
 
@@ -143,21 +178,44 @@
 	</label>
 	<p class="hint">
 		{#if tough}
-			On until {toughLabel}. Coach Chet goes easy: no roasting, no confetti, softer reminders. Nobody else is told.
+			On until {toughLabel}. Coach Chet goes easy: gentle words, no confetti, softer reminders. Nobody else is told.
 		{:else}
 			Having a rough one? Switch this on and Coach Chet goes easy for seven days. Nobody else is told.
 		{/if}
 	</p>
 	{#if saveError}<p class="error" role="alert">{saveError}</p>{/if}
-</section>
+	</div>
+</details>
 
 <style>
-	section {
+	.body {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
+		margin-top: 12px;
 	}
-	h2,
+	summary {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+		min-height: var(--tap);
+		cursor: pointer;
+		list-style: none;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	.state {
+		color: var(--cyan);
+		font-weight: 600;
+		font-size: 0.875rem;
+	}
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
 	p,
 	ol {
 		margin: 0;

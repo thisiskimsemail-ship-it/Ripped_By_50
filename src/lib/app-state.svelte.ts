@@ -25,6 +25,8 @@ export interface Profile {
 	tough_week_until: string | null;
 	/** AI Coach Chet: on only if this person switched it on. */
 	ai_coach: boolean;
+	/** How much group news they want: everything, the important bits, or reminders only. */
+	notify_level: 'all' | 'important' | 'reminders';
 	/** Their dog's name, if they have told Chet. A nickname can follow a comma. */
 	dog_name: string | null;
 }
@@ -91,7 +93,7 @@ class AppState {
 
 		const { data: profile } = await supabase
 			.from('profiles')
-			.select('id, display_name, photo_path, time_zone, roast_level, passes_per_week, muted, quiet_start, quiet_end, nudges_on, nudge_first, nudge_second, tough_week_until, ai_coach, dog_name')
+			.select('id, display_name, photo_path, time_zone, roast_level, passes_per_week, muted, quiet_start, quiet_end, nudges_on, nudge_first, nudge_second, tough_week_until, ai_coach, dog_name, notify_level')
 			.eq('id', uid)
 			.single();
 		this.profile = profile;

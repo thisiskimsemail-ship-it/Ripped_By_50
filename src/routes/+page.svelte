@@ -461,11 +461,6 @@
 		</section>
 	{/if}
 
-	<nav class="links">
-		<a class="text-button" href="/targets">Targets</a>
-		<a class="text-button" href="/group">Group</a>
-	</nav>
-
 	<div class="cta">
 		<a class="log-button" href="/log">Log a session</a>
 	</div>
@@ -813,10 +808,6 @@
 		grid-column: 2;
 		align-self: center;
 		color: var(--cyan);
-	}
-	.links {
-		display: flex;
-		justify-content: space-around;
 	}
 	.cta {
 		margin-top: auto;

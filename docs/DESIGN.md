@@ -128,3 +128,14 @@ Match the mock-ups:
 ## 9. Real photos
 
 The feed and recap are built around Kim and Kate's own photos. Show them large. Never use stock photos.
+
+## Simplified layout (Kim's decision, 13 Dec 2026)
+
+This replaces the older screen descriptions above where they differ.
+
+- **Four tabs:** Home, Feed, Chat, Me.
+- **Home is about today:** Coach Chet's line, the streak, Today's board, then This week as one line per person (tap "See the detail" for the dots). No banner and no ticker on Home. The banner lives on the Group screen.
+- **Logging leads into the check-in:** after a new session, the two-tap check-in follows (skippable), then Home.
+- **The Feed has three views:** All, Photos (session photos) and Fit checks. There is no separate Walls tab.
+- **Me holds the set-up:** profile, links to Targets and Group, then folded sections for Notifications, Coach Chet's tone, AI Coach Chet, and Apple Health.
+- **Notification level:** Everything, Messages and milestones (no alert each time a friend logs or reacts), or Coach Chet's reminders only.

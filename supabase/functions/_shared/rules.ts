@@ -53,6 +53,21 @@ export interface Recipient {
 	quiet_end: string;
 }
 
+/** How much news about the group a person wants. Chet's own reminders are separate. */
+export type NotifyLevel = 'all' | 'important' | 'reminders';
+export type NewsKind = 'activity' | 'reaction' | 'comment' | 'chat' | 'milestone' | 'quest';
+
+/**
+ * Does this person want this kind of news? 'important' keeps words from
+ * people and big moments, and drops "a friend logged" and reactions.
+ * 'reminders' drops all news about the group.
+ */
+export function wantsNews(level: string | null | undefined, kind: NewsKind): boolean {
+	if (level === 'reminders') return false;
+	if (level === 'important') return kind !== 'activity' && kind !== 'reaction';
+	return true;
+}
+
 /** Muted people and people in quiet hours get nothing. Nothing is saved up. */
 export function shouldNotify(r: Recipient, now: Date): boolean {
 	if (r.muted) return false;

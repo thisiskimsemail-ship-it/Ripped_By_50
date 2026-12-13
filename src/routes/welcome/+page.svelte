@@ -105,7 +105,7 @@
 	}
 </script>
 
-<Screen title={firstTime ? 'Welcome' : 'Your profile'} back={firstTime ? undefined : '/'}>
+<Screen title={firstTime ? 'Welcome' : 'Me'} back={firstTime ? undefined : '/'}>
 	{#if firstTime}
 		<h2 class="headline">First, the <span class="glow">basics.</span></h2>
 	{/if}
@@ -141,6 +141,10 @@
 	</form>
 
 	{#if !firstTime}
+		<nav class="go" aria-label="Your set-up">
+			<a class="panel" href="/targets"><span class="label">Your targets</span><span>What a good week looks like for you.</span></a>
+			<a class="panel" href="/group"><span class="label">Your group</span><span>Who's in, and the invite link.</span></a>
+		</nav>
 		<NotificationSettings />
 		<AiCoachSetting />
 		<a class="panel health-link" href="/health">
@@ -178,6 +182,11 @@
 		align-self: center;
 		color: var(--muted);
 	}
+	.go {
+		display: grid;
+		gap: 12px;
+	}
+	.go a,
 	.health-link {
 		display: flex;
 		flex-direction: column;
