@@ -29,3 +29,26 @@ describe("Coach Chet's lines", () => {
 		}
 	});
 });
+
+describe('milestone lines', async () => {
+	const { CELEBRATION_LINES, CELEBRATION_LINES_GENTLE, celebrationLine } = await import('./coach');
+	const { MILESTONES } = await import('./core/streak');
+	const banned = /\b(weight|fat|thin|skinny|slim|body|bodies|belly|abs|calorie|diet|eat|ate|food|lazy|guilt|shame|should have|excuse|look|shows)/i;
+
+	it('has a line for every milestone, roasting on or off', () => {
+		for (const m of MILESTONES) {
+			expect(CELEBRATION_LINES[m]).toBeTruthy();
+			expect(CELEBRATION_LINES_GENTLE[m]).toBeTruthy();
+		}
+	});
+	it('stays short and clear of bodies, food and guilt', () => {
+		for (const line of [...Object.values(CELEBRATION_LINES), ...Object.values(CELEBRATION_LINES_GENTLE)]) {
+			expect(line.length).toBeLessThanOrEqual(90);
+			expect(line).not.toMatch(banned);
+		}
+	});
+	it('uses the warm-only lines when roasting is off', () => {
+		expect(celebrationLine(7, true)).toBe(CELEBRATION_LINES_GENTLE[7]);
+		expect(celebrationLine(7, false)).toBe(CELEBRATION_LINES[7]);
+	});
+});

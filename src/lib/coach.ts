@@ -63,3 +63,28 @@ export function coachLine(opts: { status: DayStatus; gentle: boolean; date: stri
 	const day = Math.floor(Date.parse(`${opts.date}T00:00:00Z`) / 86_400_000);
 	return list[((day % list.length) + list.length) % list.length];
 }
+
+// ---- Milestones -------------------------------------------------------------
+// One line that is both halves of Chet: the dry bit, then the warm bit.
+
+export const CELEBRATION_LINES: Record<number, string> = {
+	7: 'Seven days. Mildly impressive. Genuinely proud of you. Same time tomorrow?',
+	14: "Two weeks. I've stopped pretending to be surprised. Really well done.",
+	30: "Thirty days. This isn't a streak any more, it's a personality. A great one.",
+	50: "Fifty days. The couch has stopped calling. I couldn't be prouder.",
+	100: "One hundred days. I had a joke ready. I've got nothing. Just proud."
+};
+
+/** For anyone with roasting off: warm only. */
+export const CELEBRATION_LINES_GENTLE: Record<number, string> = {
+	7: "Seven days in a row. That's a real week of showing up. Well done.",
+	14: 'Two weeks straight. Steady and solid. Proud of you.',
+	30: "Thirty days. You kept turning up. That's the whole game. Lovely work.",
+	50: 'Fifty days. Day after day, you turned up. So proud.',
+	100: "One hundred days. That's remarkable. Truly well done."
+};
+
+export function celebrationLine(days: number, gentle: boolean): string {
+	const lines = gentle ? CELEBRATION_LINES_GENTLE : CELEBRATION_LINES;
+	return lines[days] ?? `${days} days straight. Well done.`;
+}

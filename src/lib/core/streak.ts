@@ -155,3 +155,20 @@ export function milestoneReached(before: number, after: number): number | null {
 	const hit = MILESTONES.filter((m) => m > before && m <= after);
 	return hit.length ? hit[hit.length - 1] : null;
 }
+
+/**
+ * The days on which a streak reached a milestone, given each day's status in
+ * date order (as `computeStreak` returns them). Rest-pass days keep the
+ * streak alive but don't add to it. A missed day starts the count again.
+ */
+export function milestoneHits(days: Iterable<[LocalDate, DayStatus]>): { date: LocalDate; days: number }[] {
+	const hits: { date: LocalDate; days: number }[] = [];
+	let run = 0;
+	for (const [date, status] of days) {
+		if (status === 'active') {
+			run += 1;
+			if ((MILESTONES as readonly number[]).includes(run)) hits.push({ date, days: run });
+		} else if (status === 'missed') run = 0;
+	}
+	return hits;
+}

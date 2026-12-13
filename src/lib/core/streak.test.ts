@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, dateRange, localDateOf, type LocalDate } from './dates';
-import { clampPasses, computeStreak, milestoneReached } from './streak';
+import { clampPasses, computeStreak, milestoneHits, milestoneReached } from './streak';
 
 const START = '2026-12-14'; // Mon, Season 1 day 1
 
@@ -317,5 +317,26 @@ describe('milestones', () => {
 
 	it('a back-logged day that jumps the streak past a milestone still counts it', () => {
 		expect(milestoneReached(5, 9)).toBe(7);
+	});
+});
+
+describe('where milestones fell', () => {
+	const run = (statuses: string) =>
+		milestoneHits(
+			[...statuses].map((c, i) => [`2026-12-${String(i + 1).padStart(2, '0')}`, c === 'a' ? 'active' : c === 'p' ? 'pass' : 'missed'] as never)
+		);
+
+	it('marks the day the streak reached seven', () => {
+		expect(run('aaaaaaa')).toEqual([{ date: '2026-12-07', days: 7 }]);
+		expect(run('aaaaaa')).toEqual([]);
+	});
+	it('a rest pass keeps the streak going but does not count as a day', () => {
+		expect(run('aaapaaaa')).toEqual([{ date: '2026-12-08', days: 7 }]);
+	});
+	it('a missed day starts the count again', () => {
+		expect(run('aaaaaamaaaaaaa')).toEqual([{ date: '2026-12-14', days: 7 }]);
+	});
+	it('finds each milestone in a long run', () => {
+		expect(run('a'.repeat(14)).map((h) => h.days)).toEqual([7, 14]);
 	});
 });

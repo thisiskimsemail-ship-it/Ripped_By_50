@@ -129,6 +129,15 @@ Coach Chet is the app's voice (rules in `CLAUDE.md`, lines in `src/lib/coach.ts`
 
 Reminders: the database runs a job every 15 minutes (`pg_cron`, set up in `supabase/migrations/20261213000900_reminders.sql`) that calls the `remind` function. It sends up to two reminders an evening (6pm and 8pm by default, each person's own time zone) to anyone who hasn't done ten minutes and isn't resting. Mute, quiet hours and roast level are respected. Each person can change the times or turn them off on the Me screen. The job proves itself to the function with a key kept only in the database.
 
+### Celebrations (step 8)
+
+- Logging a session: a one-second confetti burst and the streak tile flips to the new number.
+- Streak milestones (7, 14, 30, 50, 100 days): a full screen with Coach Chet (`src/lib/components/Celebration.svelte`). "Tell Kate" sends a notification from Chet through the `notify` function. The feed posts its own "Breaking" banner from the logs.
+- A friend's milestone shows as a card on Home with a "Send a clap" button.
+- Each phone remembers the streak it last showed (in the browser's local storage), which is how it knows the number went up. Nothing extra is stored in the database.
+- Reduce Motion: no confetti, flip or bob. A comeback gets Chet's gentle line and no confetti.
+- While developing, `http://localhost:5173/?celebrate=7` previews the milestone screen.
+
 ### Apple Health (step 7)
 
 A website can't read Apple Health, so each person's iPhone sends workouts with an Apple Shortcut.

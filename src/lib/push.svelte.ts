@@ -103,7 +103,8 @@ type Event =
 	| { kind: 'activity'; id: string }
 	| { kind: 'comment'; id: string }
 	| { kind: 'reaction'; target_kind: string; target_id: string; reaction: string }
-	| { kind: 'message'; id: string };
+	| { kind: 'message'; id: string }
+	| { kind: 'milestone'; days: number };
 
 /** Tell the server something happened. It decides who hears about it. Never blocks or fails the app. */
 export function announce(event: Event) {

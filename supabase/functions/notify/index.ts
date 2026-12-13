@@ -5,6 +5,7 @@
 //   { kind: 'reaction', target_kind, target_id, reaction } -> tells the post's owner
 //   { kind: 'comment', id }            -> tells the post's owner
 //   { kind: 'message', id }            -> tells the rest of the group (chat)
+//   { kind: 'milestone', days }      -> tells the rest of the group ("Tell Kate")
 //   { kind: 'test' }                   -> sends a test to the caller's own phones
 //
 // It never trusts the caller. It looks the row up itself, checks the caller
@@ -15,7 +16,7 @@
 // Also needs VAPID_PUBLIC_KEY and VAPID_SUBJECT (a mailto: or https: contact).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { COACH, chatKey, chatMessage, commented, friendLogged, reacted, shouldNotify, type Push } from '../_shared/rules.ts';
+import { COACH, chatKey, chatMessage, commented, friendLogged, reacted, shouldNotify, type Push, friendMilestone, MILESTONE_DAYS } from '../_shared/rules.ts';
 import { deliver, groupmates, setUpPush, tell } from '../_shared/send.ts';
 
 const cors = {
@@ -125,6 +126,14 @@ Deno.serve(async (req) => {
 		key = `reaction:${r.target_kind}:${r.target_id}:${caller}:${r.kind}`;
 		recipients = r.owner_id === caller ? [] : (await groupmates(admin, caller)).filter((id) => id === r.owner_id);
 		build = () => reacted({ name, kind: r.kind, targetKind: r.target_kind, targetId: r.target_id }, n);
+	} else if (input.kind === 'milestone' && typeof input.days === 'number' && (MILESTONE_DAYS as readonly number[]).includes(input.days)) {
+		const days = input.days;
+		// A quick sanity check: they must have logged on at least that many days.
+		const { data: acts } = await admin.from('activities').select('date').eq('user_id', caller).limit(2000);
+		if (new Set((acts ?? []).map((a) => a.date)).size < days) return json({ error: 'Not yet' }, 400);
+		key = `milestone:${caller}:${days}:${new Date().toISOString().slice(0, 10)}`;
+		recipients = await groupmates(admin, caller);
+		build = (gentle) => friendMilestone({ name, days, gentle }, n);
 	} else if (input.kind === 'comment' && typeof input.id === 'string' && UUID.test(input.id)) {
 		const { data: c } = await admin.from('comments').select('id, user_id, owner_id, body').eq('id', input.id).maybeSingle();
 		if (!c || c.user_id !== caller) return json({ error: 'Not found' }, 404);

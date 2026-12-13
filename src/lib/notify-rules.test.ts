@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+	FRIEND_MILESTONE,
+	FRIEND_MILESTONE_GENTLE,
+	friendMilestone,
 	dueNudge,
 	localDay,
 	needsNudge,
@@ -185,5 +188,26 @@ describe('evening reminders', () => {
 		expect(needsNudge(9, false)).toBe(true);
 		expect(needsNudge(10, false)).toBe(false);
 		expect(needsNudge(0, true)).toBe(false);
+	});
+});
+
+describe('a friend hit a milestone', () => {
+	it('comes from Coach Chet, names the friend and the days, and opens the feed', () => {
+		const p = friendMilestone({ name: 'Kate', days: 7, gentle: false }, 0);
+		expect(p.title).toBe('Coach Chet');
+		expect(p.body).toBe('Kate just hit 7 days straight. A reaction would not go astray.');
+		expect(p.url).toBe('/feed');
+	});
+	it('has at least 8 lines, all short and about effort only', () => {
+		expect(FRIEND_MILESTONE.length).toBeGreaterThanOrEqual(8);
+		const banned = /\b(weight|fat|thin|skinny|slim|body|bodies|belly|abs|calorie|diet|eat|ate|food|lazy|guilt|shame|beat|behind|losing)/i;
+		for (const line of [...FRIEND_MILESTONE, ...FRIEND_MILESTONE_GENTLE]) {
+			const text = line('KatiePops', 100);
+			expect(text.length).toBeLessThanOrEqual(110);
+			expect(text).not.toMatch(banned);
+		}
+	});
+	it('is plain and kind for anyone with roasting off', () => {
+		expect(friendMilestone({ name: 'Kim', days: 30, gentle: true }, 0).body).toBe('Kim reached 30 days straight. Lovely news.');
 	});
 });

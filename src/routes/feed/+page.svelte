@@ -9,7 +9,7 @@
 	import PostActions from '#lib/components/PostActions.svelte';
 	import Stripes from '#lib/components/Stripes.svelte';
 	import { addDays, localDateOf, type LocalDate } from '#lib/core/dates.ts';
-	import { computeStreak, MILESTONES } from '#lib/core/streak.ts';
+	import { computeStreak, milestoneHits } from '#lib/core/streak.ts';
 	import { logs, TYPE_LABELS, type Activity, type CheckIn } from '#lib/logs.svelte.ts';
 	import { MILESTONE_LINES } from '#lib/messages.ts';
 	import { social, type FitCheck } from '#lib/social.svelte.ts';
@@ -37,15 +37,7 @@
 			today,
 			startDate: first < seasonStart ? first : seasonStart
 		});
-		const hits: { date: LocalDate; days: number }[] = [];
-		let run = 0;
-		for (const [date, status] of days) {
-			if (status === 'active') {
-				run += 1;
-				if ((MILESTONES as readonly number[]).includes(run)) hits.push({ date, days: run });
-			} else if (status === 'missed') run = 0;
-		}
-		return hits;
+		return milestoneHits(days);
 	}
 
 	const items = $derived.by(() => {

@@ -266,3 +266,30 @@ export function localDay(now: Date, timeZone: string): string {
 export function needsNudge(minutesToday: number, restToday: boolean): boolean {
 	return minutesToday < 10 && !restToday;
 }
+
+// ---- A friend hit a streak milestone ---------------------------------------
+// Sent when someone taps "Tell Kate" on their milestone screen.
+
+export const MILESTONE_DAYS = [7, 14, 30, 50, 100] as const;
+
+export const FRIEND_MILESTONE = [
+	(name: string, days: number) => `${name} just hit ${days} days straight. A reaction would not go astray.`,
+	(name: string, days: number) => `Breaking: ${name} has reached ${days} days in a row. Send something nice.`,
+	(name: string, days: number) => `${days} days straight for ${name}. The feed is open for applause.`,
+	(name: string, days: number) => `${name}: ${days} days running. I'm proud. You may also be proud.`,
+	(name: string, days: number) => `Milestone alert. ${name}, ${days} days straight. Go and make a fuss.`,
+	(name: string, days: number) => `${name} has done ${days} days in a row. That deserves a clap at least.`,
+	(name: string, days: number) => `${days} days for ${name}. Consistency like that should be noticed. Notice it.`,
+	(name: string, days: number) => `${name} is ${days} days deep. A quick well-done goes a long way.`
+] as const;
+
+export const FRIEND_MILESTONE_GENTLE = [
+	(name: string, days: number) => `${name} reached ${days} days straight. Lovely news.`,
+	(name: string, days: number) => `${days} days in a row for ${name}. Worth a well-done.`,
+	(name: string, days: number) => `${name} has hit ${days} days straight. A kind word would be welcome.`
+] as const;
+
+export function friendMilestone(opts: { name: string; days: number; gentle: boolean }, n: number): Push {
+	const line = pickFrom(opts.gentle ? FRIEND_MILESTONE_GENTLE : FRIEND_MILESTONE, n);
+	return { title: COACH.name, icon: COACH.icon, body: line(opts.name, opts.days), url: '/feed', tag: `milestone:${opts.days}` };
+}

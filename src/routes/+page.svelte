@@ -15,7 +15,11 @@
 	import Wordmark from '#lib/components/Wordmark.svelte';
 	import { addDays, canLogFor, daysBetween, localDateOf, weekStart, type LocalDate } from '#lib/core/dates.ts';
 	import { summariseWeek } from '#lib/core/points.ts';
-	import { ACTIVE_DAY_MINUTES, computeStreak, minutesByDay } from '#lib/core/streak.ts';
+	import { ACTIVE_DAY_MINUTES, computeStreak, milestoneHits, milestoneReached, minutesByDay } from '#lib/core/streak.ts';
+	import Celebration from '#lib/components/Celebration.svelte';
+	import Confetti from '#lib/components/Confetti.svelte';
+	import { announce } from '#lib/push.svelte.ts';
+	import { social } from '#lib/social.svelte.ts';
 	import { logs, TYPE_LABELS } from '#lib/logs.svelte.ts';
 	import CoachCard from '#lib/components/CoachCard.svelte';
 	import type { DayStatus } from '#lib/coach.ts';
@@ -114,17 +118,105 @@
 	const checkedInToday = $derived(myToday?.checkedIn ?? false);
 
 	let toast = $state('');
-	onMount(() => {
-		if (page.url.searchParams.get('logged') && mine) {
+
+	// ---- Celebrations (DESIGN.md §7) ------------------------------------------
+	// This phone remembers the streak it last showed, so it can tell when the
+	// number has gone up: the tile flips, and a milestone gets its own screen.
+	let shownStreak = $state<number | null>(null);
+	let burst = $state(false);
+	let milestone = $state<number | null>(null);
+	let celebrated = false;
+	const justLogged = page.url.searchParams.get('logged') !== null;
+
+	const remember = {
+		get(key: string): string | null {
+			try {
+				return localStorage.getItem(`rb50:${key}:${app.userId}`);
+			} catch {
+				return null;
+			}
+		},
+		set(key: string, value: string) {
+			try {
+				localStorage.setItem(`rb50:${key}:${app.userId}`, value);
+			} catch {
+				// Private browsing: nothing to remember with. Fine.
+			}
+		}
+	};
+
+	$effect(() => {
+		// Wait until the logs are in, then run once.
+		if (celebrated || !mine || !app.userId || !(logs.loaded || justLogged)) return;
+		celebrated = true;
+		const now = mine.current;
+		const stored = remember.get('streak');
+		const before = stored === null ? now : Number(stored);
+		const comeback = now === 1 && mine.best > 1;
+
+		if (justLogged) {
 			const latest = myRecent[0];
-			toast = loggedLine({
-				minutes: latest?.minutes ?? 30,
-				streak: mine.current,
-				comeback: mine.current === 1 && mine.best > 1
-			});
+			toast = loggedLine({ minutes: latest?.minutes ?? 30, streak: now, comeback });
 			void goto('/', { replace: true, shallow: true });
 		}
+
+		// While developing: /?celebrate=7 shows the milestone screen without needing the streak.
+		const preview = import.meta.env.DEV ? Number(page.url.searchParams.get('celebrate')) || null : null;
+		const hit = preview ?? milestoneReached(before, now);
+		const seenKey = `${hit}:${today}`;
+		if (hit && (preview || remember.get('milestone') !== seenKey)) {
+			if (!preview) remember.set('milestone', seenKey);
+			milestone = hit;
+		} else if (justLogged && !comeback) {
+			// A comeback gets Chet's gentle line and no confetti.
+			burst = true;
+		}
+		if (now > before) {
+			// Show the old number for a beat, then flip to the new one.
+			shownStreak = before;
+			setTimeout(() => (shownStreak = null), 350);
+		}
+		remember.set('streak', String(now));
 	});
+
+	function tellFriends() {
+		if (milestone) announce({ kind: 'milestone', days: milestone });
+	}
+
+	// A friend's milestone from today or yesterday: a small card with a clap button.
+	let cheered = $state<string[]>([]);
+	onMount(() => {
+		try {
+			cheered = JSON.parse(remember.get('cheered') ?? '[]');
+		} catch {
+			cheered = [];
+		}
+	});
+	const friendMilestones = $derived.by(() => {
+		const out: { key: string; userId: string; name: string; days: number; activityId: string | null }[] = [];
+		for (const m of app.members) {
+			if (m.user_id === app.userId) continue;
+			for (const hit of milestoneHits(streakFor(m.user_id).days)) {
+				if (hit.date < addDays(today, -1)) continue;
+				const key = `${m.user_id}:${hit.days}:${hit.date}`;
+				if (cheered.includes(key)) continue;
+				const act = logs.activities.find((a) => a.user_id === m.user_id && a.date === hit.date);
+				out.push({ key, userId: m.user_id, name: m.profile.display_name, days: hit.days, activityId: act?.id ?? null });
+			}
+		}
+		return out;
+	});
+	function dismissCheer(key: string) {
+		cheered = [...cheered, key].slice(-20);
+		remember.set('cheered', JSON.stringify(cheered));
+	}
+	async function clap(f: (typeof friendMilestones)[number]) {
+		dismissCheer(f.key);
+		if (!f.activityId) return;
+		const already = social.reactions.some((r) => r.target_kind === 'activity' && r.target_id === f.activityId && r.user_id === app.userId && r.kind === 'clap');
+		if (!already) await social.toggleReaction({ kind: 'activity', id: f.activityId, owner: f.userId }, 'clap');
+		toast = `Clap sent to ${f.name}.`;
+	}
 
 	async function toggleRest() {
 		const on = !restToday;
@@ -170,13 +262,24 @@
 		<button type="button" class="text-button" onclick={() => logs.dismissFailures()}>Got it</button>
 	{/if}
 
+	{#each friendMilestones as f (f.key)}
+		<section class="cheer" aria-label={`${f.name} hit a milestone`}>
+			<p class="label">Breaking</p>
+			<p class="big">{f.name} hit {f.days} days straight</p>
+			<div class="cheer-actions">
+				<button type="button" class="text-button" onclick={() => clap(f)}>Send a clap</button>
+				<button type="button" class="text-button quiet" onclick={() => dismissCheer(f.key)}>Not now</button>
+			</div>
+		</section>
+	{/each}
+
 	{#if myToday}
 		<CoachCard status={myToday.status as DayStatus} gentle={app.profile?.roast_level === 'off'} date={today} />
 	{/if}
 
 	<section class="streak">
 		<span class="label">Your streak</span>
-		<FlipNumber value={mine?.current ?? 0} size={96} label="days straight" />
+		<FlipNumber value={shownStreak ?? mine?.current ?? 0} size={96} label="days straight" />
 		<span class="label">Days straight{mine && mine.best > mine.current ? ` · Best ${mine.best}` : ''}</span>
 	</section>
 
@@ -270,6 +373,17 @@
 	</div>
 </main>
 
+{#if burst}<Confetti ondone={() => (burst = false)} />{/if}
+{#if milestone}
+	<Celebration
+		days={milestone}
+		gentle={app.profile?.roast_level === 'off'}
+		friends={others.map((m) => m.profile.display_name)}
+		ontell={tellFriends}
+		onclose={() => (milestone = null)}
+	/>
+{/if}
+
 <style>
 	.top {
 		display: flex;
@@ -300,6 +414,36 @@
 		text-align: left;
 		box-shadow: var(--glow-yellow);
 		cursor: pointer;
+	}
+	.cheer {
+		padding: 14px 16px;
+		border-radius: var(--radius-panel);
+		background: var(--pink);
+		color: var(--bg);
+		box-shadow: var(--glow-pink);
+	}
+	.cheer p {
+		margin: 0;
+	}
+	.cheer .label {
+		color: var(--bg);
+	}
+	.cheer .big {
+		font-family: var(--font-head);
+		font-size: 1.125rem;
+		line-height: 1.2;
+		text-transform: uppercase;
+	}
+	.cheer-actions {
+		display: flex;
+		gap: 16px;
+		margin-top: 6px;
+	}
+	.cheer .text-button {
+		color: var(--bg);
+	}
+	.cheer .quiet {
+		opacity: 0.7;
 	}
 	.streak {
 		display: flex;
