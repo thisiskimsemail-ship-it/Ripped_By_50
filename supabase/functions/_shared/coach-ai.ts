@@ -121,6 +121,8 @@ export function factsText(opts: {
 	roast: 'mild' | 'spicy';
 	questName: string | null;
 	friendNames: Record<string, string>;
+	/** One of ANGLES, to keep the lines from all sounding alike. */
+	angle?: string;
 }): string {
 	const { facts: f, name } = opts;
 	const weekday = WEEKDAYS[new Date(`${opts.date}T12:00:00Z`).getUTCDay()];
@@ -130,7 +132,8 @@ export function factsText(opts: {
 		`${name} ${STATUS_TEXT[f.status]}.`
 	];
 	if (f.todayMinutes > 0) lines.push(`Today so far: ${f.todayMinutes} minutes${f.todayTypes.length ? ` (${f.todayTypes.join(', ')})` : ''}.`);
-	lines.push(`Streak: ${f.streak} ${f.streak === 1 ? 'day' : 'days'} in a row. Best ever: ${f.best}.`);
+	// The best run is only worth a mention when it is something to chase.
+	lines.push(`Streak: ${f.streak} ${f.streak === 1 ? 'day' : 'days'} in a row.${f.best > f.streak ? ` Their longest so far was ${f.best}.` : ''}`);
 	const targets = [`active days ${f.active[0]} of ${f.active[1]}`];
 	if (f.long[1] > 0) targets.push(`sessions of 30 minutes or more ${f.long[0]} of ${f.long[1]}`);
 	if (f.martha[1] > 0) targets.push(`Martha days ${f.martha[0]} of ${f.martha[1]}`);
@@ -144,6 +147,7 @@ export function factsText(opts: {
 		if (!who) continue; // not in the group, or has AI Chet switched off
 		lines.push(`Friend ${who}: ${friend.percent}% of their own targets this week, streak ${friend.streak}, ${friend.movedToday ? 'has moved today' : 'has not logged yet today'}.`);
 	}
+	if (opts.angle) lines.push(`Angle to try this time: ${opts.angle}.`);
 	return lines.join('\n');
 }
 
@@ -170,12 +174,31 @@ Hard rules, at every roast level:
 
 Roast level: "mild" is gentle cheek. "spicy" may be cheekier about the situation. Both follow every hard rule.
 
+Speak as Chet in the first person ("I"), never "Chet". Speak to the person directly as "you". Use their name rarely, and never talk about them in the third person.
+
+Variety matters: the person sees a new line every day. The couch is one joke among many, so use it only now and then, and do not open with "Breaking" or "Bulletin" unless the angle asks for the news desk. Do not call anything a record or an all-time best unless the facts say a longest streak was beaten.
+
 Format: reply with the line only. One or two short sentences, 140 characters at most. No quotation marks, no preamble, no sign-off, no options.`;
 
-// Words that would break a hard rule. Wider than strictly needed on purpose:
+/** Different ways into a line. The server picks one at random each time. */
+export const ANGLES = [
+	'the news desk: report it as a small item of breaking news',
+	'mock-official language, as if filing a form or issuing a notice',
+	'understatement: play it right down with a straight face',
+	'give the shoes, the clock, the calendar or the yoga mat a personality',
+	'Chet makes fun of himself (he is a picture in an app and cannot do any of this)',
+	'the streak itself as a character with opinions',
+	'plain and warm, with one dry aside',
+	'look ahead to the rest of the week',
+	'name the actual session and treat it with great seriousness',
+	'the couch has a view on this'
+] as const;
+
+// Words that would break a hard rule. ("Weights" is a kind of session and is allowed; "weight" is not.)
+// Wider than strictly needed on purpose:
 // throwing away a good line costs nothing, showing a bad one breaks a promise.
 const BANNED =
-	/\b(weigh\w*|fat|fatter|thin|thinner|skinny|slim\w*|body|bodies|belly|tummy|waist\w*|abs|muscles?|toned|shredded|ripped|sweat\w*|kilos?|kg|calories?|diet\w*|eat|eats|eating|ate|food|meals?|snacks?|dessert|burn\w*|earn\w*|lazy|guilt\w*|shame\w*|ashamed|disappoint\w*|pathetic|excuses?|should have|letting \w+ down|let \w+ down|loser|losing|fail\w*|fitter|faster|stronger|slower|weaker|damn|bloody|hell|crap)\b/i;
+	/\b(weight(?!s\b)\w*|weigh|weighs|weighed|weighing|fat|fatter|thin|thinner|skinny|slim\w*|body|bodies|belly|tummy|waist\w*|abs|muscles?|toned|shredded|ripped|sweat\w*|kilos?|kg|calories?|diet\w*|eat|eats|eating|ate|food|meals?|snacks?|dessert|burn\w*|earn\w*|lazy|guilt\w*|shame\w*|ashamed|disappoint\w*|pathetic|excuses?|should have|letting \w+ down|let \w+ down|loser|losing|fail\w*|fitter|faster|stronger|slower|weaker|damn|bloody|hell|crap)\b/i;
 const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/u;
 
 /** Tidies a line the model wrote and decides whether it may be shown. Returns null if not. */

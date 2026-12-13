@@ -19,7 +19,7 @@
 
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { AI_LINES_PER_DAY, AI_MODEL, AI_SAMPLES_PER_DAY, CHET_SYSTEM, checkLine, cleanFacts, factsText, plainName } from '../_shared/coach-ai.ts';
+import { ANGLES, AI_LINES_PER_DAY, AI_MODEL, AI_SAMPLES_PER_DAY, CHET_SYSTEM, checkLine, cleanFacts, factsText, plainName } from '../_shared/coach-ai.ts';
 import { questForWeek } from '../_shared/quests.ts';
 import { isGentle, localDay, occasionOn } from '../_shared/rules.ts';
 
@@ -109,7 +109,8 @@ Deno.serve(async (req) => {
 		date: today,
 		roast: me.roast_level === 'spicy' ? 'spicy' : 'mild',
 		questName,
-		friendNames
+		friendNames,
+		angle: ANGLES[Math.floor(Math.random() * ANGLES.length)]
 	});
 
 	let line: string | null = null;
@@ -128,7 +129,8 @@ Deno.serve(async (req) => {
 		if (response.stop_reason === 'end_turn') {
 			const text = response.content.find((b) => b.type === 'text');
 			line = checkLine(text && 'text' in text ? text.text : null);
-			if (!line) console.error('coach: line failed the checks');
+			// Logged so the instructions can be tuned. It was never shown to anyone.
+			if (!line) console.error('coach: line failed the checks:', text && 'text' in text ? text.text : '(no text)');
 		} else {
 			console.error('coach: stopped early:', response.stop_reason);
 		}

@@ -57,6 +57,15 @@ describe('what the model is told', () => {
 		expect(text).toContain('"Photo Finish". Kim\'s part: 1 of 1');
 		expect(text).toContain('Friend KatiePops: 60% of their own targets');
 	});
+	it('only mentions the longest streak when there is one to chase', () => {
+		expect(text).toContain('Streak: 3 days in a row. Their longest so far was 5.');
+		const level = factsText({ facts: cleanFacts({ ...good, streak: 5, best: 5 })!, name: 'Kim', date: '2026-12-16', roast: 'mild', questName: null, friendNames: {} });
+		expect(level).not.toMatch(/longest|best/i);
+	});
+	it('can suggest an angle, to keep lines from sounding alike', () => {
+		const t = factsText({ facts: cleanFacts(good)!, name: 'Kim', date: '2026-12-16', roast: 'mild', questName: null, friendNames: {}, angle: 'understatement' });
+		expect(t).toContain('Angle to try this time: understatement.');
+	});
 	it('leaves out a friend the server did not name (not in the group, or AI Chet off)', () => {
 		const t = factsText({ facts: cleanFacts(good)!, name: 'Kim', date: '2026-12-16', roast: 'mild', questName: null, friendNames: {} });
 		expect(t).not.toContain('Friend');
@@ -76,6 +85,11 @@ describe('checking a line before anyone sees it', () => {
 	it('passes a good line and tidies it', () => {
 		expect(checkLine('  Three walks by Wednesday. The couch has lodged a formal complaint.  ')).toBe('Three walks by Wednesday. The couch has lodged a formal complaint.');
 		expect(checkLine('"Day three. The streak is starting to look deliberate."')).toBe('Day three. The streak is starting to look deliberate.');
+	});
+	it('allows a weights session to be named, but never weight', () => {
+		expect(checkLine('Forty-five minutes of weights. The dumbbells have filed a glowing report.')).not.toBeNull();
+		expect(checkLine('Forty-five minutes. The weight is coming off, I checked.')).toBeNull();
+		expect(checkLine('A solid session. Worth its weight in gold, that one.')).toBeNull();
 	});
 	it('throws away anything about bodies or food', () => {
 		for (const bad of [
