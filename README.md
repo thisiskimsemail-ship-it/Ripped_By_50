@@ -21,7 +21,7 @@ Stage 1 in progress.
 - [x] Coach Chet on Home and in notifications, with 6pm and 8pm evening reminders and roast level
 - [x] Apple Health via Shortcuts
 - [x] Home-screen app updates itself when a new version is out
-- [ ] Confetti, streak flip on logging, and the milestone celebration (waiting on Kim's call: Chet, or Flip and Rep)
+- [ ] Confetti, streak flip on logging, and the milestone celebration with Coach Chet
 
 ## Tech
 

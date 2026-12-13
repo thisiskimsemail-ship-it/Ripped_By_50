@@ -3,7 +3,7 @@
 Standing instructions for Claude Code on this project.
 
 ## The project
-Ripped by 50 is a private web app, saved to the phone's home screen, for a small group of friends (starting with Kim and Kate) to exercise every day, eat whole foods, and keep each other accountable. The full brief is in `docs/BRIEF.md`. Read it before starting any work. All app text and notifications follow `docs/VOICE.md`. The look, mascots and animations follow `docs/DESIGN.md`, with reference screens in `docs/design/screens/`.
+Ripped by 50 is a private web app, saved to the phone's home screen, for a small group of friends (starting with Kim and Kate) to exercise every day, eat whole foods, and keep each other accountable. The full brief is in `docs/BRIEF.md`. Read it before starting any work. All app text and notifications follow `docs/VOICE.md`. The look, Coach Chet's place in it and animations follow `docs/DESIGN.md`, with reference screens in `docs/design/screens/`.
 
 ## Working with Kim
 - Kim is the owner. She's an experienced Claude Code user but not a full-time developer.
@@ -34,8 +34,7 @@ Ripped by 50 is a private web app, saved to the phone's home screen, for a small
   - Exception (Kim's decision, 13 Dec 2026): the app's coach is **Coach Chet** (Chet Flexley), an original character with his own picture (`static/coach/`). Kim made the picture. He is always presented as Chet: the app, its text and its notifications never name or refer to any real person in connection with him, and he never uses a real person's catchphrases.
 - Every notification and piece of app text must pass the checklist in `docs/VOICE.md`.
 - Match `docs/DESIGN.md`. Don't fall back on default UI styles, and avoid everything in its "must not look AI-made" list.
-- The mascots Flip and Rep are original characters. Never make them resemble a real person.
-- Coach Chet is the app's voice: reminders, friend-activity notifications and the coach card come from him. Messages written by people (comments, chat) stay under the person's own name. Chet follows every voice rule above: effort only, never bodies or food, and no roasting when roast level is Off or tough week is on.
+- Coach Chet is the app's voice: reminders, friend-activity notifications, the coach card and all celebrations come from him (Flip and Rep are dropped). Messages written by people (comments, chat) stay under the person's own name. Chet follows every voice rule above: effort only, never bodies or food, and no roasting when roast level is Off or tough week is on.
 - Respect the phone's Reduce Motion setting for all animations.
 - Australian English in all app text.
 - No secrets or API keys in the repo. Use config files that are git-ignored.

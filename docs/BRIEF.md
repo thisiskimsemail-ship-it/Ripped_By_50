@@ -14,7 +14,7 @@ Kim made these calls while Stage 1 was being built. Where they differ from the s
 - **Group chat** added to Stage 1: one live conversation per group, with photos.
 - **Two photo walls** added to Stage 1: the **Sweaty wall** (every session photo) and the **Fit Check wall** (outfit photos, posted on purpose, never prompted).
 - **Evening reminders** (6pm and 8pm, roast level respected) moved forward from Stage 2 into Stage 1.
-- **Open question:** who appears at milestones and celebrations. Coach Chet, or the mascots Flip and Rep from DESIGN.md, or both. Ask Kim before building the milestone screen.
+- **Coach Chet does it all**, including milestones and celebrations. The mascots Flip and Rep are dropped.
 
 ## 1. What we're building
 
@@ -112,7 +112,7 @@ These are recommendations. Confirm the stack with Kim before building, and flag 
 - Streak, rest-day passes, and never miss twice.
 - Quiet hours and mute.
 - Small confetti burst and streak flip animation when you log (see DESIGN.md).
-- Milestone celebration screen with Flip and Rep.
+- Milestone celebration screen with Coach Chet.
 
 ### Stage 2: make it stick
 - Sunday weekly plan, visible to the group, with day-of reminders.
@@ -126,7 +126,7 @@ These are recommendations. Confirm the stack with Kim before building, and flag 
 - Milestone badges (7, 30, 50 and 100-day streaks; first 5 km).
 - A reward each person sets in advance for week 4.
 - Celebrations for winning the week, the friend's milestones and comebacks (see DESIGN.md).
-- **Hall of Fame and eras.** Unlockable eras, each with a theme, a trading card of the group and costumed versions of Flip and Rep. Locked cards show as silhouettes with a hint. Eras and triggers: 80s Neon Aerobics (first log), 70s Stadium (14-day streak), Beach Gym (10 whole-foods days), Strongman Circus (weights session over 30 minutes), 8-Bit Arcade (a full week of daily logs), 90s Step Class (first shared session), Y2K Chrome (50-day streak), Space Walk (10 km run in total), Gold Medal Podium (finish the season). Card images are made by Kim in ChatGPT using `docs/design/CARD_PROMPTS.md` and stay private to the group.
+- **Hall of Fame and eras.** Unlockable eras, each with a theme, a trading card of the group, and Chet's lines to match the era. Locked cards show as silhouettes with a hint. Eras and triggers: 80s Neon Aerobics (first log), 70s Stadium (14-day streak), Beach Gym (10 whole-foods days), Strongman Circus (weights session over 30 minutes), 8-Bit Arcade (a full week of daily logs), 90s Step Class (first shared session), Y2K Chrome (50-day streak), Space Walk (10 km run in total), Gold Medal Podium (finish the season). Card images are made by Kim in ChatGPT using `docs/design/CARD_PROMPTS.md` and stay private to the group.
 - **Hidden easter eggs.** Sunrise mode (log before 6am), Christmas Day tinsel, New Year's Day fireworks, tapping the wordmark five times, "Synchronised" badge when two friends log in the same minute, and a "Hardcore" badge for logging on a rainy day.
 
 ### Stage 3: personal goals and the long game
