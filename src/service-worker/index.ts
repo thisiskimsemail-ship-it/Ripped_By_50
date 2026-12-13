@@ -1,5 +1,6 @@
 // Keeps the app opening offline. Built files are cached on install; pages are
-// fetched fresh when there's reception and served from cache when there isn't.
+// always fetched fresh when there's reception (so updates appear at once) and
+// served from cache when there isn't.
 // It also shows push notifications and opens the app when one is tapped.
 
 import { assets, immutable, prerendered } from '$app/manifest';
@@ -39,7 +40,10 @@ sw.addEventListener('fetch', (event) => {
 	if (url.origin !== sw.location.origin) return;
 
 	// Built assets never change for a given version: cache first.
-	if (ASSETS.includes(url.pathname)) {
+	// Pages are different: always ask the network first, so a new version of
+	// the app shows up straight away. The saved copy is only for when there's
+	// no reception.
+	if (request.mode !== 'navigate' && ASSETS.includes(url.pathname)) {
 		event.respondWith(caches.match(url.pathname).then((hit) => hit ?? fetch(request)));
 		return;
 	}
@@ -53,7 +57,7 @@ sw.addEventListener('fetch', (event) => {
 				if (response.ok && response.type === 'basic') cache.put(request, response.clone());
 				return response;
 			} catch {
-				const hit = (await cache.match(request)) ?? (await cache.match(HOME));
+				const hit = (await cache.match(request)) ?? (await caches.match(url.pathname)) ?? (await cache.match(HOME));
 				if (hit) return hit;
 				throw new Error('Offline and not cached');
 			}
