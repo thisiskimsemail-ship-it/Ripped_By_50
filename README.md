@@ -132,6 +132,14 @@ A website can't read Apple Health, so each person's iPhone sends workouts with a
 - No double counting: the same workout sent twice is saved once, and one already logged by hand (same day and type, similar length) is skipped. Rules are in `supabase/functions/_shared/health.ts`, tested by `src/lib/health-rules.test.ts`.
 - The group hears about a Health workout at most once per person per day.
 
+### Hosting (Vercel)
+
+The live app is at https://rippedby50.vercel.app, on Vercel's free Hobby plan.
+
+- Vercel rebuilds the live site every time `main` changes on GitHub.
+- The three `PUBLIC_` settings from `.env` are set in Vercel under Settings → Environment Variables (Production). They're built into the app, so a change there needs a redeploy.
+- Supabase → Authentication → URL Configuration lists the live address (Site URL and a redirect URL) so sign-in can return to it. `http://localhost:5173/**` stays for local work.
+
 ### Google sign-in (once)
 
 Google Cloud is free for this. No billing account is needed.

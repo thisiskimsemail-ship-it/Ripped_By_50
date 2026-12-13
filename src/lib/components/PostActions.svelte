@@ -1,17 +1,18 @@
 <!-- Reactions and comments under a post (a session, check-in or fit check). -->
 <script lang="ts">
 	import { app } from '#lib/app-state.svelte.ts';
+	import Avatar from '#lib/components/Avatar.svelte';
 	import { REACTION_KINDS, REACTION_LABELS, social, targetKey, type Target } from '#lib/social.svelte.ts';
 
 	let { target }: { target: Target } = $props();
 
 	const reactions = $derived(social.reactionsByTarget.get(targetKey(target)) ?? []);
 	const comments = $derived(social.commentsByTarget.get(targetKey(target)) ?? []);
-	let open = $state(false);
 	let draft = $state('');
 	let sending = $state(false);
 	let failed = $state(false);
 
+	const photoOf = (id: string) => app.members.find((m) => m.user_id === id)?.profile.photo_path ?? null;
 	const nameOf = (id: string) => (id === app.userId ? 'You' : (app.members.find((m) => m.user_id === id)?.profile.display_name ?? 'Someone'));
 
 	async function send(e: SubmitEvent) {
@@ -46,32 +47,30 @@
 			{#if who.length}<span>{who.length}</span>{/if}
 		</button>
 	{/each}
-	<button type="button" class="react" aria-expanded={open} onclick={() => (open = !open)}>
-		Reply{#if comments.length}<span>{comments.length}</span>{/if}
-	</button>
 </div>
 
-{#if comments.length || open}
-	<div class="thread">
-		{#each comments as c (c.id)}
-			<p class="comment">
+<div class="thread">
+	{#if comments.length}
+		<h3 class="label">{comments.length === 1 ? '1 comment' : `${comments.length} comments`}</h3>
+	{/if}
+	{#each comments as c (c.id)}
+		<div class="comment">
+			<Avatar name={nameOf(c.user_id)} path={photoOf(c.user_id)} size={28} />
+			<p>
 				<strong>{nameOf(c.user_id)}</strong>
 				{c.body}
-				{#if c.user_id === app.userId}
-					<button type="button" class="del" aria-label="Delete your comment" onclick={() => social.deleteComment(c.id)}>×</button>
-				{/if}
 			</p>
-		{/each}
-		{#if open}
-			<form onsubmit={send}>
-				<!-- svelte-ignore a11y_autofocus -->
-				<input class="input" bind:value={draft} maxlength="500" placeholder="Say something nice. Or cheeky." aria-label="Your comment" autofocus />
-				<button type="submit" class="send" disabled={sending || !draft.trim()}>Send</button>
-			</form>
-			{#if failed}<p class="error">That didn't send. Check your connection and try again.</p>{/if}
-		{/if}
-	</div>
-{/if}
+			{#if c.user_id === app.userId}
+				<button type="button" class="del" aria-label="Delete your comment" onclick={() => social.deleteComment(c.id)}>×</button>
+			{/if}
+		</div>
+	{/each}
+	<form onsubmit={send}>
+		<input class="input" bind:value={draft} maxlength="500" placeholder="Add a comment…" aria-label="Add a comment" enterkeyhint="send" />
+		<button type="submit" class="send" disabled={sending || !draft.trim()}>Send</button>
+	</form>
+	{#if failed}<p class="error" role="alert">That didn't send. Check your connection and try again.</p>{/if}
+</div>
 
 <style>
 	.actions {
@@ -108,8 +107,19 @@
 		flex-direction: column;
 		gap: 8px;
 	}
-	.comment {
+	h3 {
 		margin: 0;
+	}
+	.comment {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+	}
+	.comment p {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		padding-top: 3px;
 		font-size: 0.9375rem;
 		overflow-wrap: anywhere;
 	}
@@ -127,7 +137,7 @@
 		color: var(--muted);
 		font-size: 1.125rem;
 		line-height: 1;
-		padding: 0 6px;
+		padding: 4px 6px;
 		cursor: pointer;
 	}
 	form {
