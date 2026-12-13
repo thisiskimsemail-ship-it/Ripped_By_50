@@ -470,6 +470,16 @@
     // },
   },
 
+  // Per-function settings.
+  "functions": {
+    // Apple Health import. An Apple Shortcut can't sign in, so Supabase's own
+    // sign-in check is off for this one function. It checks each person's
+    // private key itself (see supabase/functions/health/index.ts).
+    "health": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

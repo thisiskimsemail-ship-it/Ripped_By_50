@@ -100,7 +100,7 @@
 			{@const a = item.a}
 			<article class="post">
 				<div class="meta">
-					<span>{nameOf(a.user_id)} · {TYPE_LABELS[a.type]}</span>
+					<span>{nameOf(a.user_id)} · {TYPE_LABELS[a.type]}{a.source === 'health' ? ' · From watch' : ''}</span>
 					<span class="when">{a.date === localDateOf(new Date(a.created_at), app.profile?.time_zone) ? timeLabel(a.created_at) : dayLabel(a.date)}</span>
 				</div>
 				{#if a.photo_path}<Photo path={a.photo_path} alt={`${nameOf(a.user_id)}'s session photo`} />{/if}

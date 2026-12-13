@@ -265,6 +265,24 @@ def main():
     check("nobody writes to the sent list", fails("insert into public.notifications_sent (key) values ('x')", kim))
     check("signed-out visitors see no phones", "ERROR" in sql("select count(*) from public.push_subscriptions", "", role="anon"))
 
+    print("\nApple Health link")
+    key1 = rows("select public.create_health_link()", kim)[0]
+    check("Kim gets a long key", len(key1) == 64)
+    check("the key itself isn't stored", rows(f"select count(*) from public.health_links where token_hash = '{key1}'", None) == ["0"])
+    check("Kim sees when her link was made", rows("select count(*) from public.health_links where created_at is not null", kim) == ["1"])
+    check("...but can't read the stored hash", fails("select token_hash from public.health_links", kim))
+    check("Kate can't see Kim's link", rows("select count(*) from public.health_links", kate) == ["0"])
+    hash1 = rows("select token_hash from public.health_links", None)[0]
+    key2 = rows("select public.create_health_link()", kim)[0]
+    hash2 = rows("select token_hash from public.health_links", None)
+    check("a new key replaces the old one", key2 != key1 and hash2 != [hash1] and len(hash2) == 1)
+    check("nobody can write a link directly", fails(f"insert into public.health_links (user_id, token_hash) values ('{kate}', 'x')", kate))
+    sql("delete from public.health_links", kate)
+    check("Kate can't turn off Kim's link", rows("select count(*) from public.health_links", kim) == ["1"])
+    sql("delete from public.health_links", kim)
+    check("Kim can turn hers off", rows("select count(*) from public.health_links", kim) == ["0"])
+    check("signed-out visitors can't make a key", "ERROR" in sql("select public.create_health_link()", "", role="anon"))
+
     print("\nPreset photos")
     sql("insert into public.preset_photos (email, kind, path) values ('c@x','avatar','kate.jpg'),"
         "('k@x','avatar','kim.jpg'),('k@x','banner','banner.jpg');"

@@ -116,6 +116,22 @@ Push notifications need a key pair: a public half the app uses, and a private ha
 
 How it works: after a session, reaction or comment is saved, the app tells the `notify` function (`supabase/functions/notify`). The function checks the row itself, picks who in the group should hear, skips anyone muted or in quiet hours, and sends each thing once. The wording and quiet-hours rules live in `supabase/functions/_shared/rules.ts` and are covered by `src/lib/notify-rules.test.ts`.
 
+### Apple Health (step 7)
+
+A website can't read Apple Health, so each person's iPhone sends workouts with an Apple Shortcut.
+
+- In the app: **Me → Apple Health** makes a private key (shown once) and lists the Shortcut steps.
+- The Shortcut posts to the `health` function (`supabase/functions/health`). Upload it with:
+
+  ```bash
+  npx supabase functions deploy health --remote=lwpghlojlcuyykjjrnsk
+  ```
+
+- A Shortcut can't sign in, so Supabase's sign-in check is off for this one function (`supabase/config.jsonc`). The function checks the private key itself. Only a scrambled copy of the key is stored.
+- Only workouts are accepted: type, start, duration, distance. No weight.
+- No double counting: the same workout sent twice is saved once, and one already logged by hand (same day and type, similar length) is skipped. Rules are in `supabase/functions/_shared/health.ts`, tested by `src/lib/health-rules.test.ts`.
+- The group hears about a Health workout at most once per person per day.
+
 ### Google sign-in (once)
 
 Google Cloud is free for this. No billing account is needed.

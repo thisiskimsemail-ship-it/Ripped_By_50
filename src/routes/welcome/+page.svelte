@@ -134,6 +134,10 @@
 
 	{#if !firstTime}
 		<NotificationSettings />
+		<a class="panel health-link" href="/health">
+			<span class="label">Apple Health</span>
+			<span>Send your watch workouts here automatically.</span>
+		</a>
 		<button class="text-button signout" onclick={() => app.signOut()}>Sign out</button>
 	{/if}
 </Screen>
@@ -163,5 +167,12 @@
 	.signout {
 		align-self: center;
 		color: var(--muted);
+	}
+	.health-link {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		color: inherit;
+		text-decoration: none;
 	}
 </style>
