@@ -5,6 +5,7 @@
 // have they done ten minutes today, are they resting, are they muted or in
 // quiet hours. Each reminder is sent at most once.
 //
+// On Monday at 9am it announces the week's side quest.
 // It also sends the "gone quiet for two days" messages at 9am: one to the
 // person, and one to each friend in their group.
 //
@@ -26,6 +27,7 @@ import {
 	shouldNotify,
 	type Roast
 } from '../_shared/rules.ts';
+import { mondayOf, questForWeek, questStart } from '../_shared/quests.ts';
 import { deliver, setUpPush } from '../_shared/send.ts';
 
 const json = (body: unknown, status = 200) =>
@@ -86,10 +88,27 @@ Deno.serve(async (req) => {
 	const nineAm = (zone: string) => dueNudge(now, zone, QUIET_CHECK_TIME, QUIET_CHECK_TIME) !== null;
 	const awake = (people ?? []).filter((p) => nineAm(p.time_zone) && shouldNotify(p, now));
 	let quiet = 0;
+	let quests = 0;
 	if (awake.length) {
 		const { data: members } = await admin.from('group_members').select('group_id, user_id');
 		const { data: seasons } = await admin.from('seasons').select('group_id, start_date, end_date');
 		const { data: everyone } = await admin.from('profiles').select('id, display_name, time_zone');
+
+		// Monday morning: Chet sets this week's side quest.
+		for (const p of awake) {
+			const today = localDay(now, p.time_zone || 'Australia/Melbourne');
+			if (mondayOf(today) !== today) continue;
+			const groups = (members ?? []).filter((m) => m.user_id === p.id).map((m) => m.group_id);
+			const season = (seasons ?? []).find((s) => groups.includes(s.group_id) && s.start_date <= today && today <= s.end_date);
+			const q = questForWeek(season, today);
+			if (!q) continue;
+			const solo = !(members ?? []).some((m) => groups.includes(m.group_id) && m.user_id !== p.id);
+			const { error: dup } = await admin.from('notifications_sent').insert({ key: `quest-start:${p.id}:${q.weekStart}` });
+			if (!dup) {
+				quests++;
+				sent += await deliver(admin, p.id, questStart(q.quest, { solo, weekStart: q.weekStart }));
+			}
+		}
 
 		for (const person of everyone ?? []) {
 			const zone = person.time_zone || 'Australia/Melbourne';
@@ -126,5 +145,5 @@ Deno.serve(async (req) => {
 			}
 		}
 	}
-	return json({ checked: people?.length ?? 0, due, quiet, sent });
+	return json({ checked: people?.length ?? 0, due, quiet, quests, sent });
 });

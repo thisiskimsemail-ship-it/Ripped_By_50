@@ -6,6 +6,7 @@
 //   { kind: 'comment', id }            -> tells the post's owner
 //   { kind: 'message', id }            -> tells the rest of the group (chat)
 //   { kind: 'milestone', days }      -> tells the rest of the group ("Tell Kate")
+//   { kind: 'quest' }                  -> tells the rest of the group this week's side quest is done
 //   { kind: 'test' }                   -> sends a test to the caller's own phones
 //
 // It never trusts the caller. It looks the row up itself, checks the caller
@@ -16,7 +17,8 @@
 // Also needs VAPID_PUBLIC_KEY and VAPID_SUBJECT (a mailto: or https: contact).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { COACH, chatKey, chatMessage, commented, friendLogged, reacted, shouldNotify, type Push, friendMilestone, MILESTONE_DAYS } from '../_shared/rules.ts';
+import { COACH, chatKey, chatMessage, commented, friendLogged, reacted, shouldNotify, type Push, friendMilestone, MILESTONE_DAYS, localDay } from '../_shared/rules.ts';
+import { questDone, questForWeek } from '../_shared/quests.ts';
 import { deliver, groupmates, setUpPush, tell } from '../_shared/send.ts';
 
 const cors = {
@@ -65,7 +67,7 @@ Deno.serve(async (req) => {
 		return json({ sent });
 	}
 
-	const { data: me } = await admin.from('profiles').select('display_name').eq('id', caller).single();
+	const { data: me } = await admin.from('profiles').select('display_name, time_zone').eq('id', caller).single();
 	const name = me?.display_name || 'Someone';
 	const n = Math.floor(Math.random() * 1000);
 
@@ -134,6 +136,18 @@ Deno.serve(async (req) => {
 		key = `milestone:${caller}:${days}:${new Date().toISOString().slice(0, 10)}`;
 		recipients = await groupmates(admin, caller);
 		build = (gentle) => friendMilestone({ name, days, gentle }, n);
+	} else if (input.kind === 'quest') {
+		// The server works out which quest is on. It is sent once per group per week.
+		const today = localDay(new Date(), me?.time_zone || 'Australia/Melbourne');
+		const { data: mine } = await admin.from('group_members').select('group_id').eq('user_id', caller);
+		const groups = (mine ?? []).map((g) => g.group_id);
+		const { data: seasons } = groups.length ? await admin.from('seasons').select('group_id, start_date, end_date').in('group_id', groups) : { data: [] };
+		const season = (seasons ?? []).find((s) => s.start_date <= today && today <= s.end_date);
+		const q = questForWeek(season, today);
+		if (!season || !q) return json({ sent: 0, skipped: 'no quest' });
+		key = `quest-done:${season.group_id}:${q.weekStart}`;
+		recipients = await groupmates(admin, caller);
+		build = () => questDone(q.quest, { weekStart: q.weekStart });
 	} else if (input.kind === 'comment' && typeof input.id === 'string' && UUID.test(input.id)) {
 		const { data: c } = await admin.from('comments').select('id, user_id, owner_id, body').eq('id', input.id).maybeSingle();
 		if (!c || c.user_id !== caller) return json({ error: 'Not found' }, 404);

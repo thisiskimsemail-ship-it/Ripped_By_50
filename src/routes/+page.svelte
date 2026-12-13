@@ -18,6 +18,9 @@
 	import { ACTIVE_DAY_MINUTES, computeStreak, milestoneHits, milestoneReached, minutesByDay } from '#lib/core/streak.ts';
 	import Celebration from '#lib/components/Celebration.svelte';
 	import Confetti from '#lib/components/Confetti.svelte';
+	import QuestCard from '#lib/components/QuestCard.svelte';
+	import { groupTargets, questProgressFor } from '#lib/quest-data.svelte.ts';
+	import { questForWeek } from '../../supabase/functions/_shared/quests.ts';
 	import { announce } from '#lib/push.svelte.ts';
 	import { social } from '#lib/social.svelte.ts';
 	import { logs, TYPE_LABELS } from '#lib/logs.svelte.ts';
@@ -28,7 +31,9 @@
 	import { DEFAULT_TARGETS, targetsFor, toTargets, type TargetRow } from '#lib/targets.ts';
 	import { onMount } from 'svelte';
 
-	const today = $derived(localDateOf(new Date(), app.profile?.time_zone));
+	// While developing: /?day=2026-12-16 shows Home as it would look on that day.
+	const previewDay = import.meta.env.DEV ? page.url.searchParams.get('day') : null;
+	const today = $derived(previewDay ?? localDateOf(new Date(), app.profile?.time_zone));
 	const season = $derived(app.season);
 	const seasonLabel = $derived.by(() => {
 		if (!season) return '';
@@ -70,19 +75,11 @@
 
 	// ---- This week, side by side ------------------------------------------------
 	// Everyone's week against their OWN targets. The percentage is the score.
-	let targetRows = $state<(TargetRow & { user_id: string })[]>([]);
-	const memberIds = $derived(app.members.map((m) => m.user_id).join(','));
 	$effect(() => {
-		if (!memberIds) return;
-		void supabase
-			.from('weekly_targets')
-			.select('user_id, week_start, active_days, long_sessions, whole_food_days')
-			.in('user_id', memberIds.split(','))
-			.then(({ data }) => (targetRows = data ?? []));
+		if (app.members.length) void groupTargets.load();
 	});
 	function weekFor(userId: string) {
-		const row = targetsFor(targetRows.filter((r) => r.user_id === userId), today);
-		const targets = row ? toTargets(row) : DEFAULT_TARGETS;
+		const targets = groupTargets.for(userId, today);
 		const start = weekStart(today);
 		const inWeek = (d: LocalDate) => d >= start && d <= addDays(start, 6);
 		const streak = userId === app.userId && mine ? mine : streakFor(userId);
@@ -251,6 +248,20 @@
 		toast = `Clap sent to ${f.name}.`;
 	}
 
+	// ---- Side quest ---------------------------------------------------------------
+	const quest = $derived(questForWeek(season, today));
+	const questProgress = $derived(quest ? questProgressFor(quest.quest.id, quest.weekStart) : null);
+	$effect(() => {
+		// The first time this phone sees the quest finished: confetti, and tell the others.
+		if (!quest || !questProgress?.done || !logs.loaded || !social.loaded || !app.userId) return;
+		const key = `${quest.quest.id}:${quest.weekStart}`;
+		if (remember.get('quest') === key) return;
+		remember.set('quest', key);
+		if (!milestone) burst = true;
+		toast = quest.quest.done;
+		announce({ kind: 'quest' });
+	});
+
 	async function toggleRest() {
 		const on = !restToday;
 		await logs.setRestDay(today, on);
@@ -378,6 +389,16 @@
 				<p>The team goal adds up everyone's active days for the season.</p>
 			</details>
 		</section>
+	{/if}
+
+	{#if quest && questProgress}
+		<QuestCard
+			quest={quest.quest}
+			week={quest.week}
+			progress={questProgress}
+			solo={app.members.length < 2}
+			nameOf={(id) => (id === app.userId ? 'You' : (app.members.find((m) => m.user_id === id)?.profile.display_name ?? 'Someone'))}
+		/>
 	{/if}
 
 	{#if season}

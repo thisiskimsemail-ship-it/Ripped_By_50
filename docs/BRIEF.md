@@ -117,6 +117,7 @@ These are recommendations. Confirm the stack with Kim before building, and flag 
 ### Stage 2: make it stick
 - Sunday weekly plan, visible to the group, with day-of reminders.
 - Escalating nudges: gentle at 6pm, cheekier at 8pm if not logged (times adjustable).
+- **This week, side by side** (built): Home shows each person's percentage of their own weekly targets next to their friends', with one line from Chet on where the week stands. Points are worked out but not shown.
 - Sunday recap card: who won the week, streaks, team progress, best photo, who owes coffee. Easy to screenshot.
 - Busy week mode and tough week switch.
 - Slow start target guidance.
@@ -127,6 +128,7 @@ These are recommendations. Confirm the stack with Kim before building, and flag 
 - A reward each person sets in advance for week 4.
 - Celebrations for winning the week, the friend's milestones and comebacks (see DESIGN.md).
 - **Hall of Fame and eras.** Unlockable eras, each with a theme, a trading card of the group, and Chet's lines to match the era. Locked cards show as silhouettes with a hint. Eras and triggers: 80s Neon Aerobics (first log), 70s Stadium (14-day streak), Beach Gym (10 whole-foods days), Strongman Circus (weights session over 30 minutes), 8-Bit Arcade (a full week of daily logs), 90s Step Class (first shared session), Y2K Chrome (50-day streak), Space Walk (10 km run in total), Gold Medal Podium (finish the season). Card images are made by Kim in ChatGPT using `docs/design/CARD_PROMPTS.md` and stay private to the group.
+- **Side quests from Coach Chet** (Kim's decision, 13 December 2026; built). One small, optional quest a week for the whole group, set each Monday of the season and checked automatically from the logs. Mostly won together. A finished quest earns a badge in the quest log and nothing else: it never changes the weekly percentage, and an unfinished quest gets no comment. Quests are about showing up, never bodies or what anyone ate; they never compare fitness; and they never ask for a fit check. The list is in `supabase/functions/_shared/quests.ts`.
 - **Hidden easter eggs.** Sunrise mode (log before 6am), Christmas Day tinsel, New Year's Day fireworks, tapping the wordmark five times, "Synchronised" badge when two friends log in the same minute, and a "Hardcore" badge for logging on a rainy day.
 
 ### Stage 3: personal goals and the long game
