@@ -87,6 +87,29 @@ Deno.serve(async (req) => {
 		sent += await deliver(admin, p.id, nudge({ which, roast: (occasionOn(today) ? 'off' : p.roast_level) as Roast, date: today, toughWeek: isGentle({ ...p, roast_level: null }, now) }, Math.floor(Math.random() * 1000)), { keep: false });
 	}
 
+	// ---- The morning a season starts: Chet opens it --------------------------------
+	// From 8am on the first day (each person's own clock), an hour before the
+	// side quest. In the chat once per group, and a notification each. The chat
+	// post puts it under everyone's bell. Sent once; a later run the same day
+	// catches anyone who was in quiet hours at 8.
+	const SEASON_OPEN_TIME = '08:00';
+	const opening = (people ?? []).filter((p) => dueNudge(now, p.time_zone, SEASON_OPEN_TIME, SEASON_OPEN_TIME, 16 * 60) !== null && shouldNotify(p, now));
+	if (opening.length) {
+		const { data: members } = await admin.from('group_members').select('group_id, user_id');
+		const { data: seasons } = await admin.from('seasons').select('group_id, name, team_goal_days, start_date, end_date');
+		for (const p of opening) {
+			const today = localDay(now, p.time_zone || 'Australia/Melbourne');
+			const groups = (members ?? []).filter((m) => m.user_id === p.id).map((m) => m.group_id);
+			const season = (seasons ?? []).find((s) => groups.includes(s.group_id) && s.start_date === today);
+			if (!season) continue;
+			const solo = !(members ?? []).some((m) => m.group_id === season.group_id && m.user_id !== p.id);
+			const push = seasonStart({ name: season.name, days: season.team_goal_days, solo, startDate: season.start_date }, season.team_goal_days);
+			await chetSays(admin, season.group_id, `season-start:${season.group_id}:${season.start_date}`, push.body, { url: push.url });
+			const { error: dup } = await admin.from('notifications_sent').insert({ key: `season-start:${p.id}:${season.start_date}` });
+			if (!dup) sent += await deliver(admin, p.id, push, { keep: false });
+		}
+	}
+
 	// ---- Gone quiet for two days ---------------------------------------------
 	// At 9am (each person's own clock): a gentle word to anyone whose last two
 	// days were both missed, and a heads-up to their friends. Once per stretch.
@@ -98,20 +121,6 @@ Deno.serve(async (req) => {
 		const { data: members } = await admin.from('group_members').select('group_id, user_id');
 		const { data: seasons } = await admin.from('seasons').select('group_id, name, team_goal_days, start_date, end_date');
 		const { data: everyone } = await admin.from('profiles').select('id, display_name, time_zone, tough_week_until');
-
-		// The morning a season starts: Chet opens it. In the chat once per group,
-		// and a notification each. (The chat post puts it under everyone's bell.)
-		for (const p of awake) {
-			const today = localDay(now, p.time_zone || 'Australia/Melbourne');
-			const groups = (members ?? []).filter((m) => m.user_id === p.id).map((m) => m.group_id);
-			const season = (seasons ?? []).find((s) => groups.includes(s.group_id) && s.start_date === today);
-			if (!season) continue;
-			const solo = !(members ?? []).some((m) => m.group_id === season.group_id && m.user_id !== p.id);
-			const push = seasonStart({ name: season.name, days: season.team_goal_days, solo, startDate: season.start_date }, season.team_goal_days);
-			await chetSays(admin, season.group_id, `season-start:${season.group_id}:${season.start_date}`, push.body, { url: push.url });
-			const { error: dup } = await admin.from('notifications_sent').insert({ key: `season-start:${p.id}:${season.start_date}` });
-			if (!dup) sent += await deliver(admin, p.id, push, { keep: false });
-		}
 
 		// Monday morning: Chet sets this week's side quest.
 		for (const p of awake) {

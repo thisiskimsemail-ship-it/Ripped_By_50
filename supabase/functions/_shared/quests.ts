@@ -172,10 +172,10 @@ export function goalsReview(opts: { weekStart: string }, n: number): Push {
 
 /** The morning a season starts. Chet opens it, in the chat and as a notification. */
 export const SEASON_START = [
-	(name: string, days: number) => `${name} starts today. ${days} days each, ten minutes at a time. I am so proud of you already. Let's go.`,
-	(name: string, days: number) => `Good morning, team. ${name} is on. ${days} days each. Ten minutes makes a day count. I am in your corner for every one.`
+	(name: string, days: number) => `${name} starts today! ${days} days each, made from scratch, ten minutes at a time. I could not be prouder to be your coach. Let's go.`,
+	(name: string, days: number) => `Good morning, team. ${name} is on! ${days} days each, done properly, one day at a time. I am in your corner for every single one.`
 ] as const;
-export const SEASON_START_SOLO = (name: string, days: number) => `${name} starts today. ${days} days, ten minutes at a time. I am in your corner for every one. Let's go.`;
+export const SEASON_START_SOLO = (name: string, days: number) => `${name} starts today! ${days} days, made from scratch, ten minutes at a time. I am in your corner for every single one.`;
 
 export function seasonStart(opts: { name: string; days: number; solo: boolean; startDate: string }, n: number): Push {
 	const body = opts.solo ? SEASON_START_SOLO(opts.name, opts.days) : SEASON_START[Math.abs(Math.floor(n)) % SEASON_START.length](opts.name, opts.days);

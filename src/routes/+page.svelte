@@ -23,6 +23,7 @@
 	import { badgeUnlocks } from '#lib/badge-unlocks.svelte.ts';
 	import { chetNotes } from '#lib/chet-notes.svelte.ts';
 	import BadgeUnlock from '#lib/components/BadgeUnlock.svelte';
+	import SeasonOpening from '#lib/components/SeasonOpening.svelte';
 	import { OCCASION_LOGGED } from '#lib/coach.ts';
 	import { occasionOn } from '../../supabase/functions/_shared/rules.ts';
 	import { streakFor as sharedStreakFor, weekSummaryFor } from '#lib/week-data.svelte.ts';
@@ -259,6 +260,28 @@
 	const badgePreview = import.meta.env.DEV ? (page.url.searchParams.get('badge')?.split(':') ?? null) : null;
 	let badgePreviewOpen = $state(true);
 
+	// ---- The season opens ---------------------------------------------------------
+	// Three full-screen scenes from Chet, once per person, the first time they
+	// open the app in the season's first week. /?season=open previews it (dev).
+	let opening = $state(false);
+	const openingKey = $derived(app.userId && app.season ? `rb50:season-opened:${app.userId}:${app.season.start_date}` : null);
+	$effect(() => {
+		const s = app.season;
+		if (!s || !openingKey || previewDay) return;
+		if (import.meta.env.DEV && page.url.searchParams.get('season') === 'open') {
+			opening = true;
+			return;
+		}
+		if (today < s.start_date || today > addDays(s.start_date, 6)) return;
+		try {
+			if (localStorage.getItem(openingKey)) return;
+			localStorage.setItem(openingKey, '1');
+		} catch {
+			return; // Can't remember it was shown, so don't risk showing it every time.
+		}
+		opening = true;
+	});
+
 	// ---- From Chet: the bell ----------------------------------------------------
 	onMount(() => {
 		void chetNotes.load();
@@ -399,8 +422,18 @@
 	</div>
 </main>
 
+{#if opening && app.season}
+	<SeasonOpening
+		name={app.season.name}
+		days={app.season.team_goal_days}
+		firstDay={today === app.season.start_date}
+		people={app.members.map((m) => ({ name: m.user_id === app.userId ? 'You' : m.profile.display_name, photo: m.profile.photo_path }))}
+		quiet={toughWeekOn(today)}
+		onclose={() => (opening = false)}
+	/>
+{/if}
 {#if burst}<Confetti big={bigBurst} ondone={() => (burst = false)} />{/if}
-{#if !milestone && badgeUnlocks.queue.length}
+{#if !opening && !milestone && badgeUnlocks.queue.length}
 	{#key badgeUnlocks.queue[0].id}
 		<BadgeUnlock
 			id={badgeUnlocks.queue[0].id}

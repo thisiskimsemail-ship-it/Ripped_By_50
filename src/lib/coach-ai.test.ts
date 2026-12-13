@@ -339,3 +339,14 @@ describe('the Sunday goals prompt', () => {
 		});
 	});
 });
+
+import { OPENING, OPENING_QUOTE } from './season-opening.ts';
+
+describe('the season-opening screens', () => {
+	it("quotes Martha only in her own words, from Kim's list", () => {
+		expect(MARTHA_QUOTES).toContain(OPENING_QUOTE);
+	});
+	it("keeps Chet's lines inside the voice rules", () => {
+		for (const line of [OPENING.hype, OPENING.eachLine, OPENING.chet, OPENING.chetGentle, OPENING.scratch.join(' ')]) expect(checkLine(line, 300), line).toBe(line);
+	});
+});
