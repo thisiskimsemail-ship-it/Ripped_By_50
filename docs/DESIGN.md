@@ -83,7 +83,12 @@ A dark band under the header. A small pink "Breaking" tag, then scrolling news i
 ### Icons
 Simple line icons, 2px stroke, drawn as SVG. Never emoji.
 
-## 6. Mascots: Flip and Rep
+## 6. Characters
+
+### Coach Chet (the app's voice)
+Coach Chet, an original character with his own photo (`static/coach/chet.jpg`, made by Kim), is the voice of the app. He appears on the Home coach card and as the sender of reminders and friend-activity notifications. Show his photo in a circle with a pink neon edge. He is always presented as Chet and never linked to a real person.
+
+### Flip and Rep (mascots)
 
 Two original characters who carry the voice from `VOICE.md` at big moments. They are original designs. Never base them on, or make them look like, any real person.
 
@@ -94,7 +99,8 @@ Two original characters who carry the voice from `VOICE.md` at big moments. They
 | Role | The wit: dry, deadpan, understated | The heart: warm, proud, encouraging |
 | Example | "Seven days. Mildly impressive. Don't let it go to your head." | "A week ago this was just an idea. Proud of you. Same time tomorrow?" |
 
-- They appear together at milestones: Flip with the dry line, Rep with the warm one.
+- **Open question for Kim:** whether Flip and Rep appear at milestones, or Coach Chet does, or both. Ask before building the milestone screen.
+- If used, they appear together at milestones: Flip with the dry line, Rep with the warm one.
 - They gently bob (up and down 6px, 2.4 seconds).
 - Rep alone handles gentle moments (comebacks, tough week). Flip never roasts when the tough week switch is on.
 - Their lines follow every rule and the checklist in `VOICE.md`.
