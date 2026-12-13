@@ -59,9 +59,19 @@ const HALF_MARTHA_LINES = [
 
 export const REST_LINES = ['Rest day. Streak safe. Smart call.', 'Rest day. Part of the plan. Well played.'] as const;
 
-/** The line shown after logging a session. */
-export function loggedLine(opts: { minutes: number; streak: number; comeback: boolean }): string {
+// After a walk, for anyone who has told Chet their dog's name. The dog is
+// only ever pleased: never waiting, never let down.
+const DOG_WALK = [
+	(dog: string) => `Walk done. ${dog} is proud of you. So am I.`,
+	(dog: string) => `Walk logged. Good work, you and ${dog} both.`,
+	(dog: string) => `That's a walk in the book. Team ${dog} delivers again.`,
+	(dog: string) => `Walk done. Best part of ${dog}'s day, and a tick for yours.`
+] as const;
+
+/** The line shown after logging a session. `dog` is only passed for a walk. */
+export function loggedLine(opts: { minutes: number; streak: number; comeback: boolean; dog?: string | null }): string {
 	if (MILESTONE_LINES[opts.streak]) return MILESTONE_LINES[opts.streak];
+	if (opts.dog && !opts.comeback && Math.random() < 0.6) return pick(DOG_WALK)(opts.dog);
 	if (opts.comeback) return pick(COMEBACK);
 	if (opts.minutes < 16) return pick(MINIMUM);
 	if (opts.streak >= 3 && Math.random() < 0.5) return pick(STREAK)(opts.streak);

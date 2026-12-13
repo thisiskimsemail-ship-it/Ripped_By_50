@@ -19,7 +19,7 @@
 
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { ANGLES, AI_LINES_PER_DAY, AI_MODEL, AI_SAMPLES_PER_DAY, CHET_SYSTEM, checkLine, cleanFacts, factsText, plainName } from '../_shared/coach-ai.ts';
+import { ANGLES, AI_LINES_PER_DAY, AI_MODEL, AI_SAMPLES_PER_DAY, CHET_SYSTEM, checkLine, cleanFacts, dogNames, factsText, plainName } from '../_shared/coach-ai.ts';
 import { questForWeek } from '../_shared/quests.ts';
 import { isGentle, localDay, occasionOn } from '../_shared/rules.ts';
 
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
 
 	const { data: me } = await admin
 		.from('profiles')
-		.select('display_name, time_zone, roast_level, tough_week_until, ai_coach')
+		.select('display_name, time_zone, roast_level, tough_week_until, ai_coach, dog_name')
 		.eq('id', caller)
 		.single();
 	if (!me?.ai_coach) return json({ line: null, why: 'off' });
@@ -103,6 +103,10 @@ Deno.serve(async (req) => {
 		questName = questForWeek(season, today)?.quest.name ?? null;
 	}
 
+	// The dog comes up on walks, and now and then otherwise. Not every line.
+	const dog = dogNames(me.dog_name);
+	const dogNow = dog.length > 0 && (facts.todayTypes.includes('walk') ? Math.random() < 0.7 : Math.random() < 0.25);
+
 	const prompt = factsText({
 		facts,
 		name: plainName(me.display_name, 'the person'),
@@ -110,7 +114,8 @@ Deno.serve(async (req) => {
 		roast: me.roast_level === 'spicy' ? 'spicy' : 'mild',
 		questName,
 		friendNames,
-		angle: ANGLES[Math.floor(Math.random() * ANGLES.length)]
+		angle: ANGLES[Math.floor(Math.random() * ANGLES.length)],
+		dog: dogNow ? dog : undefined
 	});
 
 	let line: string | null = null;

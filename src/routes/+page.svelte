@@ -118,6 +118,7 @@
 
 	// ---- Me -------------------------------------------------------------------
 	const myToday = $derived(board.find((b) => b.me));
+	const dogName = $derived((app.profile?.dog_name ?? '').split(',')[0].trim() || null);
 	const myRecent = $derived(logs.activities.filter((a) => a.user_id === app.userId).slice(0, 5));
 	const restToday = $derived(myToday?.status === 'rest');
 	const canRest = $derived(myToday?.status === 'waiting' && (mine?.passesLeftThisWeek ?? 0) > 0);
@@ -162,7 +163,7 @@
 
 		if (justLogged) {
 			const latest = myRecent[0];
-			toast = occasion ? OCCASION_LOGGED[occasion] : loggedLine({ minutes: latest?.minutes ?? 30, streak: now, comeback });
+			toast = occasion ? OCCASION_LOGGED[occasion] : loggedLine({ minutes: latest?.minutes ?? 30, streak: now, comeback, dog: latest?.type === 'walk' ? dogName : null });
 			void goto('/', { replace: true, shallow: true });
 		}
 

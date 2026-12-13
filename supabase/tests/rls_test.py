@@ -327,6 +327,10 @@ def main():
     check("a stranger can't see it", rows(f"select tough_week_until from public.profiles where id = '{kim}'", stranger) == [])
 
     print("\nAI Coach Chet")
+    sql("update public.profiles set dog_name = 'Nala' where id = auth.uid()", kim)
+    check("Kim can tell Chet her dog's name", rows(f"select dog_name from public.profiles where id = '{kim}'", kim) == ["Nala"])
+    sql(f"update public.profiles set dog_name = 'Rex' where id = '{kate}'", kim)
+    check("...but can't name Kate's dog", rows(f"select dog_name from public.profiles where id = '{kate}'", kate) != ["Rex"])
     check("AI Chet is off until you switch it on", rows(f"select ai_coach from public.profiles where id = '{kim}'", kim) == ["f"])
     sql("update public.profiles set ai_coach = true where id = auth.uid()", kim)
     check("Kim can switch it on for herself", rows(f"select ai_coach from public.profiles where id = '{kim}'", kim) == ["t"])

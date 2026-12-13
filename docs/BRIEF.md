@@ -220,3 +220,5 @@ Design: follow [DESIGN.md](DESIGN.md), an 80s neon gym look with flip-clock scor
 - Exact Season 1 dates and team goal.
 - Stakes for the weekly result.
 - Kate's email for her invite.
+
+**Dogs (Kim's decision, 13 Dec 2026):** each person can give Coach Chet their dog's name on the Me screen (Kim: Nala; Kate: Nutmeg, also Nutty). Chet mentions the dog now and then, mostly after a walk. The dog is only ever pleased, never used as pressure.

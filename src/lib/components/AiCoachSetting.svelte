@@ -6,6 +6,22 @@
 
 	let on = $state(app.profile?.ai_coach ?? false);
 	let saveError = $state('');
+	let dog = $state(app.profile?.dog_name ?? '');
+	let dogSaved = $state(false);
+
+	async function saveDog() {
+		if (!app.userId) return;
+		const value = dog.trim().slice(0, 40) || null;
+		if (value === (app.profile?.dog_name ?? null)) return;
+		saveError = '';
+		const { error } = await supabase.from('profiles').update({ dog_name: value }).eq('id', app.userId);
+		if (error) {
+			saveError = "That didn't save. Check your connection and try again.";
+			return;
+		}
+		if (app.profile) app.profile.dog_name = value;
+		dogSaved = true;
+	}
 
 	async function save(next: boolean) {
 		if (!app.userId) return;
@@ -30,8 +46,13 @@
 	</label>
 	<p class="hint">
 		With this on, Chet's line on Home is written fresh by an AI service, using your name, sessions, streak and targets. Friends who have it on
-		may be mentioned by name. Never weight, photos or check-ins. With it off, nothing about you is sent and Chet uses his written lines.
+		may be mentioned by name, and so may your dog. Never weight, photos or check-ins. With it off, nothing about you is sent and Chet uses his written lines.
 	</p>
+	<label class="dog">
+		<span>Your dog's name (optional)</span>
+		<input class="input" type="text" maxlength="40" autocomplete="off" placeholder="Nutmeg, Nutty" bind:value={dog} onblur={saveDog} oninput={() => (dogSaved = false)} />
+	</label>
+	<p class="hint">Chet mentions your dog now and then, mostly after a walk. Add a nickname after a comma.{dogSaved ? ' Saved.' : ''}</p>
 	{#if saveError}<p class="error" role="alert">{saveError}</p>{/if}
 </section>
 
@@ -49,6 +70,12 @@
 		width: 22px;
 		height: 22px;
 		accent-color: var(--pink);
+	}
+	.dog {
+		display: grid;
+		gap: 6px;
+		margin-top: 16px;
+		font-weight: 600;
 	}
 	.hint {
 		margin: 8px 0 0;

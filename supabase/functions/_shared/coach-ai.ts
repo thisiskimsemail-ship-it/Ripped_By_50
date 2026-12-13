@@ -113,6 +113,15 @@ const STATUS_TEXT: Record<AiDayStatus, string> = {
 };
 
 /** The plain-English facts the model is given. Everything in it comes from cleanFacts. */
+/** "Nutmeg, Nutty" becomes ["Nutmeg", "Nutty"]. Letters only, two names at most. */
+export function dogNames(raw: string | null | undefined): string[] {
+	return (raw ?? '')
+		.split(',')
+		.map((n) => n.replace(/[^\p{L} '-]/gu, '').trim().slice(0, 16))
+		.filter(Boolean)
+		.slice(0, 2);
+}
+
 export function factsText(opts: {
 	facts: CoachFacts;
 	name: string;
@@ -123,6 +132,8 @@ export function factsText(opts: {
 	friendNames: Record<string, string>;
 	/** One of ANGLES, to keep the lines from all sounding alike. */
 	angle?: string;
+	/** The person's dog, when Chet may mention it this time. */
+	dog?: string[];
 }): string {
 	const { facts: f, name } = opts;
 	const weekday = WEEKDAYS[new Date(`${opts.date}T12:00:00Z`).getUTCDay()];
@@ -147,6 +158,7 @@ export function factsText(opts: {
 		if (!who) continue; // not in the group, or has AI Chet switched off
 		lines.push(`Friend ${who}: ${friend.percent}% of their own targets this week, streak ${friend.streak}, ${friend.movedToday ? 'has moved today' : 'has not logged yet today'}.`);
 	}
+	if (opts.dog?.length) lines.push(`${name}'s dog is called ${opts.dog[0]}${opts.dog[1] ? ` (also "${opts.dog[1]}")` : ''}. Mention the dog by name in this line.`);
 	if (opts.angle) lines.push(`This time: ${opts.angle}.`);
 	return lines.join('\n');
 }
@@ -167,6 +179,8 @@ How a line works: short and punchy. Say the real thing they did, then back them.
 - Sound like a person. Contractions. Fragments are good. Most lines have no nickname at all; "legend", "champ" or "mate" is a rare treat, not a habit.
 - Leave out the day of the week unless it is the point. Do not end lines with "same again tomorrow": find a fresh way to look ahead, or do not look ahead.
 - Speak straight to them as "you". Do not use their name. Speak as "I" if Chet appears at all.
+
+The dog: when the facts name the person's dog, bring the dog in warmly as a teammate, most naturally on a walk. The dog is only ever on their side: proud, happy, along for it. Never use the dog as pressure (no "the dog is waiting", no letting the dog down), and never give the dog a speech.
 
 By kind of day:
 - Done: celebrate it. Name what they did. Point at tomorrow or the streak.
