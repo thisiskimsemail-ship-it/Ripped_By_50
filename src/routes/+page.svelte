@@ -8,10 +8,8 @@
 	import { page } from '$app/state';
 	import { app, gentleNow, toughWeekOn } from '#lib/app-state.svelte.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
-	import Banner from '#lib/components/Banner.svelte';
 	import FlipNumber from '#lib/components/FlipNumber.svelte';
 	import Stripes from '#lib/components/Stripes.svelte';
-	import Ticker from '#lib/components/Ticker.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 	import { addDays, canLogFor, daysBetween, localDateOf, weekStart, type LocalDate } from '#lib/core/dates.ts';
 	import { summariseWeek } from '#lib/core/points.ts';
@@ -118,6 +116,7 @@
 
 	// ---- Me -------------------------------------------------------------------
 	const myToday = $derived(board.find((b) => b.me));
+	let weekOpen = $state(false);
 	const dogName = $derived((app.profile?.dog_name ?? '').split(',')[0].trim() || null);
 	const myRecent = $derived(logs.activities.filter((a) => a.user_id === app.userId).slice(0, 5));
 	const restToday = $derived(myToday?.status === 'rest');
@@ -291,14 +290,6 @@
 	}
 
 	const others = $derived(app.members.filter((m) => m.user_id !== app.userId));
-	const ticker = $derived.by(() => {
-		const items: string[] = [];
-		for (const b of board.filter((x) => !x.me && x.status === 'done')) items.push(`${b.profile.display_name} is in for today`);
-		if (mine && mine.current >= 2) items.push(`Your streak: ${mine.current} days`);
-		if (!others.length) items.push('Group of one. Invite someone');
-		items.push('Ten minutes counts. Every day');
-		return items;
-	});
 
 	function dayLabel(d: LocalDate) {
 		if (d === today) return 'Today';
@@ -312,11 +303,8 @@
 	<a class="label season" href="/group">{seasonLabel}</a>
 </header>
 <Stripes />
-<Ticker items={ticker} />
 
 <main>
-	<Banner path={app.group?.banner_path ?? null} />
-
 	{#if toast}
 		<button type="button" class="toast" onclick={() => (toast = '')} aria-live="polite">{toast}</button>
 	{/if}
@@ -382,6 +370,24 @@
 				<h2 class="label">This week</h2>
 				<a class="label link" href="/targets">Your targets</a>
 			</div>
+			<ul class="week-lines">
+				{#each weeks as w (w.id)}
+					<li class:me={w.me}>
+						<Avatar name={w.name} path={w.photo} size={28} />
+						<span class="who">{w.name}</span>
+						<span class="label run">Streak {w.streak}</span>
+						<span class="pct" aria-label={`${w.percent} percent of this week's targets`}>{w.percent}<span>%</span></span>
+					</li>
+				{/each}
+			</ul>
+			{#if standing}
+				<p class="standing"><span class="label">Coach Chet</span>{standing}</p>
+			{/if}
+			{#if recapLink}
+				<a class="text-button recap-link" href="/recap">{recapLink}</a>
+			{/if}
+			<details class="more" bind:open={weekOpen}>
+			<summary class="label">{weekOpen ? 'Hide the detail' : 'See the detail'}</summary>
 			<div class="weeks" class:solo={weeks.length === 1} class:many={weeks.length > 2}>
 				{#each weeks as w (w.id)}
 					<div class="col" class:me={w.me}>
@@ -403,17 +409,12 @@
 					</div>
 				{/each}
 			</div>
-			{#if standing}
-				<p class="standing"><span class="label">Coach Chet</span>{standing}</p>
-			{/if}
-			{#if recapLink}
-				<a class="text-button recap-link" href="/recap">{recapLink}</a>
-			{/if}
-			<details class="how">
-				<summary class="label">How this works</summary>
+				<div class="how">
+				<p class="label works">How this works</p>
 				<p>Your streak is days in a row with ten minutes or more. A rest day keeps it going.</p>
 				<p>The percentage is how far you are through your own weekly targets. Everyone sets their own, so it measures showing up, not who did more.</p>
 				<p>The team goal adds up everyone's active days for the season.</p>
+				</div>
 			</details>
 		</section>
 	{/if}
@@ -611,6 +612,47 @@
 		text-decoration: none;
 		color: var(--yellow);
 	}
+	.week-lines {
+		list-style: none;
+		margin: 10px 0 0;
+		padding: 0;
+		display: grid;
+		gap: 8px;
+	}
+	.week-lines li {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.week-lines .who {
+		flex: 1;
+		min-width: 0;
+		font-weight: 600;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.week-lines .run {
+		margin: 0;
+	}
+	.week-lines .pct {
+		min-width: 3.2em;
+		text-align: right;
+		font-family: var(--font-display, var(--font-head));
+		font-size: 1.5rem;
+		line-height: 1;
+	}
+	.week-lines .pct span {
+		font-size: 0.75rem;
+		color: var(--muted);
+	}
+	.week-lines li.me .pct {
+		color: var(--yellow);
+	}
+	.works {
+		margin: 14px 0 6px;
+		color: var(--muted);
+	}
 	.weeks {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -718,10 +760,10 @@
 	.standing .label {
 		color: var(--yellow);
 	}
-	.how {
+	.more {
 		margin-top: 12px;
 	}
-	.how summary {
+	.more summary {
 		cursor: pointer;
 		color: var(--cyan);
 		min-height: var(--tap);

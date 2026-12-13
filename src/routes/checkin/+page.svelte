@@ -19,6 +19,10 @@
 	const date: LocalDate = asked && recent.includes(asked) ? asked : today;
 	const dayName = date === today ? 'today' : date === recent[1] ? 'yesterday' : new Date(`${date}T12:00:00`).toLocaleDateString('en-AU', { weekday: 'long' });
 
+	// Arriving straight from logging a session: finishing goes on to the celebration.
+	const afterLog = page.url.searchParams.get('after') === 'log';
+	const home = afterLog ? '/?logged=1' : '/';
+
 	const existing = logs.checkIns.find((c) => c.user_id === app.userId && c.date === date);
 	let energy = $state<number | null>(existing?.energy ?? null);
 	let wholeFoods = $state<WholeFoods | null>(existing?.whole_foods ?? null);
@@ -56,7 +60,8 @@
 	}
 </script>
 
-<Screen title="Check-in" back="/">
+<Screen title="Check-in" back={home}>
+	{#if afterLog}<p class="logged">Session logged. Two quick taps while you're here.</p>{/if}
 	<section class="q">
 		<h2 class="label" id="energy">Energy {dayName}</h2>
 		<div class="scale" role="radiogroup" aria-labelledby="energy">
@@ -95,11 +100,22 @@
 	<p class="line" aria-live="polite">{line}</p>
 
 	<div class="cta">
-		<NeonButton type="button" onclick={() => goto('/', { replace: true })}>Done</NeonButton>
+		{#if afterLog && energy === null && wholeFoods === null}
+			<button type="button" class="text-button skip" onclick={() => goto(home, { replace: true })}>Skip for now</button>
+		{/if}
+		<NeonButton type="button" onclick={() => goto(home, { replace: true })}>Done</NeonButton>
 	</div>
 </Screen>
 
 <style>
+	.logged {
+		margin: 0 0 4px;
+		font-weight: 600;
+		color: var(--cyan);
+	}
+	.skip {
+		align-self: center;
+	}
 	.q {
 		display: flex;
 		flex-direction: column;

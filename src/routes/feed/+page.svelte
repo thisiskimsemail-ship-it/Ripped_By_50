@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import { app } from '#lib/app-state.svelte.ts';
+	import FeedFilter from '#lib/components/FeedFilter.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import PostActions from '#lib/components/PostActions.svelte';
 	import Stripes from '#lib/components/Stripes.svelte';
@@ -77,12 +78,13 @@
 	<span class="live" class:on={social.live}><i></i>{social.live ? 'Live' : 'Offline'}</span>
 </header>
 <Stripes />
+<FeedFilter current="all" />
 
 <main>
 	{#if !items.length}
 		<div class="panel empty">
 			<p class="headline">Nothing here <span class="glow">yet.</span></p>
-			<p>Log a session and it lands here. Photos encouraged. Sweat optional but likely.</p>
+			<p>Log a session and it lands here. Photos encouraged.</p>
 			<a class="text-button" href="/log">Log a session</a>
 		</div>
 	{/if}

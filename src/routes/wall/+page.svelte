@@ -5,9 +5,9 @@
     compared side by side, and the app only ever talks about the outfit.
 -->
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { app } from '#lib/app-state.svelte.ts';
+	import FeedFilter from '#lib/components/FeedFilter.svelte';
 	import NeonButton from '#lib/components/NeonButton.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import PostActions from '#lib/components/PostActions.svelte';
@@ -110,18 +110,11 @@
 </script>
 
 <header class="top">
-	<h1>The Walls</h1>
+	<h1>The Feed</h1>
 </header>
 <Stripes />
 
-<div class="tabs" role="tablist">
-	<button type="button" role="tab" aria-selected={tab === 'sweaty'} class:on={tab === 'sweaty'} onclick={() => goto('/wall', { replace: true })}>
-		Sweaty wall
-	</button>
-	<button type="button" role="tab" aria-selected={tab === 'fit'} class:on={tab === 'fit'} onclick={() => goto('/wall?tab=fit', { replace: true })}>
-		Fit check wall
-	</button>
-</div>
+<FeedFilter current={tab === 'fit' ? 'fit' : 'photos'} />
 
 <main>
 	{#if tab === 'fit'}
@@ -163,8 +156,8 @@
 		</div>
 	{:else}
 		<div class="panel empty">
-			<p class="headline">No sweaty photos <span class="glow">yet.</span></p>
-			<p>Add a photo when you log a session and it lands here. Red faces welcome.</p>
+			<p class="headline">No photos <span class="glow">yet.</span></p>
+			<p>Add a photo when you log a session and it lands here.</p>
 			<a class="text-button" href="/log">Log a session</a>
 		</div>
 	{/if}
@@ -198,29 +191,6 @@
 		font-weight: 400;
 		font-size: 1.375rem;
 		text-transform: uppercase;
-	}
-	.tabs {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 8px;
-		padding: 14px 20px 0;
-	}
-	.tabs button {
-		height: 48px;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-panel);
-		background: var(--panel);
-		color: var(--text);
-		font-family: var(--font-head);
-		font-size: 0.8125rem;
-		text-transform: uppercase;
-		cursor: pointer;
-	}
-	.tabs button.on {
-		background: var(--cyan);
-		border-color: var(--cyan);
-		color: var(--bg);
-		box-shadow: var(--glow-cyan);
 	}
 	main {
 		flex: 1;

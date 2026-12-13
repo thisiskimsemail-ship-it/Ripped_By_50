@@ -83,7 +83,10 @@
 		if (busy || locked) return;
 		busy = true;
 		await logs.saveActivity({ id: editing?.id, date, type, minutes, note, photo, removePhoto });
-		await goto(editing ? '/' : '/?logged=1', { replace: true });
+		if (editing) return void (await goto('/', { replace: true }));
+		// Straight on to the two-tap check-in, unless that day already has one.
+		const checkedIn = logs.checkIns.some((c) => c.user_id === app.userId && c.date === date);
+		await goto(checkedIn ? '/?logged=1' : `/checkin?date=${date}&after=log`, { replace: true });
 	}
 
 	async function remove() {
@@ -171,7 +174,7 @@
 			<p class="note-line center">This one's locked in. Sessions can only change for three days.</p>
 		{:else}
 			<p class="hint">Apple Watch workouts will arrive on their own</p>
-			<NeonButton type="submit" disabled={busy}>{editing ? 'Save it' : 'File it'}</NeonButton>
+			<NeonButton type="submit" disabled={busy}>{editing ? 'Save it' : 'Log it'}</NeonButton>
 			{#if editing}
 				{#if confirmDelete}
 					<div class="confirm">
