@@ -43,10 +43,11 @@
 
 	const items = $derived.by(() => {
 		const list: Item[] = [];
-		for (const a of logs.activities) list.push({ kind: 'activity', key: `a:${a.id}`, at: a.created_at, a });
-		for (const c of logs.checkIns) {
+		// The Feed keeps everything, including posts from before the season. They sit below a line and count for nothing.
+		for (const a of logs.allActivities) list.push({ kind: 'activity', key: `a:${a.id}`, at: a.created_at, a });
+		for (const c of logs.allCheckIns) {
 			if (c.energy === null && c.whole_foods === null) continue;
-			const minutes = logs.activities.filter((a) => a.user_id === c.user_id && a.date === c.date).reduce((n, a) => n + a.minutes, 0);
+			const minutes = logs.allActivities.filter((a) => a.user_id === c.user_id && a.date === c.date).reduce((n, a) => n + a.minutes, 0);
 			list.push({ kind: 'checkin', key: `c:${c.user_id}:${c.date}`, at: c.updated_at ?? `${c.date}T20:00:00Z`, c, minutes });
 		}
 		for (const f of social.fitChecks) list.push({ kind: 'fit', key: `f:${f.id}`, at: f.created_at, f });
@@ -57,6 +58,15 @@
 		}
 		return list.sort((x, y) => y.at.localeCompare(x.at)).slice(0, 60);
 	});
+
+	/** Where the season begins in the list: the first post from before its first day. */
+	const from = $derived(app.challengeFrom);
+	const dayOf = (item: Item): LocalDate =>
+		item.kind === 'activity' ? item.a.date : item.kind === 'checkin' ? item.c.date : localDateOf(new Date(item.at), app.profile?.time_zone);
+	const firstOld = $derived(from ? (items.find((item) => item.kind !== 'milestone' && dayOf(item) < from)?.key ?? null) : null);
+	const seasonLine = $derived(
+		app.season ? `${app.season.name} started · ${new Date(`${app.season.start_date}T12:00:00`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : ''
+	);
 
 	function dayLabel(d: LocalDate) {
 		if (d === today) return 'Today';
@@ -90,6 +100,12 @@
 	{/if}
 
 	{#each items as item (item.key)}
+		{#if item.key === firstOld}
+			<div class="season-line" role="separator">
+				<span class="label">{seasonLine}</span>
+				<span class="before">Before the season. These don't count.</span>
+			</div>
+		{/if}
 		{#if item.kind === 'activity'}
 			{@const a = item.a}
 			<article class="post">
@@ -141,6 +157,22 @@
 </main>
 
 <style>
+	.season-line {
+		display: grid;
+		justify-items: center;
+		gap: 4px;
+		padding: 14px 0 6px;
+		border-top: 1px solid var(--pink);
+		box-shadow: 0 -1px 12px rgba(255, 46, 136, 0.35);
+		text-align: center;
+	}
+	.season-line .label {
+		color: var(--pink);
+	}
+	.season-line .before {
+		font-size: 0.8125rem;
+		color: var(--muted);
+	}
 	.top {
 		display: flex;
 		justify-content: space-between;

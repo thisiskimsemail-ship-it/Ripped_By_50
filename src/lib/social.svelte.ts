@@ -35,11 +35,19 @@ export interface FitCheck {
 	sending?: boolean;
 }
 
+/** True if this was made in the challenge: on or after the season's first day (Feed posts from before it still show, but count for nothing). */
+export function inChallenge(x: { created_at?: string }): boolean {
+	const from = app.challengeFrom;
+	return !from || !x.created_at || localDateOf(new Date(x.created_at), app.profile?.time_zone) >= from;
+}
+
 export interface Reaction {
 	target_kind: TargetKind;
 	target_id: string;
 	user_id: string;
 	kind: ReactionKind;
+	/** Missing on one you have only just tapped. */
+	created_at?: string;
 }
 
 export interface Comment {
@@ -115,14 +123,10 @@ class Social {
 		]);
 		if (f.error || r.error || c.error) return;
 		// Keep any of ours that are still on their way up.
-		// Once the season is on, nothing from before its first day is shown or counted.
-		const from = app.challengeFrom;
-		const zone = app.profile?.time_zone;
-		const inChallenge = (x: { created_at: string }) => !from || localDateOf(new Date(x.created_at), zone) >= from;
-		const fresh = (f.data as FitCheck[]).filter(inChallenge);
+		const fresh = f.data as FitCheck[];
 		this.fitChecks = [...this.fitChecks.filter((x) => x.sending && !fresh.some((y) => y.id === x.id)), ...fresh];
-		this.reactions = (r.data as (Reaction & { created_at: string })[]).filter(inChallenge);
-		this.comments = (c.data as Comment[]).filter(inChallenge);
+		this.reactions = r.data as Reaction[];
+		this.comments = c.data as Comment[];
 		this.loaded = true;
 	}
 

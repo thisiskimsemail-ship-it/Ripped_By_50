@@ -10,7 +10,7 @@ import { badgeStates, type BadgeInput, type BadgeState } from './core/badges.ts'
 import { addDays, localDateOf, weekStart, type LocalDate } from './core/dates.ts';
 import { logs } from './logs.svelte.ts';
 import { groupTargets, questProgressFor } from './quest-data.svelte.ts';
-import { social } from './social.svelte.ts';
+import { inChallenge, social } from './social.svelte.ts';
 import { streakFor, weekSummaryFor } from './week-data.svelte.ts';
 import { QUESTS, questForWeek, type Quest } from '../../supabase/functions/_shared/quests.ts';
 
@@ -46,7 +46,7 @@ export function badgeInputFor(userId: string, today: LocalDate): BadgeInput | nu
 		}),
 		fullWeeks,
 		marthaDays: new Set(logs.checkIns.filter((c) => c.user_id === userId && c.whole_foods === 'yes' && c.date <= today).map((c) => c.date)).size,
-		cheers: social.reactions.filter((r) => r.user_id === userId).length + social.comments.filter((c) => c.user_id === userId).length,
+		cheers: social.reactions.filter((r) => r.user_id === userId && inChallenge(r)).length + social.comments.filter((c) => c.user_id === userId && inChallenge(c)).length,
 		hasDog: !!dog?.trim()
 	};
 }

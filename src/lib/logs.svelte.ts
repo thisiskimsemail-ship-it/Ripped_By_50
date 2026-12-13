@@ -108,23 +108,29 @@ class Logs {
 	private flushing = false;
 	private started = false;
 
-	/** Server rows with unsent changes laid on top. */
-	activities = $derived.by(() => {
+	/** Server rows with unsent changes laid on top. Everything, warm-ups included: only the Feed shows those. */
+	allActivities = $derived.by(() => {
 		const byId = new Map(this.serverActivities.map((a) => [a.id, a]));
 		for (const { op } of this.pending) {
 			if (op.kind === 'activity') byId.set(op.row.id, op.row);
 			if (op.kind === 'activity-delete') byId.delete(op.id);
 		}
-		// Warm-ups from before the season are kept but not shown or counted.
+		return [...byId.values()].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
+	});
+	/** What counts: once the season is on, nothing from before its first day. */
+	activities = $derived.by(() => {
 		const from = app.challengeFrom;
-		return [...byId.values()].filter((a) => a.date >= from).sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
+		return this.allActivities.filter((a) => a.date >= from);
 	});
 
-	checkIns = $derived.by(() => {
+	allCheckIns = $derived.by(() => {
 		const byKey = new Map(this.serverCheckIns.map((c) => [`${c.user_id}:${c.date}`, c]));
 		for (const { op } of this.pending) if (op.kind === 'checkin') byKey.set(`${op.row.user_id}:${op.row.date}`, op.row);
+		return [...byKey.values()];
+	});
+	checkIns = $derived.by(() => {
 		const from = app.challengeFrom;
-		return [...byKey.values()].filter((c) => c.date >= from);
+		return this.allCheckIns.filter((c) => c.date >= from);
 	});
 
 	restDays = $derived.by(() => {
