@@ -76,3 +76,15 @@ export function checkInLine(energy: number | null, wholeFoods: WholeFoods | null
 	if (energy !== null && energy <= 2) return 'Low energy day. A gentle walk counts. So does an early night.';
 	return 'Checked in. Thanks for keeping the book honest.';
 }
+
+// Fit checks: about the outfit and the confidence. Never the body.
+export const FIT_LINES = [
+	'Fit check filed. The outfit has entered the chat.',
+	'On the wall. The mirror has been thanked for its service.',
+	'Fit check posted. The wardrobe is feeling seen.',
+	'Filed under: outfits with something to say.',
+	'New fit on the wall. The coat hangers are talking.',
+	'Posted. That outfit earned its spot.',
+	'Fit check in. The ironing board accepts no credit.',
+	'On the wall it goes. Strong outfit energy.'
+] as const;

@@ -1,0 +1,190 @@
+/**
+ * The social side of the feed: fit checks, reactions and comments, plus live
+ * updates so a friend's post shows up within seconds.
+ *
+ * These need a connection (unlike logging, which works offline). Reactions
+ * show straight away and are rolled back if the server says no.
+ */
+
+import { app } from './app-state.svelte.ts';
+import { shrinkImage } from './images.ts';
+import { logs } from './logs.svelte.ts';
+import { supabase } from './supabase.ts';
+
+export type TargetKind = 'activity' | 'checkin' | 'fit';
+export const REACTION_KINDS = ['fire', 'strong', 'clap', 'laugh'] as const;
+export type ReactionKind = (typeof REACTION_KINDS)[number];
+export const REACTION_LABELS: Record<ReactionKind, string> = { fire: 'Fire', strong: 'Strong', clap: 'Clap', laugh: 'Ha' };
+
+export interface Target {
+	kind: TargetKind;
+	id: string;
+	owner: string;
+}
+
+export interface FitCheck {
+	id: string;
+	user_id: string;
+	photo_path: string;
+	caption: string | null;
+	created_at: string;
+}
+
+export interface Reaction {
+	target_kind: TargetKind;
+	target_id: string;
+	user_id: string;
+	kind: ReactionKind;
+}
+
+export interface Comment {
+	id: string;
+	target_kind: TargetKind;
+	target_id: string;
+	user_id: string;
+	body: string;
+	created_at: string;
+}
+
+export const targetKey = (t: Pick<Target, 'kind' | 'id'>) => `${t.kind}:${t.id}`;
+
+class Social {
+	fitChecks = $state<FitCheck[]>([]);
+	reactions = $state<Reaction[]>([]);
+	comments = $state<Comment[]>([]);
+	loaded = $state(false);
+	/** True while the live connection is up. */
+	live = $state(false);
+
+	private started = false;
+	private timer: ReturnType<typeof setTimeout> | undefined;
+
+	reactionsByTarget = $derived.by(() => {
+		const map = new Map<string, Reaction[]>();
+		for (const r of this.reactions) {
+			const k = `${r.target_kind}:${r.target_id}`;
+			map.set(k, [...(map.get(k) ?? []), r]);
+		}
+		return map;
+	});
+
+	commentsByTarget = $derived.by(() => {
+		const map = new Map<string, Comment[]>();
+		for (const c of this.comments) {
+			const k = `${c.target_kind}:${c.target_id}`;
+			map.set(k, [...(map.get(k) ?? []), c]);
+		}
+		return map;
+	});
+
+	async start() {
+		if (this.started) return;
+		this.started = true;
+		await this.load();
+		// Any change in the group: refresh shortly after (bunching up bursts).
+		const refresh = () => {
+			clearTimeout(this.timer);
+			this.timer = setTimeout(() => {
+				void logs.load();
+				void this.load();
+			}, 400);
+		};
+		const channel = supabase.channel('group-feed');
+		for (const table of ['activities', 'check_ins', 'rest_days', 'fit_checks', 'reactions', 'comments']) {
+			channel.on('postgres_changes', { event: '*', schema: 'public', table }, refresh);
+		}
+		channel.subscribe((status) => (this.live = status === 'SUBSCRIBED'));
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState === 'visible') void this.load();
+		});
+	}
+
+	async load() {
+		const [f, r, c] = await Promise.all([
+			supabase.from('fit_checks').select('id, user_id, photo_path, caption, created_at').order('created_at', { ascending: false }).limit(200),
+			supabase.from('reactions').select('target_kind, target_id, user_id, kind').limit(2000),
+			supabase.from('comments').select('id, target_kind, target_id, user_id, body, created_at').order('created_at').limit(2000)
+		]);
+		if (f.error || r.error || c.error) return;
+		this.fitChecks = f.data as FitCheck[];
+		this.reactions = r.data as Reaction[];
+		this.comments = c.data as Comment[];
+		this.loaded = true;
+	}
+
+	/** Add your reaction, or take it back if it's already there. */
+	async toggleReaction(t: Target, kind: ReactionKind) {
+		const uid = app.userId;
+		if (!uid) return;
+		const same = (r: Reaction) => r.target_kind === t.kind && r.target_id === t.id && r.user_id === uid && r.kind === kind;
+		const before = this.reactions;
+		if (before.some(same)) {
+			this.reactions = before.filter((r) => !same(r));
+			const { error } = await supabase
+				.from('reactions')
+				.delete()
+				.eq('target_kind', t.kind)
+				.eq('target_id', t.id)
+				.eq('user_id', uid)
+				.eq('kind', kind);
+			if (error) this.reactions = before;
+		} else {
+			this.reactions = [...before, { target_kind: t.kind, target_id: t.id, user_id: uid, kind }];
+			const { error } = await supabase.from('reactions').insert({ target_kind: t.kind, target_id: t.id, owner_id: t.owner, kind });
+			if (error) this.reactions = before;
+		}
+	}
+
+	/** Returns false if it didn't send (e.g. no connection). */
+	async addComment(t: Target, body: string): Promise<boolean> {
+		const text = body.trim();
+		if (!text || !app.userId) return false;
+		const { data, error } = await supabase
+			.from('comments')
+			.insert({ target_kind: t.kind, target_id: t.id, owner_id: t.owner, body: text })
+			.select('id, target_kind, target_id, user_id, body, created_at')
+			.single();
+		if (error || !data) return false;
+		if (!this.comments.some((c) => c.id === data.id)) this.comments = [...this.comments, data as Comment];
+		return true;
+	}
+
+	async deleteComment(id: string) {
+		const before = this.comments;
+		this.comments = before.filter((c) => c.id !== id);
+		const { error } = await supabase.from('comments').delete().eq('id', id);
+		if (error) this.comments = before;
+	}
+
+	/** Returns false if it didn't send. */
+	async postFitCheck(photo: File, caption: string): Promise<boolean> {
+		const uid = app.userId;
+		if (!uid) return false;
+		const id = crypto.randomUUID();
+		const path = `${uid}/fit-${id}.jpg`;
+		const blob = await shrinkImage(photo, 1280);
+		const up = await supabase.storage.from('log-photos').upload(path, blob, { contentType: 'image/jpeg' });
+		if (up.error) return false;
+		const row = { id, photo_path: path, caption: caption.trim() || null };
+		const { error } = await supabase.from('fit_checks').insert(row);
+		if (error) {
+			void supabase.storage.from('log-photos').remove([path]);
+			return false;
+		}
+		this.fitChecks = [{ ...row, user_id: uid, created_at: new Date().toISOString() }, ...this.fitChecks.filter((f) => f.id !== id)];
+		return true;
+	}
+
+	async deleteFitCheck(f: FitCheck) {
+		const before = this.fitChecks;
+		this.fitChecks = before.filter((x) => x.id !== f.id);
+		const { error } = await supabase.from('fit_checks').delete().eq('id', f.id);
+		if (error) {
+			this.fitChecks = before;
+			return;
+		}
+		void supabase.storage.from('log-photos').remove([f.photo_path]);
+	}
+}
+
+export const social = new Social();

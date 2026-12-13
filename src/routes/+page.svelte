@@ -257,7 +257,6 @@
 	<nav class="links">
 		<a class="text-button" href="/targets">Targets</a>
 		<a class="text-button" href="/group">Group</a>
-		<a class="text-button" href="/welcome">Profile</a>
 	</nav>
 
 	<div class="cta">
@@ -433,7 +432,7 @@
 	.cta {
 		margin-top: auto;
 		position: sticky;
-		bottom: calc(12px + var(--safe-bottom));
+		bottom: calc(76px + var(--safe-bottom));
 	}
 	.log-button {
 		display: flex;

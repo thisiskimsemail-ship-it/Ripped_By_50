@@ -44,6 +44,7 @@ export interface CheckIn {
 	energy: number | null;
 	whole_foods: WholeFoods | null;
 	photo_path: string | null;
+	updated_at?: string;
 }
 
 export interface RestDay {
@@ -53,7 +54,7 @@ export interface RestDay {
 
 type Op =
 	| { kind: 'activity'; row: Activity; photo?: Blob | null; removePhoto?: boolean }
-	| { kind: 'activity-delete'; id: string; user_id: string }
+	| { kind: 'activity-delete'; id: string; user_id: string; photo_path?: string | null }
 	| { kind: 'checkin'; row: CheckIn; photo?: Blob | null }
 	| { kind: 'rest'; row: RestDay }
 	| { kind: 'rest-delete'; row: RestDay };
@@ -165,7 +166,7 @@ class Logs {
 				.select('id, user_id, date, type, minutes, note, photo_path, source, created_at')
 				.in('user_id', ids)
 				.gte('date', since),
-			supabase.from('check_ins').select('user_id, date, energy, whole_foods, photo_path').in('user_id', ids).gte('date', since),
+			supabase.from('check_ins').select('user_id, date, energy, whole_foods, photo_path, updated_at').in('user_id', ids).gte('date', since),
 			supabase.from('rest_days').select('user_id, date').in('user_id', ids).gte('date', since)
 		]);
 		// Offline: keep what we had.
@@ -271,7 +272,10 @@ class Logs {
 			}
 			if (op.kind === 'activity-delete') {
 				const { error, status } = await supabase.from('activities').delete().eq('id', op.id);
-				if (!error) return 'ok';
+				if (!error) {
+					if (op.photo_path) void supabase.storage.from('log-photos').remove([op.photo_path]);
+					return 'ok';
+				}
 				return isPermanent(status) ? "A session couldn't be deleted. Older sessions are locked in." : 'retry';
 			}
 			if (op.kind === 'checkin') {
@@ -338,7 +342,8 @@ class Logs {
 	async deleteActivity(id: string) {
 		const uid = app.userId;
 		if (!uid) return;
-		await this.enqueue({ kind: 'activity-delete', id, user_id: uid });
+		const photo_path = this.activities.find((a) => a.id === id)?.photo_path;
+		await this.enqueue({ kind: 'activity-delete', id, user_id: uid, photo_path });
 	}
 
 	async saveCheckIn(input: { date: LocalDate; energy: number | null; wholeFoods: WholeFoods | null; photo?: File | null }) {
@@ -350,7 +355,8 @@ class Logs {
 			date: input.date,
 			energy: input.energy,
 			whole_foods: input.wholeFoods,
-			photo_path: existing?.photo_path ?? null
+			photo_path: existing?.photo_path ?? null,
+			updated_at: new Date().toISOString()
 		};
 		const photo = input.photo ? await shrinkImage(input.photo, 1280) : null;
 		await this.enqueue({ kind: 'checkin', row, photo });

@@ -214,6 +214,43 @@ def main():
           fails(f"insert into storage.objects (bucket_id, name) values ('log-photos', '{kate}/b.jpg')", kim))
     check("signed-out visitors see no sessions", "ERROR" in sql("select count(*) from public.activities", "", role="anon"))
 
+    print("\nFeed")
+    check("Kim posts a fit check",
+          not fails("insert into public.fit_checks (id, photo_path, caption) values (gen_random_uuid(), 'x/fit.jpg', 'New jeans')", kim))
+    check("Kate sees it", rows("select caption from public.fit_checks", kate) == ["New jeans"])
+    check("a stranger doesn't", rows("select count(*) from public.fit_checks", stranger) == ["0"])
+    check("you can't post a fit check as someone else",
+          fails(f"insert into public.fit_checks (id, user_id, photo_path) values (gen_random_uuid(), '{kate}', 'x.jpg')", kim))
+    sql("delete from public.fit_checks", kate)
+    check("Kate can't delete Kim's fit check", rows("select count(*) from public.fit_checks", kim) == ["1"])
+    check("Kate reacts to Kim's post",
+          not fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('fit', 'a', '{kim}', 'fire')", kate))
+    check("unknown reactions are refused",
+          fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('fit', 'a', '{kim}', 'boo')", kate))
+    check("a stranger can't react to Kim's post",
+          fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('fit', 'a', '{kim}', 'fire')", stranger))
+    check("you can't react as someone else",
+          fails(f"insert into public.reactions (target_kind, target_id, owner_id, user_id, kind) values ('fit', 'a', '{kim}', '{kate}', 'clap')", kim))
+    check("Kim sees the reaction", rows("select kind from public.reactions", kim) == ["fire"])
+    check("a stranger doesn't", rows("select count(*) from public.reactions", stranger) == ["0"])
+    sql("delete from public.reactions", kim)
+    check("Kim can't remove Kate's reaction", rows("select count(*) from public.reactions", kate) == ["1"])
+    check("Kate comments on Kim's post",
+          not fails(f"insert into public.comments (target_kind, target_id, owner_id, body) values ('fit', 'a', '{kim}', 'Love it')", kate))
+    check("empty comments are refused",
+          fails(f"insert into public.comments (target_kind, target_id, owner_id, body) values ('fit', 'a', '{kim}', '')", kate))
+    check("a stranger can't comment",
+          fails(f"insert into public.comments (target_kind, target_id, owner_id, body) values ('fit', 'a', '{kim}', 'hi')", stranger))
+    check("Kim reads the comment", rows("select body from public.comments", kim) == ["Love it"])
+    check("a stranger can't", rows("select count(*) from public.comments", stranger) == ["0"])
+    sql("delete from public.comments", kim)
+    check("Kim can't delete Kate's comment", rows("select count(*) from public.comments", kate) == ["1"])
+    fid = rows("select id from public.fit_checks", kim)[0]
+    sql(f"insert into public.comments (target_kind, target_id, owner_id, body) values ('fit', '{fid}', '{kim}', 'Nice')", kate)
+    sql("delete from public.fit_checks", kim)
+    check("deleting a post removes its comments", rows(f"select count(*) from public.comments where target_id = '{fid}'", kate) == ["0"])
+    check("signed-out visitors see no comments", "ERROR" in sql("select count(*) from public.comments", "", role="anon"))
+
     print("\nPreset photos")
     sql("insert into public.preset_photos (email, kind, path) values ('c@x','avatar','kate.jpg'),"
         "('k@x','avatar','kim.jpg'),('k@x','banner','banner.jpg');"

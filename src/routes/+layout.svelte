@@ -4,6 +4,8 @@
 	import { page } from '$app/state';
 	import { app } from '#lib/app-state.svelte.ts';
 	import { logs } from '#lib/logs.svelte.ts';
+	import { social } from '#lib/social.svelte.ts';
+	import TabBar from '#lib/components/TabBar.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
@@ -39,7 +41,10 @@
 	// Once we know the group, load everyone's logs and start sending any
 	// saved on the phone while offline.
 	$effect(() => {
-		if (app.ready && app.members.length) void logs.start();
+		if (app.ready && app.members.length) {
+			void logs.start();
+			void social.start();
+		}
 	});
 
 	$effect(() => {
@@ -57,6 +62,7 @@
 <div class="app">
 	{#if app.ready && allowed}
 		{@render children()}
+		{#if ['/', '/feed', '/wall'].includes(page.url.pathname)}<TabBar />{/if}
 	{:else}
 		<div class="splash" aria-label="Loading">
 			<Wordmark />
