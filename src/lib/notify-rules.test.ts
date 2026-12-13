@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+	goneQuiet,
+	QUIET_FRIEND,
+	QUIET_SELF,
+	QUIET_SELF_GENTLE,
+	quietFriend,
+	quietSelf,
+	shiftDay,
 	FRIEND_MILESTONE,
 	FRIEND_MILESTONE_GENTLE,
 	friendMilestone,
@@ -209,5 +216,59 @@ describe('a friend hit a milestone', () => {
 	});
 	it('is plain and kind for anyone with roasting off', () => {
 		expect(friendMilestone({ name: 'Kim', days: 30, gentle: true }, 0).body).toBe('Kim reached 30 days straight. Lovely news.');
+	});
+});
+
+describe('gone quiet for two days', () => {
+	const START = '2026-12-14';
+	const quiet = (covered: string[], today: string, endDate?: string) => goneQuiet({ covered: new Set(covered), today, startDate: START, endDate });
+
+	it('moves dates across months and years', () => {
+		expect(shiftDay('2027-01-01', -1)).toBe('2026-12-31');
+		expect(shiftDay('2027-03-01', -2)).toBe('2027-02-27');
+		expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01');
+	});
+	it('is true the morning after the second missed day', () => {
+		expect(quiet(['2026-12-14', '2026-12-15'], '2026-12-18')).toBe(true);
+	});
+	it('is not true after only one missed day', () => {
+		expect(quiet(['2026-12-14', '2026-12-15'], '2026-12-17')).toBe(false);
+	});
+	it('only fires once: a third missed day stays silent', () => {
+		expect(quiet(['2026-12-14', '2026-12-15'], '2026-12-19')).toBe(false);
+		expect(quiet(['2026-12-14', '2026-12-15'], '2026-12-20')).toBe(false);
+	});
+	it('a rest day or a ten-minute day in between resets it', () => {
+		// 16th missed, 17th covered (rest or session), 18th missed.
+		expect(quiet(['2026-12-15', '2026-12-17'], '2026-12-19')).toBe(false);
+	});
+	it('stays silent if they have already moved today', () => {
+		expect(quiet(['2026-12-14', '2026-12-15', '2026-12-18'], '2026-12-18')).toBe(false);
+	});
+	it('does not count days before the season starts', () => {
+		// Season starts Mon 14th. Nothing logged yet.
+		expect(quiet([], '2026-12-14')).toBe(false);
+		expect(quiet([], '2026-12-15')).toBe(false);
+		// Missed the 14th and 15th: the 16th is the morning after two.
+		expect(quiet([], '2026-12-16')).toBe(true);
+		expect(quiet([], '2026-12-17')).toBe(false);
+	});
+	it('stops once the season is over', () => {
+		expect(quiet(['2026-12-14', '2026-12-15'], '2026-12-18', '2026-12-17')).toBe(false);
+	});
+
+	it('has at least 8 lines of each kind, short and free of blame', () => {
+		const banned = /\b(weight|fat|thin\b|skinny|slim|body|bodies|belly|abs|calorie|diet|eat\b|ate\b|food|lazy|guilt|shame|disappoint|letting|excuse|slack|fail|behind|worried)/i;
+		const all = [...QUIET_SELF, ...QUIET_SELF_GENTLE, ...QUIET_FRIEND.map((f) => f('KatiePops'))];
+		for (const list of [QUIET_SELF, QUIET_SELF_GENTLE, QUIET_FRIEND]) expect(list.length).toBeGreaterThanOrEqual(8);
+		for (const line of all) {
+			expect(line.length).toBeLessThanOrEqual(110);
+			expect(line).not.toMatch(banned);
+		}
+	});
+	it('comes from Coach Chet; gentle wording when roasting is off', () => {
+		expect(quietSelf({ gentle: false, date: 'd' }, 0)).toMatchObject({ title: 'Coach Chet', body: QUIET_SELF[0], url: '/log' });
+		expect(QUIET_SELF_GENTLE).toContain(quietSelf({ gentle: true, date: 'd' }, 4).body);
+		expect(quietFriend({ name: 'Kim', date: 'd' }, 0)).toMatchObject({ title: 'Coach Chet', body: "Kim's been quiet for two days. A call or a walk invite might do it.", url: '/chat' });
 	});
 });

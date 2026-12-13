@@ -5,12 +5,27 @@
 // have they done ten minutes today, are they resting, are they muted or in
 // quiet hours. Each reminder is sent at most once.
 //
+// It also sends the "gone quiet for two days" messages at 9am: one to the
+// person, and one to each friend in their group.
+//
 // Only the database's scheduled job may call this. It proves itself with a
 // key that lives in the database (public.cron_keys) and nowhere else, so
 // Supabase's sign-in check is off for this function (see config.jsonc).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { dueNudge, localDay, needsNudge, nudge, shouldNotify, type Roast } from '../_shared/rules.ts';
+import {
+	dueNudge,
+	goneQuiet,
+	localDay,
+	needsNudge,
+	nudge,
+	QUIET_CHECK_TIME,
+	quietFriend,
+	quietSelf,
+	shiftDay,
+	shouldNotify,
+	type Roast
+} from '../_shared/rules.ts';
 import { deliver, setUpPush } from '../_shared/send.ts';
 
 const json = (body: unknown, status = 200) =>
@@ -37,8 +52,7 @@ Deno.serve(async (req) => {
 
 	const { data: people, error } = await admin
 		.from('profiles')
-		.select('id, time_zone, muted, quiet_start, quiet_end, roast_level, nudges_on, nudge_first, nudge_second')
-		.eq('nudges_on', true)
+		.select('id, display_name, time_zone, muted, quiet_start, quiet_end, roast_level, nudges_on, nudge_first, nudge_second')
 		.eq('muted', false);
 	if (error) return json({ error: 'Could not read profiles' }, 500);
 
@@ -47,6 +61,7 @@ Deno.serve(async (req) => {
 	let due = 0;
 
 	for (const p of people ?? []) {
+		if (!p.nudges_on) continue;
 		const which = dueNudge(now, p.time_zone, p.nudge_first, p.nudge_second);
 		if (!which || !shouldNotify(p, now)) continue;
 		const today = localDay(now, p.time_zone);
@@ -64,5 +79,52 @@ Deno.serve(async (req) => {
 		if (dup) continue;
 		sent += await deliver(admin, p.id, nudge({ which, roast: p.roast_level as Roast, date: today }, Math.floor(Math.random() * 1000)));
 	}
-	return json({ checked: people?.length ?? 0, due, sent });
+
+	// ---- Gone quiet for two days ---------------------------------------------
+	// At 9am (each person's own clock): a gentle word to anyone whose last two
+	// days were both missed, and a heads-up to their friends. Once per stretch.
+	const nineAm = (zone: string) => dueNudge(now, zone, QUIET_CHECK_TIME, QUIET_CHECK_TIME) !== null;
+	const awake = (people ?? []).filter((p) => nineAm(p.time_zone) && shouldNotify(p, now));
+	let quiet = 0;
+	if (awake.length) {
+		const { data: members } = await admin.from('group_members').select('group_id, user_id');
+		const { data: seasons } = await admin.from('seasons').select('group_id, start_date, end_date');
+		const { data: everyone } = await admin.from('profiles').select('id, display_name, time_zone');
+
+		for (const person of everyone ?? []) {
+			const zone = person.time_zone || 'Australia/Melbourne';
+			const today = localDay(now, zone);
+			const groups = (members ?? []).filter((m) => m.user_id === person.id).map((m) => m.group_id);
+			// The season they are in right now.
+			const season = (seasons ?? []).find((s) => groups.includes(s.group_id) && s.start_date <= today && today <= s.end_date);
+			if (!season) continue;
+			const friends = new Set((members ?? []).filter((m) => groups.includes(m.group_id) && m.user_id !== person.id).map((m) => m.user_id));
+			const toSelf = awake.find((p) => p.id === person.id && p.nudges_on);
+			const toFriends = awake.filter((p) => friends.has(p.id));
+			if (!toSelf && !toFriends.length) continue;
+
+			const since = shiftDay(today, -3);
+			const [{ data: acts }, { data: rest }] = await Promise.all([
+				admin.from('activities').select('date, minutes').eq('user_id', person.id).gte('date', since),
+				admin.from('rest_days').select('date').eq('user_id', person.id).gte('date', since)
+			]);
+			const minutes = new Map<string, number>();
+			for (const a of acts ?? []) minutes.set(a.date, (minutes.get(a.date) ?? 0) + a.minutes);
+			const covered = new Set<string>((rest ?? []).map((r) => r.date));
+			for (const [date, m] of minutes) if (m >= 10) covered.add(date);
+			if (!goneQuiet({ covered, today, startDate: season.start_date, endDate: season.end_date })) continue;
+			quiet++;
+
+			const n = Math.floor(Math.random() * 1000);
+			if (toSelf) {
+				const { error: dup } = await admin.from('notifications_sent').insert({ key: `quiet:${person.id}:${today}` });
+				if (!dup) sent += await deliver(admin, person.id, quietSelf({ gentle: toSelf.roast_level === 'off', date: today }, n));
+			}
+			for (const f of toFriends) {
+				const { error: dup } = await admin.from('notifications_sent').insert({ key: `quiet:${person.id}:${today}:${f.id}` });
+				if (!dup) sent += await deliver(admin, f.id, quietFriend({ name: person.display_name || 'Your friend', date: today }, n));
+			}
+		}
+	}
+	return json({ checked: people?.length ?? 0, due, quiet, sent });
 });

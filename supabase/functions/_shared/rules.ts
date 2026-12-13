@@ -293,3 +293,81 @@ export function friendMilestone(opts: { name: string; days: number; gentle: bool
 	const line = pickFrom(opts.gentle ? FRIEND_MILESTONE_GENTLE : FRIEND_MILESTONE, n);
 	return { title: COACH.name, icon: COACH.icon, body: line(opts.name, opts.days), url: '/feed', tag: `milestone:${opts.days}` };
 }
+
+// ---- Gone quiet for two days -------------------------------------------------
+// "Never miss twice." After two missed days in a row, Chet has a gentle word
+// with the person, and lets their friends know it might be time to get in
+// touch. Once per quiet stretch, in the morning. Never a guilt trip.
+
+/** YYYY-MM-DD moved by a number of days. */
+export function shiftDay(date: string, by: number): string {
+	const d = new Date(`${date}T00:00:00Z`);
+	d.setUTCDate(d.getUTCDate() + by);
+	return d.toISOString().slice(0, 10);
+}
+
+/**
+ * True on the morning after someone's second missed day in a row.
+ * `covered` holds the days that count: ten minutes or more, or a rest day.
+ * Only true once per quiet stretch: a third missed day doesn't set it off
+ * again. Days before `startDate` (the season start) don't count as missed,
+ * and nor does anything once the person has already moved today.
+ */
+export function goneQuiet(opts: { covered: ReadonlySet<string>; today: string; startDate: string; endDate?: string }): boolean {
+	const { covered, today, startDate } = opts;
+	if (opts.endDate && today > opts.endDate) return false;
+	if (covered.has(today)) return false;
+	const d1 = shiftDay(today, -1);
+	const d2 = shiftDay(today, -2);
+	const d3 = shiftDay(today, -3);
+	if (d2 < startDate) return false;
+	if (covered.has(d1) || covered.has(d2)) return false;
+	return d3 < startDate || covered.has(d3);
+}
+
+/** When the morning message goes out, in each person's own time zone. */
+export const QUIET_CHECK_TIME = '09:00';
+
+/** To the person. Light, and pointed at today. */
+export const QUIET_SELF = [
+	"Two days off. Not a crisis. Let's not make it a trilogy.",
+	"Never miss twice. Well, there's always 'never miss three times'.",
+	"The comeback starts with ten minutes. Today's a good day for it.",
+	'Two quiet days. It happens. Ten minutes today and we say no more about it.',
+	"A two-day intermission. The second act opens with a short walk.",
+	'Two days off the board. The board would love to see you. So would I.',
+	"Breaking: two-day pause detected. Experts say ten minutes fixes it.",
+	'Day three is where comebacks are made. Ten minutes will do.'
+] as const;
+
+/** To the person, when roasting is off: kind and plain. */
+export const QUIET_SELF_GENTLE = [
+	"The comeback starts with ten minutes. Today's a good day for it.",
+	"It's been a couple of days. No stress. Ten minutes today counts.",
+	'Two quiet days is fine. A short walk today would be a lovely restart.',
+	'Whenever you are ready, ten minutes is all it takes.',
+	'A couple of days off happens to everyone. Today is open.',
+	'No rush. A gentle ten minutes today puts you back on the board.',
+	'Thinking of you. A small session today would count in full.',
+	"Fresh start today if you'd like one. Ten minutes does it."
+] as const;
+
+/** To the friend. Suggests getting in touch; never blames. */
+export const QUIET_FRIEND = [
+	(name: string) => `${name}'s been quiet for two days. A call or a walk invite might do it.`,
+	(name: string) => `${name}'s gone quiet. Time to be the friend who rings.`,
+	(name: string) => `Two quiet days from ${name}. A message from you would land better than one from me.`,
+	(name: string) => `${name} hasn't logged for two days. A walk together might be just the thing.`,
+	(name: string) => `No word from ${name} for two days. Might be a good moment to check in.`,
+	(name: string) => `${name}'s had a quiet couple of days. An invite for a walk could help.`,
+	(name: string) => `It's been two days for ${name}. A quick hello goes a long way.`,
+	(name: string) => `${name}'s off the board for two days. You're better at this bit than I am. Give them a ring.`
+] as const;
+
+export function quietSelf(opts: { gentle: boolean; date: string }, n: number): Push {
+	return { title: COACH.name, icon: COACH.icon, body: pickFrom(opts.gentle ? QUIET_SELF_GENTLE : QUIET_SELF, n), url: '/log', tag: `quiet:${opts.date}` };
+}
+
+export function quietFriend(opts: { name: string; date: string }, n: number): Push {
+	return { title: COACH.name, icon: COACH.icon, body: pickFrom(QUIET_FRIEND, n)(short(opts.name, 24)), url: '/chat', tag: `quiet-friend:${opts.date}` };
+}
