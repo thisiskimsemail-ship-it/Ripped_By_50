@@ -140,7 +140,7 @@ async function chatReply(
 		return { reply: body, why };
 	};
 	if (used.length >= AI_CHAT_REPLIES_PER_DAY) {
-		await chetSays(admin, m.group_id, `cap:${o.caller}:${o.today}`, CHAT_CAP);
+		await chetSays(admin, m.group_id, `cap:${o.caller}:${o.today}`, CHAT_CAP, false);
 		return { reply: null, why: 'cap' };
 	}
 

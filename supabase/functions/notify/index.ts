@@ -176,7 +176,8 @@ Deno.serve(async (req) => {
 		return json({ error: 'Bad request' }, 400);
 	}
 
-	if (inChat) await chetTellsGroups(admin, caller, inChat.key, inChat.body);
+	// The friends get their own copy under the bell from `tell` below, so the chat copy is only for the person themselves.
+	if (inChat) await chetTellsGroups(admin, caller, inChat.key, inChat.body, { skip: recipients });
 	if (loggedToday) await cheerIfEveryoneMoved(admin, caller, localDay(new Date(), me?.time_zone || 'Australia/Melbourne'));
 	return json(await tell(admin, key, recipients, build, input.kind as NewsKind));
 });

@@ -12,11 +12,29 @@ const ACTIVE_MINUTES = 10;
  * Chet says something in a group's chat, once. `key` names the moment
  * (e.g. "quest-start:<group>:<week>"); the same key never posts twice.
  */
-export async function chetSays(admin: SupabaseClient, groupId: string, key: string, body: string): Promise<boolean> {
+export async function chetSays(
+	admin: SupabaseClient,
+	groupId: string,
+	key: string,
+	body: string,
+	/** Where the copy under the bell goes when tapped, and who already has their own copy. `false`: no copies. */
+	note: { url?: string; skip?: string[] } | false = {}
+): Promise<boolean> {
 	const { error: dup } = await admin.from('notifications_sent').insert({ key: `chat:${key}` });
 	if (dup) return false;
 	const { error } = await admin.from('messages').insert({ id: crypto.randomUUID(), group_id: groupId, user_id: null, coach: true, body });
 	if (error) console.error('chet-chat: could not post:', error.message);
+	// What Chet announces in the chat also goes under each member's bell ("From Chet").
+	if (!error && note) {
+		const { data: members } = await admin.from('group_members').select('user_id').eq('group_id', groupId);
+		const rows = (members ?? [])
+			.filter((m) => !(note.skip ?? []).includes(m.user_id))
+			.map((m) => ({ user_id: m.user_id, title: 'Coach Chet', body: body.slice(0, 500), url: note.url ?? '/chat' }));
+		if (rows.length) {
+			const { error: kept } = await admin.from('chet_notes').insert(rows);
+			if (kept) console.error('chet-chat: could not keep a note:', kept.message);
+		}
+	}
 	return !error;
 }
 
@@ -26,8 +44,8 @@ export async function groupsOf(admin: SupabaseClient, userId: string): Promise<s
 }
 
 /** Chet says the same thing in each of a person's groups, once per group. */
-export async function chetTellsGroups(admin: SupabaseClient, userId: string, key: string, body: string): Promise<void> {
-	for (const g of await groupsOf(admin, userId)) await chetSays(admin, g, `${key}:${g}`, body);
+export async function chetTellsGroups(admin: SupabaseClient, userId: string, key: string, body: string, note: { url?: string; skip?: string[] } | false = {}): Promise<void> {
+	for (const g of await groupsOf(admin, userId)) await chetSays(admin, g, `${key}:${g}`, body, note);
 }
 
 /**

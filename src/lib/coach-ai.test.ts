@@ -313,3 +313,17 @@ describe("Chet's comments on posts", () => {
 		expect(CHET_COMMENT_SYSTEM).not.toMatch(/\$\{/);
 	});
 });
+
+import { seasonStart } from '../../supabase/functions/_shared/quests.ts';
+
+describe('the season-start message', () => {
+	it('passes the voice check, for a group and for one person', () => {
+		for (const solo of [false, true])
+			for (const n of [0, 1]) {
+				const push = seasonStart({ name: 'Season 1', days: 90, solo, startDate: '2026-12-14' }, n);
+				expect(checkLine(push.body, 300), push.body).toBe(push.body);
+				expect(push.body).toContain('Season 1');
+				expect(push.body).toContain('90 days');
+			}
+	});
+});
