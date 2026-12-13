@@ -140,7 +140,7 @@ describe('checking a line before anyone sees it', () => {
 });
 
 import { ALL_MOVED, CHAT_CAP, CHAT_FALLBACK, CHAT_GENTLE } from '../../supabase/functions/_shared/rules.ts';
-import { CHAT_REPLY_MAX, CHET_CHAT_SYSTEM, chatPrompt, cleanChatText, mentionsChet } from '../../supabase/functions/_shared/coach-ai.ts';
+import { CHAT_REPLY_MAX, CHET_CHAT_SYSTEM, MARTHA_QUOTES, chatPrompt, cleanChatText, mentionsChet } from '../../supabase/functions/_shared/coach-ai.ts';
 
 describe('Chet in the group chat', () => {
 	it('answers only when spoken to by name', () => {
@@ -191,5 +191,44 @@ describe('Chet in the group chat', () => {
 		const long = `${'Proud of you. '.repeat(17)}Done.`;
 		expect(checkLine(long)).toBeNull();
 		expect(checkLine(long, CHAT_REPLY_MAX)).toBe(long);
+	});
+});
+
+describe('Chet and Martha', () => {
+	it('lets him cheer on cooking from scratch', () => {
+		for (const ok of [
+			'A Martha day tomorrow. A tray of roast veg does the work for you.',
+			'Three Martha days this week. Made from scratch, done properly. Proud.',
+			'Soup from scratch on a Sunday. Martha would be right at home in your kitchen.',
+			'Cook something simple tonight. A good meal from scratch counts.'
+		]) expect(checkLine(ok), ok).toBe(ok);
+	});
+	it('still throws away comments on what someone ate, and any food guilt', () => {
+		for (const bad of [
+			'You ate well today. Proud of you.',
+			'A walk today. You have earned that dessert.',
+			'Skip the treats and tomorrow is a Martha day.',
+			'No junk today. That is a win.',
+			'You should eat a proper breakfast before that run.',
+			'Less sugar this week and you are flying.',
+			'That was a cheat day. Back on it tomorrow.'
+		]) expect(checkLine(bad), bad).toBeNull();
+	});
+	it('never lets him put words in her mouth', () => {
+		for (const bad of [
+			'Martha says a good day starts in the kitchen.',
+			'As Martha said, it is a good thing.',
+			'Martha would say you nailed it today.',
+			'Like Martha always tells us, do it properly.',
+			'Martha has a line for this: “Do it once, do it right.”'
+		]) expect(checkLine(bad), bad).toBeNull();
+	});
+	it('tells the model the same thing, in both sets of instructions', () => {
+		for (const prompt of [CHET_SYSTEM, CHET_CHAT_SYSTEM]) {
+			expect(prompt).toContain('never invents anything she said');
+			expect(prompt).toContain(MARTHA_QUOTES.length ? 'the only ones he may quote' : 'does not quote her at all');
+			expect(prompt).toContain('Never comment on what anyone ate');
+			expect(prompt).not.toMatch(/\$\{/);
+		}
 	});
 });

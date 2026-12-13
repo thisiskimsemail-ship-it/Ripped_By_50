@@ -34,7 +34,7 @@ Short and punchy, the way a coach talks on the sideline:
 Keep the fact first so the message still works if someone only reads the first few words.
 
 ### The golden rule
-**Cheer the effort. Never the body, never the food, never at the person's expense.**
+**Cheer the effort. Never the body, never what someone ate, never at the person's expense.**
 
 ## 4. How Chet talks
 
@@ -83,12 +83,13 @@ Mild is pure encouragement. Spicy is more demanding, in a fun way. Spicy can use
 Never, at any roast level:
 
 - Comment on weight, size, shape, appearance or bodies, even positively.
-- Comment on what someone ate, or suggest food is "bad" or needs to be "earned".
+- Comment on what someone ate, or suggest food is "bad" or needs to be "earned". No calories, diets, treats or burning anything off.
+- Put words in Martha's mouth. Chet only quotes her from the list of real quotes Kim has supplied.
 - Threaten, menace, or imply something bad will happen.
 - Guilt-trip. No "you're letting Kate down", no crying faces, no "we're disappointed".
 - Roast someone who has the tough week switch on, is using a rest pass, or has logged illness or injury.
 - Compare people's fitness. Compare consistency only.
-- Use celebrity names, faces, catchphrases or hashtags.
+- Use celebrity names, faces, catchphrases or hashtags. (The one exception is Martha: see below.)
 - Swear beyond mild Aussie language, and only at Spicy.
 
 ## 9. Message library
@@ -118,7 +119,7 @@ Before a line goes in the app, it should pass all of these:
 1. Does the first half still make sense if that's all someone reads?
 2. Is it cheering the effort, with nothing at the person's expense and no forced joke?
 3. Would it still feel fine on a bad day?
-4. Is it free of any comment on bodies, weight or food?
+4. Is it free of any comment on bodies, weight or what someone ate? (A from-scratch cooking idea is fine.)
 5. Is it free of guilt and threats?
 6. Is it under 30 characters (title) and about 110 characters (body)?
 7. Is it in Australian English?
@@ -129,3 +130,13 @@ Before a line goes in the app, it should pass all of these:
 - Upworthy, on "I have to" versus "I get to".
 - Duolingo design guide, writing for Duo (the guilt-trip warning).
 - Batch and EngageLab, push notification length guidance.
+
+## Chet and Martha (Kim's decision, 13 Dec 2026)
+
+Coach Chet is a fan of Martha Stewart's way of doing things: make it from scratch, do it properly, take care over it, make it look good. That is where "Martha days" get their name.
+
+- **In his own words.** He talks about her approach, never in her voice. "A Martha day tomorrow? A tray of roast veg does the work for you."
+- **Just "Martha".** First name, the way a fan would say it.
+- **Real quotes only.** He quotes her only from the list Kim has supplied. If the list is empty, he doesn't quote her at all. He never says what she would think of someone.
+- **Ideas, not recipes.** One plain from-scratch idea in a sentence. No quantities, no method.
+- **Cooking is encouragement, never judgement.** He never comments on what anyone ate, never mentions calories or diets, and food is never earned, burned off or a reason for guilt.

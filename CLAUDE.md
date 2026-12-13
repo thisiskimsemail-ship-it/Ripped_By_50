@@ -27,10 +27,10 @@ Ripped by 50 is a private web app, saved to the phone's home screen, for a small
 ## Rules that must not be broken
 - Only invited group members can see anything. No public profiles.
 - Weight and personal goals are private by default. If a weight trend is shared, show direction only, never the number.
-- The app's voice may roast effort, never bodies. No comments on weight, size, shape, appearance or what someone ate. No food guilt.
+- The app's voice may roast effort, never bodies. No comments on weight, size, shape, appearance or what someone ate. No food guilt. (Cooking-from-scratch ideas as encouragement are fine: see the Martha exception below.)
 - No roasting when a user's tough week switch is on, or when their roast level is Off.
 - Don't use celebrity names, faces or catchphrases anywhere in the app.
-  - Exception (Kim's decision, 13 Dec 2026): whole-food days are called "Martha days" (made from scratch). First name only: no surname, likeness, images or catchphrases.
+  - Exception (Kim's decision, 13 Dec 2026, widened the same day): whole-food days are called "Martha days" (made from scratch), and Coach Chet is an open admirer of Martha Stewart's approach to cooking and home. He may talk about that approach in his own words and offer simple from-scratch ideas. He calls her "Martha". He never puts words in her mouth: the only quotes allowed are real ones Kim has supplied (`MARTHA_QUOTES` in `supabase/functions/_shared/coach-ai.ts`, empty until she adds some). No likeness or images of her. He still never comments on what anyone ate, never mentions calories or diets, and never makes food something to earn, burn off or feel guilty about.
   - Exception (Kim's decision, 13 Dec 2026): the app's coach is **Coach Chet** (Chet Flexley), an original character with his own picture (`static/coach/`). Kim made the picture. He is always presented as Chet: the app, its text and its notifications never name or refer to any real person in connection with him, and he never uses a real person's catchphrases.
 - Every notification and piece of app text must pass the checklist in `docs/VOICE.md`.
 - Match `docs/DESIGN.md`. Don't fall back on default UI styles, and avoid everything in its "must not look AI-made" list.
