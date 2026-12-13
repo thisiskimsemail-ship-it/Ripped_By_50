@@ -9,6 +9,7 @@
 import { app } from './app-state.svelte.ts';
 import { addDays, localDateOf, type LocalDate } from './core/dates.ts';
 import { idb } from './idb.ts';
+import { keepLocalPhoto } from './local-photos.ts';
 import { shrinkImage } from './images.ts';
 import { announce } from './push.svelte.ts';
 import { supabase } from './supabase.ts';
@@ -141,6 +142,10 @@ class Logs {
 		const stored = await idb.all<Queued>().catch(() => []);
 		this.pending = stored.map(([, q]) => q).sort((a, b) => a.seq - b.seq);
 		this.seq = Math.max(0, ...this.pending.map((q) => q.seq));
+		// Photos still waiting to upload: keep showing them after a reopen.
+		for (const { op } of this.pending) {
+			if ((op.kind === 'activity' || op.kind === 'checkin') && op.photo && op.row.photo_path) keepLocalPhoto(op.row.photo_path, op.photo);
+		}
 		addEventListener('online', () => void this.sync());
 		document.addEventListener('visibilitychange', () => {
 			if (document.visibilityState === 'visible') void this.sync();
@@ -343,6 +348,11 @@ class Logs {
 			created_at: existing?.created_at ?? new Date().toISOString()
 		};
 		const photo = input.photo ? await shrinkImage(input.photo, 1280) : null;
+		if (photo) {
+			// Show the photo now, from this phone. The upload follows in the background.
+			row.photo_path = `${uid}/${row.id}.jpg`;
+			keepLocalPhoto(row.photo_path, photo);
+		}
 		await this.enqueue({ kind: 'activity', row, photo, removePhoto: input.removePhoto, isNew: !existing });
 	}
 
@@ -366,6 +376,10 @@ class Logs {
 			updated_at: new Date().toISOString()
 		};
 		const photo = input.photo ? await shrinkImage(input.photo, 1280) : null;
+		if (photo) {
+			row.photo_path = `${uid}/meal-${row.date}.jpg`;
+			keepLocalPhoto(row.photo_path, photo);
+		}
 		await this.enqueue({ kind: 'checkin', row, photo });
 	}
 

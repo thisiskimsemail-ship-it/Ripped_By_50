@@ -6,6 +6,7 @@
  * show straight away and are rolled back if the server says no.
  */
 
+import { keepLocalPhoto } from './local-photos.ts';
 import { app } from './app-state.svelte.ts';
 import { shrinkImage } from './images.ts';
 import { logs } from './logs.svelte.ts';
@@ -29,6 +30,8 @@ export interface FitCheck {
 	photo_path: string;
 	caption: string | null;
 	created_at: string;
+	/** Only on this phone: shown already, still uploading. */
+	sending?: boolean;
 }
 
 export interface Reaction {
@@ -107,7 +110,9 @@ class Social {
 			supabase.from('comments').select('id, target_kind, target_id, user_id, body, created_at').order('created_at').limit(2000)
 		]);
 		if (f.error || r.error || c.error) return;
-		this.fitChecks = f.data as FitCheck[];
+		// Keep any of ours that are still on their way up.
+		const fresh = f.data as FitCheck[];
+		this.fitChecks = [...this.fitChecks.filter((x) => x.sending && !fresh.some((y) => y.id === x.id)), ...fresh];
 		this.reactions = r.data as Reaction[];
 		this.comments = c.data as Comment[];
 		this.loaded = true;
@@ -165,16 +170,35 @@ class Social {
 		if (!uid) return false;
 		const id = crypto.randomUUID();
 		const path = `${uid}/fit-${id}.jpg`;
-		const blob = await shrinkImage(photo, 1280);
-		const up = await supabase.storage.from('log-photos').upload(path, blob, { contentType: 'image/jpeg' });
-		if (up.error) return false;
-		const row = { id, photo_path: path, caption: caption.trim() || null };
-		const { error } = await supabase.from('fit_checks').insert(row);
-		if (error) {
-			void supabase.storage.from('log-photos').remove([path]);
+		let blob: Blob;
+		try {
+			blob = await shrinkImage(photo, 1280);
+		} catch {
 			return false;
 		}
-		this.fitChecks = [{ ...row, user_id: uid, created_at: new Date().toISOString() }, ...this.fitChecks.filter((f) => f.id !== id)];
+		const row = { id, photo_path: path, caption: caption.trim() || null };
+		// Put it on the wall now, from this phone. The upload follows.
+		keepLocalPhoto(path, blob);
+		const shown: FitCheck = { ...row, user_id: uid, created_at: new Date().toISOString() };
+		this.fitChecks = [{ ...shown, sending: true }, ...this.fitChecks];
+		const takeBack = () => (this.fitChecks = this.fitChecks.filter((f) => f.id !== id));
+		try {
+			const up = await supabase.storage.from('log-photos').upload(path, blob, { contentType: 'image/jpeg' });
+			if (up.error) {
+				takeBack();
+				return false;
+			}
+			const { error } = await supabase.from('fit_checks').insert(row);
+			if (error) {
+				void supabase.storage.from('log-photos').remove([path]);
+				takeBack();
+				return false;
+			}
+		} catch {
+			takeBack();
+			return false;
+		}
+		this.fitChecks = [shown, ...this.fitChecks.filter((f) => f.id !== id)];
 		return true;
 	}
 

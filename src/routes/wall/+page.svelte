@@ -26,6 +26,8 @@
 		caption: string | null;
 		target: Target;
 		fit?: FitCheck;
+		/** Showing from this phone; still on its way to the group. */
+		sending?: boolean;
 	}
 
 	const sweaty = $derived<Tile[]>(
@@ -36,7 +38,8 @@
 				path: a.photo_path!,
 				title: `${nameOf(a.user_id)} · ${a.minutes} min ${TYPE_LABELS[a.type].toLowerCase()}`,
 				caption: a.note,
-				target: { kind: 'activity', id: a.id, owner: a.user_id }
+				target: { kind: 'activity', id: a.id, owner: a.user_id },
+				sending: logs.pendingKeys.has(`a:${a.id}`)
 			}))
 	);
 	const fits = $derived<Tile[]>(
@@ -46,7 +49,8 @@
 			title: `${nameOf(f.user_id)} · Fit check`,
 			caption: f.caption,
 			target: { kind: 'fit', id: f.id, owner: f.user_id },
-			fit: f
+			fit: f,
+			sending: f.sending
 		}))
 	);
 	const tiles = $derived(tab === 'fit' ? fits : sweaty);
@@ -86,13 +90,17 @@
 		e.preventDefault();
 		if (!photo || busy) return;
 		busy = true;
-		const ok = await social.postFitCheck(photo, caption);
+		// Close the form straight away: the photo goes on the wall while it uploads.
+		const sent = { photo, preview, caption };
+		cancel();
+		const ok = await social.postFitCheck(sent.photo, sent.caption);
 		busy = false;
 		if (!ok) {
+			// Bring the form back so nothing is lost.
+			({ photo, preview, caption } = sent);
 			error = "That didn't post. Check your connection and try again.";
 			return;
 		}
-		cancel();
 		toast = FIT_LINES[Math.floor(Math.random() * FIT_LINES.length)];
 	}
 	async function remove(f: FitCheck) {
@@ -143,6 +151,7 @@
 				<li>
 					<button type="button" onclick={() => (openKey = t.key)} aria-label={`Open ${t.title}`}>
 						<Photo path={t.path} square />
+						{#if t.sending}<span class="sending">Sending</span>{/if}
 					</button>
 				</li>
 			{/each}
@@ -172,7 +181,7 @@
 			<Photo path={open.path} alt={open.title} />
 			{#if open.caption}<p class="caption">{open.caption}</p>{:else}<div class="gap"></div>{/if}
 			<PostActions target={open.target} />
-			{#if open.fit && open.fit.user_id === app.userId}
+			{#if open.fit && open.fit.user_id === app.userId && !open.fit.sending}
 				<button type="button" class="text-button take-down" onclick={() => remove(open.fit!)}>Take it down</button>
 			{/if}
 		</div>
@@ -264,7 +273,22 @@
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 4px;
 	}
+	.sending {
+		position: absolute;
+		left: 4px;
+		bottom: 4px;
+		padding: 2px 6px;
+		border-radius: 4px;
+		background: rgba(5, 4, 12, 0.8);
+		color: var(--yellow);
+		font-family: var(--font-label);
+		font-weight: 700;
+		font-size: 0.6875rem;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+	}
 	.grid button {
+		position: relative;
 		display: block;
 		width: 100%;
 		padding: 0;

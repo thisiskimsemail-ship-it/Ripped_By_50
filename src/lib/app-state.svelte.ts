@@ -5,6 +5,7 @@
 
 import type { Session } from '@supabase/supabase-js';
 import { localDateOf } from './core/dates';
+import { localPhoto } from './local-photos.ts';
 import { supabase } from './supabase';
 
 export interface Profile {
@@ -140,6 +141,9 @@ export const app = new AppState();
 /** A short-lived link to a private photo (profile or post). */
 export async function photoUrl(bucket: string, path: string | null): Promise<string | null> {
 	if (!path) return null;
+	// A photo picked on this phone moments ago: show it without waiting for the upload.
+	const mine = localPhoto(path);
+	if (mine) return mine;
 	const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 60 * 60);
 	return data?.signedUrl ?? null;
 }
