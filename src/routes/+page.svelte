@@ -33,8 +33,9 @@
 	import { social } from '#lib/social.svelte.ts';
 	import { logs } from '#lib/logs.svelte.ts';
 	import CoachCard from '#lib/components/CoachCard.svelte';
+	import MorningCard from '#lib/components/MorningCard.svelte';
 	import type { DayStatus } from '#lib/coach.ts';
-	import { loggedLine, REST_LINES } from '#lib/messages.ts';
+	import { checkInLine, loggedLine, REST_LINES } from '#lib/messages.ts';
 	import { supabase } from '#lib/supabase.ts';
 	import { DEFAULT_TARGETS, targetsFor, toTargets, type TargetRow } from '#lib/targets.ts';
 	import { onMount } from 'svelte';
@@ -103,7 +104,32 @@
 	const myRecent = $derived(logs.activities.filter((a) => a.user_id === app.userId).slice(0, 5));
 	const restToday = $derived(myToday?.status === 'rest');
 	const canRest = $derived(myToday?.status === 'waiting' && (mine?.passesLeftThisWeek ?? 0) > 0);
-	const checkedInToday = $derived(myToday?.checkedIn ?? false);
+
+	// ---- Morning check-in: energy first, then Chet's plan for the day ----------
+	const myEnergy = $derived(logs.checkIns.find((c) => c.user_id === app.userId && c.date === today)?.energy ?? null);
+	const morningFacts = $derived.by(() => {
+		const me = weeks.find((w) => w.me);
+		const row = (label: string): [number, number] => {
+			const r = me?.rows.find((x) => x.label === label);
+			return r ? [r.done, r.target] : [0, 0];
+		};
+		return {
+			daysLeft: 7 - daysBetween(weekStart(today), today),
+			active: row('Active days'),
+			cardio: row('Cardio 30'),
+			weights: row('Weights 30'),
+			martha: row('Martha days'),
+			movedToday: myToday?.status === 'done',
+			gentle: gentleNow(today),
+			date: today
+		};
+	});
+	// The plan stays up until today's session is in; then Chet's usual line is back.
+	const showMorning = $derived(!!myToday && !occasionOn(today) && (myEnergy === null || myToday.status !== 'done'));
+	const beforeMidday = new Date().getHours() < 12;
+	function pickEnergy(n: number) {
+		void logs.saveCheckIn({ date: today, energy: n });
+	}
 
 	let toast = $state('');
 
@@ -282,6 +308,13 @@
 		opening = true;
 	});
 
+	// ---- Just logged a Martha day: a word about it -------------------------------
+	onMount(() => {
+		const m = page.url.searchParams.get('martha');
+		if (m === 'yes' || m === 'partly') toast = checkInLine(null, m);
+		else if (m === 'no') toast = 'Logged. Tomorrow is a fresh page.';
+	});
+
 	// ---- From Chet: the bell ----------------------------------------------------
 	onMount(() => {
 		void chetNotes.load();
@@ -353,7 +386,9 @@
 
 	<Banner path={app.group?.banner_path ?? null} />
 
-	{#if myToday}
+	{#if showMorning}
+		<MorningCard energy={myEnergy} facts={morningFacts} morning={beforeMidday} onpick={pickEnergy} />
+	{:else if myToday}
 		<CoachCard status={myToday.status as DayStatus} gentle={gentleNow(today)} date={today} ai={aiOn ? aiCoach.line : null} />
 	{/if}
 
@@ -376,7 +411,7 @@
 			{/each}
 		</ul>
 		<div class="today-actions">
-			<a class="text-button" href="/checkin">{checkedInToday ? 'Edit check-in' : 'Daily check-in'}</a>
+			<a class="text-button" href="/log?martha">Log a Martha day</a>
 			{#if restToday}
 				<button type="button" class="text-button" onclick={toggleRest}>Undo rest day</button>
 			{:else if canRest}

@@ -31,7 +31,7 @@ import {
 	shouldNotify,
 	type Roast
 } from '../_shared/rules.ts';
-import { GOALS_TIME, goalsReview, mondayOf, questForWeek, questStart, RECAP_TIME, recapReady, seasonStart } from '../_shared/quests.ts';
+import { energyAsk, GOALS_TIME, goalsReview, MARTHA_TIME, marthaAsk, mondayOf, questForWeek, questStart, RECAP_TIME, recapReady, seasonStart } from '../_shared/quests.ts';
 import { chetSays } from '../_shared/chet-chat.ts';
 import { deliver, setUpPush } from '../_shared/send.ts';
 
@@ -223,5 +223,40 @@ Deno.serve(async (req) => {
 			}
 		}
 	}
-	return json({ checked: people?.length ?? 0, due, quiet, quests, recaps, goals, sent });
+
+	// ---- First thing: how's the energy? ------------------------------------------
+	// When each person's quiet hours end (7am by default), if they haven't given
+	// today's energy yet. Taps open Home, where Chet's plan for the day follows.
+	// Within three hours, so a muted or quiet stretch doesn't lose it entirely.
+	let mornings = 0;
+	const waking = (people ?? []).filter(
+		(p) => p.nudges_on && dueNudge(now, p.time_zone, p.quiet_end, p.quiet_end, 180) !== null && shouldNotify(p, now)
+	);
+	// ---- Evening: was today a Martha day? ----------------------------------------
+	let marthas = 0;
+	const evening = (people ?? []).filter((p) => p.nudges_on && dueNudge(now, p.time_zone, MARTHA_TIME, MARTHA_TIME, 120) !== null && shouldNotify(p, now));
+	if (waking.length || evening.length) {
+		const { data: members } = await admin.from('group_members').select('group_id, user_id');
+		const { data: seasons } = await admin.from('seasons').select('group_id, start_date, end_date');
+		const seasonOn = (id: string, day: string) => {
+			const groups = (members ?? []).filter((m) => m.user_id === id).map((m) => m.group_id);
+			return (seasons ?? []).some((s) => groups.includes(s.group_id) && s.start_date <= day && day <= s.end_date);
+		};
+		for (const [list, kind] of [[waking, 'energy'], [evening, 'martha']] as const) {
+			for (const p of list) {
+				const today = localDay(now, p.time_zone || 'Australia/Melbourne');
+				if (!seasonOn(p.id, today)) continue;
+				const { data: c } = await admin.from('check_ins').select('energy, whole_foods').eq('user_id', p.id).eq('date', today).maybeSingle();
+				if (kind === 'energy' ? c?.energy != null : c?.whole_foods != null) continue;
+				const { error: dup } = await admin.from('notifications_sent').insert({ key: `${kind}:${p.id}:${today}` });
+				if (dup) continue;
+				const n = Math.floor(Math.random() * 1000);
+				const got = await deliver(admin, p.id, kind === 'energy' ? energyAsk({ date: today }, n) : marthaAsk({ date: today }, n), { keep: false });
+				sent += got;
+				if (kind === 'energy') mornings++;
+				else marthas++;
+			}
+		}
+	}
+	return json({ checked: people?.length ?? 0, due, quiet, quests, recaps, goals, mornings, marthas, sent });
 });

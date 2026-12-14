@@ -27,15 +27,29 @@
 	}
 	const timeOf = (m: Message) => new Date(m.created_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: zone });
 
-	// Keep the newest message in view, and mark everything read while the
-	// chat is on screen.
+	// Open where you left off: at the first message you haven't read, under a
+	// "New" line. Nothing new: at the bottom. After that, keep the newest
+	// message in view, and mark everything read while the chat is on screen.
 	let seen = 0;
+	let placed = false;
+	let newFrom = $state<string | null>(null);
+	const toBottom = () => window.scrollTo({ top: document.documentElement.scrollHeight });
 	$effect(() => {
 		const count = chat.messages.length;
 		if (!chat.loaded) return;
-		if (count !== seen) {
+		if (!placed) {
+			placed = true;
 			seen = count;
-			void tick().then(() => window.scrollTo({ top: document.documentElement.scrollHeight }));
+			const read = chat.lastRead;
+			newFrom = read ? (chat.messages.find((m) => m.user_id !== app.userId && m.created_at > read)?.id ?? null) : null;
+			void tick().then(() => {
+				const line = newFrom ? document.getElementById('new-line') : null;
+				if (line) line.scrollIntoView({ block: 'start' });
+				else toBottom();
+			});
+		} else if (count !== seen) {
+			seen = count;
+			void tick().then(toBottom);
 		}
 		if (document.visibilityState === 'visible' && (chat.unread > 0 || !chat.lastRead)) void chat.markRead();
 	});
@@ -79,6 +93,7 @@
 			{#if !prev || dayOf(prev) !== dayOf(m)}
 				<p class="day label">{dayLabel(dayOf(m))}</p>
 			{/if}
+			{#if m.id === newFrom}<p class="new-line label" id="new-line">New</p>{/if}
 			<article class="msg" class:mine class:coach={m.coach}>
 				{#if m.coach}<img class="chet" src={COACH_PHOTO} alt="" width="32" height="32" />{:else if !mine}<Avatar name={nameOf(m.user_id)} path={member(m.user_id)?.photo_path ?? null} size={32} />{/if}
 				<div class="bubble">
@@ -120,6 +135,20 @@
 </form>
 
 <style>
+	.new-line {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin: 4px 0 0;
+		color: var(--pink);
+		scroll-margin-top: 88px;
+	}
+	.new-line::before,
+	.new-line::after {
+		content: '';
+		flex: 1;
+		border-top: 1px solid var(--pink);
+	}
 	.list {
 		display: flex;
 		flex-direction: column;

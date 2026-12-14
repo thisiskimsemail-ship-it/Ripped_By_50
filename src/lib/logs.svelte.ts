@@ -374,15 +374,17 @@ class Logs {
 		await this.enqueue({ kind: 'activity-delete', id, user_id: uid, photo_path });
 	}
 
-	async saveCheckIn(input: { date: LocalDate; energy: number | null; wholeFoods: WholeFoods | null; photo?: File | null }) {
+	/** Saves the day's check-in. Leave a field out to keep what's there: the
+	 *  morning energy and the evening Martha day share one row per day. */
+	async saveCheckIn(input: { date: LocalDate; energy?: number | null; wholeFoods?: WholeFoods | null; photo?: File | null }) {
 		const uid = app.userId;
 		if (!uid) return;
-		const existing = this.checkIns.find((c) => c.user_id === uid && c.date === input.date);
+		const existing = this.allCheckIns.find((c) => c.user_id === uid && c.date === input.date);
 		const row: CheckIn = {
 			user_id: uid,
 			date: input.date,
-			energy: input.energy,
-			whole_foods: input.wholeFoods,
+			energy: input.energy === undefined ? (existing?.energy ?? null) : input.energy,
+			whole_foods: input.wholeFoods === undefined ? (existing?.whole_foods ?? null) : input.wholeFoods,
 			photo_path: existing?.photo_path ?? null,
 			updated_at: new Date().toISOString()
 		};

@@ -170,6 +170,29 @@ export function goalsReview(opts: { weekStart: string }, n: number): Push {
 	return { title: COACH.name, icon: COACH.icon, body: GOALS_REVIEW[Math.abs(Math.floor(n)) % GOALS_REVIEW.length], url: '/targets', tag: `goals:${opts.weekStart}` };
 }
 
+/** First thing (when quiet hours end): Chet asks for today's energy. Taps open Home, where the plan follows. */
+export const ENERGY_ASK = [
+	"Morning. How's the energy today? One tap and I'll have a plan for you.",
+	"Good morning. Give me your energy, 1 to 5, and I'll sort today's plan.",
+	"Rise and shine. How's the tank this morning? Tap in and we'll make a plan.",
+	"Morning, champ. One number for your energy and I'll do the rest."
+] as const;
+export function energyAsk(opts: { date: string }, n: number): Push {
+	return { title: COACH.name, icon: COACH.icon, body: ENERGY_ASK[Math.abs(Math.floor(n)) % ENERGY_ASK.length], url: '/', tag: `energy:${opts.date}` };
+}
+
+/** Evening: if the day isn't logged yet, Chet asks whether it was a Martha day. No pressure either way. */
+export const MARTHA_TIME = '19:30';
+export const MARTHA_ASK = [
+	'Evening. Was today a Martha day? Martha, half or not today, all fine. One tap to log it.',
+	'Quick one before the night winds down: Martha day today? Log it either way.',
+	'How did the kitchen go today? Log your Martha day, whichever way it went.',
+	'End of the day. Made from scratch, half, or not today? Tap and tell me.'
+] as const;
+export function marthaAsk(opts: { date: string }, n: number): Push {
+	return { title: COACH.name, icon: COACH.icon, body: MARTHA_ASK[Math.abs(Math.floor(n)) % MARTHA_ASK.length], url: '/log?martha', tag: `martha:${opts.date}` };
+}
+
 /** The morning a season starts. Chet opens it, in the chat and as a notification. */
 export const SEASON_START = [
 	(name: string, days: number) => `${name} starts today! ${days} days each, made from scratch, ten minutes at a time. I could not be prouder to be your coach. Let's go.`,

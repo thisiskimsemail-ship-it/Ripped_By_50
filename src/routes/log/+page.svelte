@@ -14,6 +14,7 @@
 	import { ACTIVE_DAY_MINUTES } from '#lib/core/streak.ts';
 	import { ACTIVITY_TYPES, logs, TYPE_LABELS, type ActivityType } from '#lib/logs.svelte.ts';
 	import { photoUrl } from '#lib/app-state.svelte.ts';
+	import MarthaLog from '#lib/components/MarthaLog.svelte';
 
 	const today = localDateOf(new Date(), app.profile?.time_zone);
 	const editing = logs.activities.find((a) => a.id === page.url.searchParams.get('id') && a.user_id === app.userId);
@@ -36,6 +37,9 @@
 		return [...recent, ...ACTIVITY_TYPES.filter((t) => !recent.includes(t))];
 	});
 	const firstType = editing?.type ?? (logs.activities.find((a) => a.user_id === app.userId)?.type || 'walk');
+
+	// Two things to log: a session, or (in the evening, once you know) a Martha day.
+	let mode = $state<'session' | 'martha'>(!editing && page.url.searchParams.has('martha') ? 'martha' : 'session');
 
 	let type = $state<ActivityType>(firstType);
 	let minutes = $state(editing?.minutes ?? 30);
@@ -84,9 +88,7 @@
 		busy = true;
 		await logs.saveActivity({ id: editing?.id, date, type, minutes, note, photo, removePhoto });
 		if (editing) return void (await goto('/', { replace: true }));
-		// Straight on to the two-tap check-in, unless that day already has one.
-		const checkedIn = logs.checkIns.some((c) => c.user_id === app.userId && c.date === date);
-		await goto(checkedIn ? '/?logged=1' : `/checkin?date=${date}&after=log`, { replace: true });
+		await goto('/?logged=1', { replace: true });
 	}
 
 	async function remove() {
@@ -103,11 +105,21 @@
 			><path d="M5 5l14 14M19 5L5 19" /></svg
 		>
 	</a>
-	<h1>{editing ? 'Edit session' : 'Log a session'}</h1>
+	<h1>{editing ? 'Edit session' : mode === 'martha' ? 'Log a Martha day' : 'Log a session'}</h1>
 	<span class="spacer"></span>
 </header>
 <Stripes />
 
+{#if !editing}
+	<div class="modes" role="tablist" aria-label="What to log">
+		<button type="button" role="tab" aria-selected={mode === 'session'} class:on={mode === 'session'} onclick={() => (mode = 'session')}>Session</button>
+		<button type="button" role="tab" aria-selected={mode === 'martha'} class:on={mode === 'martha'} onclick={() => (mode = 'martha')}>Martha day</button>
+	</div>
+{/if}
+
+{#if mode === 'martha'}
+	<MarthaLog {days} startDay={days.find((d) => d.date === askedDay)?.date ?? today} />
+{:else}
 <form onsubmit={fileIt}>
 	<fieldset disabled={locked}>
 		<section>
@@ -189,8 +201,36 @@
 		{/if}
 	</div>
 </form>
+{/if}
 
 <style>
+	.modes {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 4px;
+		margin: 16px 20px 0;
+		padding: 4px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-panel);
+		background: var(--panel);
+	}
+	.modes button {
+		height: 40px;
+		border: 0;
+		border-radius: calc(var(--radius-panel) - 2px);
+		background: transparent;
+		color: var(--muted);
+		font-family: var(--font-label);
+		font-weight: 700;
+		font-size: 0.9375rem;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+		cursor: pointer;
+	}
+	.modes button.on {
+		background: var(--cyan);
+		color: var(--bg);
+	}
 	.bar {
 		display: flex;
 		justify-content: space-between;

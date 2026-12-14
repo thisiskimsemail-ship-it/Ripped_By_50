@@ -350,3 +350,18 @@ describe('the season-opening screens', () => {
 		for (const line of [OPENING.hype, OPENING.eachLine, OPENING.chet, OPENING.chetGentle, OPENING.scratch.join(' ')]) expect(checkLine(line, 300), line).toBe(line);
 	});
 });
+
+import { ENERGY_ASK, energyAsk, MARTHA_ASK, marthaAsk } from '../../supabase/functions/_shared/quests.ts';
+
+describe('the morning energy ask and the evening Martha ask', () => {
+	it('pass the voice check and open the right screen', () => {
+		ENERGY_ASK.forEach((line, n) => {
+			expect(checkLine(line, 300), line).toBe(line);
+			expect(energyAsk({ date: '2026-12-15' }, n).url).toBe('/');
+		});
+		MARTHA_ASK.forEach((line, n) => {
+			expect(checkLine(line, 300), line).toBe(line);
+			expect(marthaAsk({ date: '2026-12-15' }, n).url).toBe('/log?martha');
+		});
+	});
+});
