@@ -46,8 +46,8 @@ import {
 	factsText,
 	mentionsChet,
 	plainName,
-	type CoachFacts
 	LONG_COMMENT_MINUTES,
+	type CoachFacts
 } from '../_shared/coach-ai.ts';
 import { chetSays } from '../_shared/chet-chat.ts';
 import { marthaComment } from '../_shared/martha-tips.ts';
