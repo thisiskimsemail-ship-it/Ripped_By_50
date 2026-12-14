@@ -15,6 +15,7 @@
 	import { ACTIVITY_TYPES, logs, TYPE_LABELS, type ActivityType } from '#lib/logs.svelte.ts';
 	import { photoUrl } from '#lib/app-state.svelte.ts';
 	import MarthaLog from '#lib/components/MarthaLog.svelte';
+	import { readPicked } from '#lib/video.ts';
 
 	const today = localDateOf(new Date(), app.profile?.time_zone);
 	const editing = logs.activities.find((a) => a.id === page.url.searchParams.get('id') && a.user_id === app.userId);
@@ -46,6 +47,8 @@
 	let date = $state<LocalDate>(startDay);
 	let note = $state(editing?.note ?? '');
 	let photo = $state<File | null>(null);
+	let video = $state<{ file: File; still: Blob } | null>(null);
+	let mediaNote = $state('');
 	let preview = $state<string | null>(null);
 	let removePhoto = $state(false);
 	let busy = $state(false);
@@ -68,15 +71,25 @@
 		minutes = Math.min(240, Math.max(5, Math.round((minutes + by) / 5) * 5));
 	}
 
-	function pickPhoto(e: Event) {
-		const file = (e.currentTarget as HTMLInputElement).files?.[0];
+	async function pickPhoto(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
 		if (!file) return;
-		photo = file;
+		mediaNote = '';
+		const got = await readPicked(file);
+		if (got.kind === 'problem') {
+			mediaNote = got.line;
+			return;
+		}
+		photo = got.kind === 'photo' ? got.file : null;
+		video = got.kind === 'video' ? { file: got.file, still: got.still } : null;
 		removePhoto = false;
-		preview = URL.createObjectURL(file);
+		preview = URL.createObjectURL(got.kind === 'video' ? got.still : got.file);
 	}
 
 	function clearPhoto() {
+		video = null;
 		photo = null;
 		preview = null;
 		removePhoto = true;
@@ -86,7 +99,7 @@
 		e.preventDefault();
 		if (busy || locked) return;
 		busy = true;
-		await logs.saveActivity({ id: editing?.id, date, type, minutes, note, photo, removePhoto });
+		await logs.saveActivity({ id: editing?.id, date, type, minutes, note, photo, video, removePhoto });
 		if (editing) return void (await goto('/', { replace: true }));
 		await goto('/?logged=1', { replace: true });
 	}
@@ -150,14 +163,14 @@
 			<label class="photo-btn" class:has={!!preview}>
 				{#if preview}
 					<img src={preview} alt="" />
-					<span>Change photo</span>
+					<span>{video || (!photo && editing?.video_path && !removePhoto) ? 'Change video' : 'Change photo'}</span>
 				{:else}
 					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
 						><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg
 					>
-					<span>Add photo</span>
+					<span>Photo or video</span>
 				{/if}
-				<input type="file" accept="image/*" onchange={pickPhoto} class="visually-hidden" />
+				<input type="file" accept="image/*,video/*" onchange={pickPhoto} class="visually-hidden" />
 			</label>
 			<label class="day">
 				<span class="visually-hidden">Which day</span>
@@ -171,8 +184,9 @@
 				</select>
 			</label>
 		</section>
+		{#if mediaNote}<p class="note-line media-note" role="alert">{mediaNote}</p>{/if}
 		{#if preview}
-			<button type="button" class="text-button remove-photo" onclick={clearPhoto}>Remove photo</button>
+			<button type="button" class="text-button remove-photo" onclick={clearPhoto}>{video || (!photo && editing?.video_path) ? 'Remove video' : 'Remove photo'}</button>
 		{/if}
 
 		<section class="field">
@@ -342,6 +356,9 @@
 	.less:disabled,
 	.more:disabled {
 		opacity: 0.35;
+	}
+	.media-note {
+		color: var(--yellow);
 	}
 	.note-line {
 		margin: 0;

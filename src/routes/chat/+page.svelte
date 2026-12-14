@@ -8,9 +8,12 @@
 	import Photo from '#lib/components/Photo.svelte';
 	import Screen from '#lib/components/Screen.svelte';
 	import { localDateOf } from '#lib/core/dates.ts';
+	import { readPicked } from '#lib/video.ts';
 
 	let draft = $state('');
 	let photo = $state<File | null>(null);
+	let video = $state<{ file: File; still: Blob } | null>(null);
+	let mediaNote = $state('');
 	let preview = $state<string | null>(null);
 	let sending = $state(false);
 	let failed = $state(false);
@@ -54,24 +57,34 @@
 		if (document.visibilityState === 'visible' && (chat.unread > 0 || !chat.lastRead)) void chat.markRead();
 	});
 
-	function pick(e: Event) {
-		const file = (e.currentTarget as HTMLInputElement).files?.[0] ?? null;
-		if (preview) URL.revokeObjectURL(preview);
-		photo = file;
-		preview = file ? URL.createObjectURL(file) : null;
-		(e.currentTarget as HTMLInputElement).value = '';
+	async function pick(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0] ?? null;
+		input.value = '';
+		if (!file) return;
+		mediaNote = '';
+		const got = await readPicked(file);
+		if (got.kind === 'problem') {
+			mediaNote = got.line;
+			return;
+		}
+		dropPhoto();
+		photo = got.kind === 'photo' ? got.file : null;
+		video = got.kind === 'video' ? { file: got.file, still: got.still } : null;
+		preview = URL.createObjectURL(got.kind === 'video' ? got.still : got.file);
 	}
 	function dropPhoto() {
 		if (preview) URL.revokeObjectURL(preview);
 		photo = null;
+		video = null;
 		preview = null;
 	}
 
 	async function send(e: SubmitEvent) {
 		e.preventDefault();
-		if (sending || (!draft.trim() && !photo)) return;
+		if (sending || (!draft.trim() && !photo && !video)) return;
 		sending = true;
-		failed = !(await chat.send(draft, photo));
+		failed = !(await chat.send(draft, photo, video));
 		if (!failed) {
 			draft = '';
 			dropPhoto();
@@ -104,7 +117,7 @@
 							<button type="button" class="del" aria-label="Delete your message" onclick={() => chat.delete(m)}>×</button>
 						{/if}
 					</p>
-					{#if m.photo_path}<Photo path={m.photo_path} alt={`Photo from ${nameOf(m.user_id)}`} />{/if}
+					{#if m.photo_path}<Photo path={m.photo_path} video={m.video_path} alt={`${m.video_path ? 'Video' : 'Photo'} from ${nameOf(m.user_id)}`} />{/if}
 					{#if m.body}<p class="body">{m.body}</p>{/if}
 				</div>
 			</article>
@@ -117,20 +130,21 @@
 	{#if preview}
 		<div class="attached">
 			<img src={preview} alt="Ready to send" />
-			<button type="button" class="text-button" onclick={dropPhoto}>Remove photo</button>
+			<button type="button" class="text-button" onclick={dropPhoto}>{video ? 'Remove video' : 'Remove photo'}</button>
 		</div>
 	{/if}
+	{#if mediaNote}<p class="note">{mediaNote}</p>{/if}
 	{#if chat.chetNote}<p class="note">{chat.chetNote}</p>{/if}
 	{#if failed}<p class="error" role="alert">That didn't send. Check your connection and try again.</p>{/if}
 	<div class="row">
-		<label class="attach" aria-label="Add a photo">
+		<label class="attach" aria-label="Add a photo or video">
 			<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
 				><path d="M4 7h3l2-3h6l2 3h3v13H4z" /><circle cx="12" cy="13" r="4" /></svg
 			>
-			<input class="visually-hidden" type="file" accept="image/*" onchange={pick} />
+			<input class="visually-hidden" type="file" accept="image/*,video/*" onchange={pick} />
 		</label>
 		<input class="input" bind:value={draft} maxlength="1000" placeholder="Message the group, or ask Chet…" aria-label="Message the group" enterkeyhint="send" autocomplete="off" />
-		<button type="submit" class="send" disabled={sending || (!draft.trim() && !photo)}>{sending ? '…' : 'Send'}</button>
+		<button type="submit" class="send" disabled={sending || (!draft.trim() && !photo && !video)}>{sending ? '…' : 'Send'}</button>
 	</div>
 </form>
 

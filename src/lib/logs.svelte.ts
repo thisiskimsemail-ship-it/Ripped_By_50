@@ -9,6 +9,7 @@
 import { app } from './app-state.svelte.ts';
 import { addDays, localDateOf, type LocalDate } from './core/dates.ts';
 import { idb } from './idb.ts';
+import { removeVideo, uploadVideo, videoPath } from './video.ts';
 import { keepLocalPhoto } from './local-photos.ts';
 import { shrinkImage } from './images.ts';
 import { announce } from './push.svelte.ts';
@@ -37,6 +38,8 @@ export interface Activity {
 	minutes: number;
 	note: string | null;
 	photo_path: string | null;
+	/** A short clip; photo_path then holds its still frame. */
+	video_path?: string | null;
 	source: 'manual' | 'health';
 	created_at: string;
 }
@@ -56,8 +59,8 @@ export interface RestDay {
 }
 
 type Op =
-	| { kind: 'activity'; row: Activity; photo?: Blob | null; removePhoto?: boolean; isNew?: boolean }
-	| { kind: 'activity-delete'; id: string; user_id: string; photo_path?: string | null }
+	| { kind: 'activity'; row: Activity; photo?: Blob | null; video?: Blob | null; oldVideo?: string | null; removePhoto?: boolean; isNew?: boolean }
+	| { kind: 'activity-delete'; id: string; user_id: string; photo_path?: string | null; video_path?: string | null }
 	| { kind: 'checkin'; row: CheckIn; photo?: Blob | null }
 	| { kind: 'rest'; row: RestDay }
 	| { kind: 'rest-delete'; row: RestDay };
@@ -180,7 +183,7 @@ class Logs {
 		const [a, c, r] = await Promise.all([
 			supabase
 				.from('activities')
-				.select('id, user_id, date, type, minutes, note, photo_path, source, created_at')
+				.select('id, user_id, date, type, minutes, note, photo_path, video_path, source, created_at')
 				.in('user_id', ids)
 				.gte('date', since),
 			supabase.from('check_ins').select('user_id, date, energy, whole_foods, photo_path, updated_at').in('user_id', ids).gte('date', since),
@@ -199,8 +202,13 @@ class Logs {
 		// A photo not yet sent must survive a later change to the same item.
 		const earlier = this.pending.find((p) => p.key === key)?.op;
 		if ((op.kind === 'activity' || op.kind === 'checkin') && !op.photo && earlier?.kind === op.kind && earlier.photo) {
-			if (!(op.kind === 'activity' && op.removePhoto)) op.photo = earlier.photo;
+			if (!(op.kind === 'activity' && op.removePhoto)) {
+				op.photo = earlier.photo;
+				if (op.kind === 'activity' && earlier.kind === 'activity' && earlier.video) op.video = earlier.video;
+			}
 		}
+		// A clip replaced before it was ever sent: the one on the server (if any) still goes.
+		if (op.kind === 'activity' && earlier?.kind === 'activity' && earlier.oldVideo && !op.oldVideo) op.oldVideo = earlier.oldVideo;
 		// Edited before it was sent: it's still new to the group.
 		if (op.kind === 'activity' && earlier?.kind === 'activity' && earlier.isNew) op.isNew = true;
 		const q: Queued = { key, seq: ++this.seq, op };
@@ -277,6 +285,12 @@ class Logs {
 					row.photo_path = path;
 					op.row.photo_path = path;
 				}
+				if (op.video && row.video_path) {
+					const { error } = await uploadVideo(row.video_path, op.video);
+					if (error) return isPermanent(Number(error.statusCode)) ? "A video couldn't be saved. It may be too big." : 'retry';
+					// Sent: no need to keep the clip in the queue any longer.
+					op.video = null;
+				}
 				const { error, status } = await supabase.from('activities').upsert({
 					id: row.id,
 					date: row.date,
@@ -284,9 +298,11 @@ class Logs {
 					minutes: row.minutes,
 					note: row.note,
 					photo_path: row.photo_path,
+					video_path: row.video_path ?? null,
 					updated_at: new Date().toISOString()
 				});
 				if (!error) {
+					if (op.oldVideo && op.oldVideo !== row.video_path) removeVideo(op.oldVideo);
 					// A new session is news for the group. An edit isn't.
 					if (op.isNew) announce({ kind: 'activity', id: row.id });
 					return 'ok';
@@ -297,6 +313,7 @@ class Logs {
 				const { error, status } = await supabase.from('activities').delete().eq('id', op.id);
 				if (!error) {
 					if (op.photo_path) void supabase.storage.from('log-photos').remove([op.photo_path]);
+					removeVideo(op.video_path);
 					return 'ok';
 				}
 				return isPermanent(status) ? "A session couldn't be deleted. Older sessions are locked in." : 'retry';
@@ -342,6 +359,8 @@ class Logs {
 		minutes: number;
 		note: string;
 		photo?: File | null;
+		/** A clip, with the still frame made from it. Replaces any photo. */
+		video?: { file: File; still: Blob } | null;
 		removePhoto?: boolean;
 	}) {
 		const uid = app.userId;
@@ -355,23 +374,33 @@ class Logs {
 			minutes: input.minutes,
 			note: input.note.trim() || null,
 			photo_path: input.removePhoto ? null : (existing?.photo_path ?? null),
+			video_path: input.removePhoto ? null : (existing?.video_path ?? null),
 			source: existing?.source ?? 'manual',
 			created_at: existing?.created_at ?? new Date().toISOString()
 		};
-		const photo = input.photo ? await shrinkImage(input.photo, 1280) : null;
+		const photo = input.video ? input.video.still : input.photo ? await shrinkImage(input.photo, 1280) : null;
+		let video: Blob | null = null;
 		if (photo) {
 			// Show the photo now, from this phone. The upload follows in the background.
 			row.photo_path = `${uid}/${row.id}.jpg`;
 			keepLocalPhoto(row.photo_path, photo);
+			// A new photo replaces a clip; a new clip replaces whatever was there.
+			row.video_path = null;
+			if (input.video) {
+				video = input.video.file;
+				row.video_path = videoPath(uid, row.id, video);
+				keepLocalPhoto(row.video_path, video);
+			}
 		}
-		await this.enqueue({ kind: 'activity', row, photo, removePhoto: input.removePhoto, isNew: !existing });
+		const oldVideo = existing?.video_path && existing.video_path !== row.video_path ? existing.video_path : null;
+		await this.enqueue({ kind: 'activity', row, photo, video, oldVideo, removePhoto: input.removePhoto, isNew: !existing });
 	}
 
 	async deleteActivity(id: string) {
 		const uid = app.userId;
 		if (!uid) return;
-		const photo_path = this.activities.find((a) => a.id === id)?.photo_path;
-		await this.enqueue({ kind: 'activity-delete', id, user_id: uid, photo_path });
+		const a = this.allActivities.find((x) => x.id === id);
+		await this.enqueue({ kind: 'activity-delete', id, user_id: uid, photo_path: a?.photo_path, video_path: a?.video_path });
 	}
 
 	/** Saves the day's check-in. Leave a field out to keep what's there: the

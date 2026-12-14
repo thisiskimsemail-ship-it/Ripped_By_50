@@ -15,6 +15,7 @@
 	import { logs, TYPE_LABELS } from '#lib/logs.svelte.ts';
 	import { FIT_LINES } from '#lib/messages.ts';
 	import { social, type FitCheck, type Target } from '#lib/social.svelte.ts';
+	import { readPicked } from '#lib/video.ts';
 
 	const tab = $derived(page.url.searchParams.get('tab') === 'fit' ? 'fit' : 'sweaty');
 	const nameOf = (id: string) => app.members.find((m) => m.user_id === id)?.profile.display_name ?? 'Someone';
@@ -28,6 +29,7 @@
 		fit?: FitCheck;
 		/** Showing from this phone; still on its way to the group. */
 		sending?: boolean;
+		video?: string | null;
 	}
 
 	const sweaty = $derived<Tile[]>(
@@ -36,6 +38,7 @@
 			.map((a) => ({
 				key: a.id,
 				path: a.photo_path!,
+				video: a.video_path,
 				title: `${nameOf(a.user_id)} · ${a.minutes} min ${TYPE_LABELS[a.type].toLowerCase()}`,
 				caption: a.note,
 				target: { kind: 'activity', id: a.id, owner: a.user_id },
@@ -46,6 +49,7 @@
 		social.fitChecks.map((f) => ({
 			key: f.id,
 			path: f.photo_path,
+			video: f.video_path,
 			title: `${nameOf(f.user_id)} · Fit check`,
 			caption: f.caption,
 			target: { kind: 'fit', id: f.id, owner: f.user_id },
@@ -65,39 +69,47 @@
 
 	// ---- Posting a fit check ------------------------------------------------
 	let photo = $state<File | null>(null);
+	let video = $state<{ file: File; still: Blob } | null>(null);
 	let preview = $state<string | null>(null);
 	let caption = $state('');
 	let busy = $state(false);
 	let error = $state('');
 	let toast = $state('');
 
-	function pick(e: Event) {
+	async function pick(e: Event) {
 		const input = e.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		input.value = '';
 		if (!file) return;
-		photo = file;
-		preview = URL.createObjectURL(file);
 		error = '';
 		toast = '';
+		const got = await readPicked(file);
+		if (got.kind === 'problem') {
+			error = got.line;
+			return;
+		}
+		photo = got.kind === 'photo' ? got.file : null;
+		video = got.kind === 'video' ? { file: got.file, still: got.still } : null;
+		preview = URL.createObjectURL(got.kind === 'video' ? got.still : got.file);
 	}
 	function cancel() {
 		photo = null;
+		video = null;
 		preview = null;
 		caption = '';
 	}
 	async function post(e: SubmitEvent) {
 		e.preventDefault();
-		if (!photo || busy) return;
+		if ((!photo && !video) || busy) return;
 		busy = true;
 		// Close the form straight away: the photo goes on the wall while it uploads.
-		const sent = { photo, preview, caption };
+		const sent = { photo, video, preview, caption };
 		cancel();
-		const ok = await social.postFitCheck(sent.photo, sent.caption);
+		const ok = await social.postFitCheck(sent.photo, sent.caption, sent.video);
 		busy = false;
 		if (!ok) {
 			// Bring the form back so nothing is lost.
-			({ photo, preview, caption } = sent);
+			({ photo, video, preview, caption } = sent);
 			error = "That didn't post. Check your connection and try again.";
 			return;
 		}
@@ -120,7 +132,10 @@
 	{#if tab === 'fit'}
 		{#if preview}
 			<form class="panel new" onsubmit={post}>
-				<img src={preview} alt="Your fit check, ready to post" />
+				<div class="ready">
+					<img src={preview} alt="Your fit check, ready to post" />
+					{#if video}<span class="label vid">Video</span>{/if}
+				</div>
 				<input class="input" bind:value={caption} maxlength="280" placeholder="Caption (optional)" aria-label="Caption" />
 				{#if error}<p class="error" role="alert">{error}</p>{/if}
 				<NeonButton type="submit" disabled={busy}>{busy ? 'Posting' : 'Post it'}</NeonButton>
@@ -132,8 +147,9 @@
 					><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg
 				>
 				Post a fit check
-				<input type="file" accept="image/*" onchange={pick} class="visually-hidden" />
+				<input type="file" accept="image/*,video/*" onchange={pick} class="visually-hidden" />
 			</label>
+			{#if error}<p class="error" role="alert">{error}</p>{/if}
 		{/if}
 		{#if toast}<p class="toast" aria-live="polite">{toast}</p>{/if}
 	{/if}
@@ -143,7 +159,7 @@
 			{#each tiles as t (t.key)}
 				<li>
 					<button type="button" onclick={() => (openKey = t.key)} aria-label={`Open ${t.title}`}>
-						<Photo path={t.path} square />
+						<Photo path={t.path} video={t.video} square />
 						{#if t.sending}<span class="sending">Sending</span>{/if}
 					</button>
 				</li>
@@ -171,7 +187,7 @@
 				<span>{open.title}</span>
 				<button type="button" class="close" aria-label="Close" onclick={() => (openKey = null)}>×</button>
 			</div>
-			<Photo path={open.path} alt={open.title} />
+			<Photo path={open.path} video={open.video} alt={open.title} />
 			{#if open.caption}<p class="caption">{open.caption}</p>{:else}<div class="gap"></div>{/if}
 			<PostActions target={open.target} />
 			{#if open.fit && open.fit.user_id === app.userId && !open.fit.sending}
@@ -182,6 +198,22 @@
 </dialog>
 
 <style>
+	.ready {
+		position: relative;
+		width: 100%;
+	}
+	.ready img {
+		display: block;
+		width: 100%;
+	}
+	.vid {
+		position: absolute;
+		left: 8px;
+		top: 8px;
+		padding: 2px 8px;
+		background: var(--pink);
+		color: var(--bg);
+	}
 	.top {
 		padding: 20px 20px 12px;
 	}

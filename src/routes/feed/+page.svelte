@@ -113,7 +113,7 @@
 					<span>{nameOf(a.user_id)} · {TYPE_LABELS[a.type]}{a.source === 'health' ? ' · From watch' : ''}</span>
 					<span class="when">{a.date === localDateOf(new Date(a.created_at), app.profile?.time_zone) ? timeLabel(a.created_at) : dayLabel(a.date)}</span>
 				</div>
-				{#if a.photo_path}<Photo path={a.photo_path} alt={`${nameOf(a.user_id)}'s session photo`} />{/if}
+				{#if a.photo_path}<Photo path={a.photo_path} video={a.video_path} alt={`${nameOf(a.user_id)}'s session ${a.video_path ? 'video' : 'photo'}`} />{/if}
 				<div class="body">
 					<p class="big">{a.minutes} min. {TYPE_LABELS[a.type]}.</p>
 					{#if a.note}<p class="note">{a.note}</p>{/if}
@@ -127,7 +127,7 @@
 					<span>{nameOf(f.user_id)} · Fit check</span>
 					<span class="when">{timeLabel(f.created_at)}</span>
 				</div>
-				<Photo path={f.photo_path} alt={`${nameOf(f.user_id)}'s fit check`} />
+				<Photo path={f.photo_path} video={f.video_path} alt={`${nameOf(f.user_id)}'s fit check`} />
 				{#if f.caption}<div class="body"><p class="note">{f.caption}</p></div>{:else}<div class="gap"></div>{/if}
 				<PostActions target={{ kind: 'fit', id: f.id, owner: f.user_id }} />
 			</article>

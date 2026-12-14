@@ -7,6 +7,8 @@ import { app } from './app-state.svelte.ts';
 import { coachFactsFor } from './coach-facts.svelte.ts';
 import { localDateOf } from './core/dates.ts';
 import { shrinkImage } from './images.ts';
+import { keepLocalPhoto } from './local-photos.ts';
+import { removeVideo, uploadVideo, videoPath } from './video.ts';
 import { announce } from './push.svelte.ts';
 import { groupTargets } from './quest-data.svelte.ts';
 import { supabase } from './supabase.ts';
@@ -21,10 +23,12 @@ export interface Message {
 	coach: boolean;
 	body: string | null;
 	photo_path: string | null;
+	/** A short clip; photo_path then holds its still frame. */
+	video_path?: string | null;
 	created_at: string;
 }
 
-const COLUMNS = 'id, group_id, user_id, coach, body, photo_path, created_at';
+const COLUMNS = 'id, group_id, user_id, coach, body, photo_path, video_path, created_at';
 
 class Chat {
 	messages = $state<Message[]>([]);
@@ -85,26 +89,37 @@ class Chat {
 	}
 
 	/** Returns false if it didn't send (e.g. no connection). */
-	async send(body: string, photo?: File | null): Promise<boolean> {
+	async send(body: string, photo?: File | null, video?: { file: File; still: Blob } | null): Promise<boolean> {
 		const group = app.group?.id;
 		const uid = app.userId;
 		const text = body.trim();
-		if (!group || !uid || (!text && !photo)) return false;
+		if (!group || !uid || (!text && !photo && !video)) return false;
 		const id = crypto.randomUUID();
 		let path: string | null = null;
-		if (photo) {
+		let clip: string | null = null;
+		if (photo || video) {
 			path = `${uid}/chat-${id}.jpg`;
-			const blob = await shrinkImage(photo, 1280);
+			const blob = video ? video.still : await shrinkImage(photo!, 1280);
 			const up = await supabase.storage.from('log-photos').upload(path, blob, { contentType: 'image/jpeg' });
 			if (up.error) return false;
 		}
+		if (video) {
+			clip = videoPath(uid, id, video.file);
+			const { error } = await uploadVideo(clip, video.file);
+			if (error) {
+				void supabase.storage.from('log-photos').remove([path!]);
+				return false;
+			}
+			keepLocalPhoto(clip, video.file);
+		}
 		const { data, error } = await supabase
 			.from('messages')
-			.insert({ id, group_id: group, body: text || null, photo_path: path })
+			.insert({ id, group_id: group, body: text || null, photo_path: path, video_path: clip })
 			.select(COLUMNS)
 			.single();
 		if (error || !data) {
 			if (path) void supabase.storage.from('log-photos').remove([path]);
+			removeVideo(clip);
 			return false;
 		}
 		if (!this.messages.some((m) => m.id === id)) this.messages = [...this.messages, data as Message];
@@ -145,6 +160,7 @@ class Chat {
 			return;
 		}
 		if (message.photo_path) void supabase.storage.from('log-photos').remove([message.photo_path]);
+		removeVideo(message.video_path);
 	}
 }
 

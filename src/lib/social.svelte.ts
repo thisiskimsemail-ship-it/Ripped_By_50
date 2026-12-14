@@ -9,6 +9,7 @@
 import { keepLocalPhoto } from './local-photos.ts';
 import { app } from './app-state.svelte.ts';
 import { shrinkImage } from './images.ts';
+import { removeVideo, uploadVideo, videoPath } from './video.ts';
 import { localDateOf } from './core/dates.ts';
 import { logs } from './logs.svelte.ts';
 import { announce } from './push.svelte.ts';
@@ -29,6 +30,8 @@ export interface FitCheck {
 	id: string;
 	user_id: string;
 	photo_path: string;
+	/** A short clip; photo_path then holds its still frame. */
+	video_path?: string | null;
 	caption: string | null;
 	created_at: string;
 	/** Only on this phone: shown already, still uploading. */
@@ -117,7 +120,7 @@ class Social {
 
 	async load() {
 		const [f, r, c] = await Promise.all([
-			supabase.from('fit_checks').select('id, user_id, photo_path, caption, created_at').order('created_at', { ascending: false }).limit(200),
+			supabase.from('fit_checks').select('id, user_id, photo_path, video_path, caption, created_at').order('created_at', { ascending: false }).limit(200),
 			supabase.from('reactions').select('target_kind, target_id, user_id, kind, created_at').limit(2000),
 			supabase.from('comments').select('id, target_kind, target_id, user_id, coach, body, created_at').order('created_at').limit(2000)
 		]);
@@ -177,20 +180,22 @@ class Social {
 	}
 
 	/** Returns false if it didn't send. */
-	async postFitCheck(photo: File, caption: string): Promise<boolean> {
+	async postFitCheck(photo: File | null, caption: string, video?: { file: File; still: Blob } | null): Promise<boolean> {
 		const uid = app.userId;
-		if (!uid) return false;
+		if (!uid || (!photo && !video)) return false;
 		const id = crypto.randomUUID();
 		const path = `${uid}/fit-${id}.jpg`;
 		let blob: Blob;
 		try {
-			blob = await shrinkImage(photo, 1280);
+			blob = video ? video.still : await shrinkImage(photo!, 1280);
 		} catch {
 			return false;
 		}
-		const row = { id, photo_path: path, caption: caption.trim() || null };
+		const clip = video ? videoPath(uid, id, video.file) : null;
+		const row = { id, photo_path: path, video_path: clip, caption: caption.trim() || null };
 		// Put it on the wall now, from this phone. The upload follows.
 		keepLocalPhoto(path, blob);
+		if (clip && video) keepLocalPhoto(clip, video.file);
 		const shown: FitCheck = { ...row, user_id: uid, created_at: new Date().toISOString() };
 		this.fitChecks = [{ ...shown, sending: true }, ...this.fitChecks];
 		const takeBack = () => (this.fitChecks = this.fitChecks.filter((f) => f.id !== id));
@@ -200,9 +205,18 @@ class Social {
 				takeBack();
 				return false;
 			}
+			if (clip && video) {
+				const v = await uploadVideo(clip, video.file);
+				if (v.error) {
+					void supabase.storage.from('log-photos').remove([path]);
+					takeBack();
+					return false;
+				}
+			}
 			const { error } = await supabase.from('fit_checks').insert(row);
 			if (error) {
 				void supabase.storage.from('log-photos').remove([path]);
+				removeVideo(clip);
 				takeBack();
 				return false;
 			}
@@ -225,6 +239,7 @@ class Social {
 			return;
 		}
 		void supabase.storage.from('log-photos').remove([f.photo_path]);
+		removeVideo(f.video_path);
 	}
 }
 

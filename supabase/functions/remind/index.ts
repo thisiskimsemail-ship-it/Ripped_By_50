@@ -4,6 +4,7 @@
 // For each person it checks, in their own time zone: is a reminder due now,
 // have they done ten minutes today, are they resting, are they muted or in
 // quiet hours. Each reminder is sent at most once.
+// It also deletes videos older than 60 days.
 //
 // On Christmas Day and New Year's Day the evening reminders are the gentle ones.
 // On Monday at 9am it announces the week's side quest, and on Sunday at 7pm
@@ -258,5 +259,16 @@ Deno.serve(async (req) => {
 			}
 		}
 	}
-	return json({ checked: people?.length ?? 0, due, quiet, quests, recaps, goals, mornings, marthas, sent });
+
+	// ---- Videos are kept for 60 days ---------------------------------------------
+	// Keeps storage inside the free tier. The post and its still frame stay;
+	// the player says the video is no longer available.
+	let videosCleared = 0;
+	const { data: old } = await admin.rpc('old_videos', { days: 60 });
+	const names = (old ?? []) as string[];
+	if (names.length) {
+		const { error: rmError } = await admin.storage.from('videos').remove(names);
+		if (!rmError) videosCleared = names.length;
+	}
+	return json({ checked: people?.length ?? 0, due, quiet, quests, recaps, goals, mornings, marthas, videosCleared, sent });
 });
