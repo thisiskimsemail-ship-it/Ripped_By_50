@@ -19,6 +19,10 @@ export type TargetKind = 'activity' | 'checkin' | 'fit';
 export const REACTION_KINDS = ['fire', 'strong', 'clap', 'laugh'] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
 export const REACTION_LABELS: Record<ReactionKind, string> = { fire: 'Fire', strong: 'Strong', clap: 'Clap', laugh: 'Ha' };
+/** What each reaction button shows (Kim, 14 Dec 2026: emoji, not words). The words stay for screen readers. */
+export const REACTION_EMOJI: Record<ReactionKind, string> = { fire: '🔥', strong: '💪', clap: '👏', laugh: '😂' };
+/** Quick emoji to drop into a comment with one tap. */
+export const COMMENT_EMOJI = ['🔥', '💪', '👏', '🙌', '😂', '❤️', '⭐', '🦄'] as const;
 
 export interface Target {
 	kind: TargetKind;

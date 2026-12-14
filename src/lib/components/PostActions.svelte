@@ -3,7 +3,7 @@
 	import { app } from '#lib/app-state.svelte.ts';
 	import { COACH_NAME, COACH_PHOTO } from '#lib/coach.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
-	import { REACTION_KINDS, REACTION_LABELS, social, targetKey, type Target } from '#lib/social.svelte.ts';
+	import { COMMENT_EMOJI, REACTION_EMOJI, REACTION_KINDS, REACTION_LABELS, social, targetKey, type Target } from '#lib/social.svelte.ts';
 
 	let { target }: { target: Target } = $props();
 
@@ -38,13 +38,7 @@
 			aria-label={`${REACTION_LABELS[kind]}${who.length ? `, ${who.length}` : ''}`}
 			onclick={() => social.toggleReaction(target, kind)}
 		>
-			{#if kind === 'fire'}
-				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"
-					><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z" /></svg
-				>
-			{:else}
-				{REACTION_LABELS[kind]}
-			{/if}
+			<span class="emoji" aria-hidden="true">{REACTION_EMOJI[kind]}</span>
 			{#if who.length}<span>{who.length}</span>{/if}
 		</button>
 	{/each}
@@ -66,6 +60,11 @@
 			{/if}
 		</div>
 	{/each}
+	<div class="quick" aria-label="Add an emoji">
+		{#each COMMENT_EMOJI as e (e)}
+			<button type="button" aria-label={`Add ${e}`} onclick={() => (draft = `${draft}${e}`)}>{e}</button>
+		{/each}
+	</div>
 	<form onsubmit={send}>
 		<input class="input" bind:value={draft} maxlength="500" placeholder="Add a comment…" aria-label="Add a comment" enterkeyhint="send" />
 		<button type="submit" class="send" disabled={sending || !draft.trim()}>Send</button>
@@ -95,6 +94,29 @@
 		letter-spacing: 1px;
 		text-transform: uppercase;
 		cursor: pointer;
+	}
+	.emoji {
+		font-size: 1.125rem;
+		line-height: 1;
+	}
+	.quick {
+		display: flex;
+		gap: 2px;
+		margin: 6px 0 4px;
+		overflow-x: auto;
+	}
+	.quick button {
+		flex: none;
+		width: 40px;
+		height: 40px;
+		border: 0;
+		border-radius: 10px;
+		background: transparent;
+		font-size: 1.25rem;
+		cursor: pointer;
+	}
+	.quick button:active {
+		background: var(--panel);
 	}
 	.react.on {
 		border-color: var(--pink);
