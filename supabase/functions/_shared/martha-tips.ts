@@ -6,8 +6,8 @@
 // words and never puts words in her mouth (CLAUDE.md).
 
 export const MARTHA_LEADS = {
-	yes: ['Martha day. Love that effort.', 'Made from scratch. Beautiful work.', 'Martha day in the book. Lovely.', 'From scratch today. Big tick from me.'],
-	partly: ['Half Martha still counts. Love it.', 'Half from scratch, all heart.', 'Half Martha. Every bit made by hand counts.']
+	yes: ['Martha day. Love that effort. 🌿', 'Made from scratch. Beautiful work. ✨', 'Martha day in the book. Lovely. 🌱', 'From scratch today. Big tick from me. 🙌'],
+	partly: ['Half Martha still counts. Love it. 🌱', 'Half from scratch, all heart. ❤️', 'Half Martha. Every bit made by hand counts. 🌿']
 } as const;
 
 export const RECIPES = [

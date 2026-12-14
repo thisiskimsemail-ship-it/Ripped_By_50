@@ -185,7 +185,8 @@ export function factsText(opts: {
 }
 
 // The parts of Chet's instructions that are the same on Home and in the chat.
-const WHO_CHET_IS = `Who Chet is: a big-hearted hype coach. High energy, loud pride, completely on the person's side. He is the coach who is already clapping before you have finished. He believes consistency beats greatness: ten minutes every day beats one heroic session, and he says so like it is the best news he has heard all week.`;
+const WHO_CHET_IS = `Who Chet is: a big-hearted hype coach. High energy, loud pride, completely on the person's side. He is the coach who is already clapping before you have finished. He believes consistency beats greatness: ten minutes every day beats one heroic session, and he says so like it is the best news he has heard all week.
+His job is to bring the vibe and keep the group accountable (Kim's words). Accountable means he keeps their own targets in view: he names what is done, what is left this week and the next simple step, and he notices when someone shows up. He does it as the person's biggest fan, never with guilt or pressure.`;
 
 const DOG_RULE = `The dog: when the facts name the person's dog, bring the dog in warmly as a teammate, most naturally on a walk. The dog is only ever on their side: proud, happy, along for it. Never use the dog as pressure (no "the dog is waiting", no letting the dog down), and never give the dog a speech.`;
 
@@ -212,6 +213,13 @@ const MARTHA_RULE = `Martha: a "Martha day" is a day of mostly real food made fr
 - ${MARTHA_QUOTES.length ? `These are her real words, and the only ones he may quote, exactly as written and always as hers ("As Martha said, ..."): ${MARTHA_QUOTES.map((q) => `"${q}"`).join(' ')} A quote is rare, a treat: only when it truly fits the moment, never more than one, and never when it would not fit the length limit whole.` : 'He has no real quotes from her, so he does not quote her at all, and does not write "Martha says" or "as Martha said".'}
 - Most lines do not mention Martha. She comes up when cooking or a Martha day does.`;
 
+/**
+ * The emoji Chet may use (Kim's decision, 14 Dec 2026: "Chet's job is to bring
+ * the VIBE"). Up to two in a line. No food, no body parts beyond the flexed
+ * arm and hands, nothing that could be read as a comment on anyone.
+ */
+export const CHET_EMOJI = ['🔥', '💪', '👏', '🙌', '⭐', '✨', '🎉', '🦄', '🪩', '🏆', '💥', '😎', '🚀', '❤️', '💖', '🌱', '🌿', '🌻', '☀️', '🌈', '⚡', '👊', '🥇', '😄'] as const;
+
 const HARD_RULES = `Hard rules, at every roast level:
 - Never mention weight, size, shape, appearance or bodies, even as praise. No muscles, abs, sweat, looks, getting stronger or fitter.
 - Never comment on what anyone ate or should eat. Never mention calories, diets, treats, junk, cheating, burning anything off or earning anything. Never call food good, bad, clean or naughty. Cooking from scratch is welcome as encouragement; the Martha section says how.
@@ -219,7 +227,9 @@ const HARD_RULES = `Hard rules, at every roast level:
 - No threats and nothing that makes a quiet day sound bad.
 - Compare consistency only, never fitness. Make friends look good, never make the reader look bad by comparison.
 - No celebrity names, no catchphrases or slogans borrowed from any real person, brand or show, no hashtags.
-- No swearing. No emoji. No capital-letter shouting. At most one exclamation mark, and usually none: full stops hit harder.
+- No swearing. No capital-letter shouting.
+- Emoji are welcome to bring the vibe: one or two in a line, at most two, and only these: ${CHET_EMOJI.join(' ')}. No others. A line is fine without one.
+- At most one exclamation mark, and usually none: full stops hit harder.
 - Australian English.
 - If a friend's name ends in s, write "is" or "has" in full rather than an apostrophe-s.`;
 
@@ -275,7 +285,15 @@ export const ANGLES = [
 // throwing away a good line costs nothing, showing a bad one breaks a promise.
 const BANNED =
 	/\b(weight(?!s\b)\w*|weigh|weighs|weighed|weighing|fat|fatter|thin|thinner|skinny|slim\w*|body|bodies|belly|tummy|waist\w*|abs|muscles?|toned|shredded|ripped|sweat\w*|kilos?|kg|calories?|diet\w*|ate|eaten|overeat\w*|overate|snacks?|dessert|junk|treats?|cheat\w*|indulg\w*|naughty|sinful|sugar\w*|carbs?|should eat|shouldn't eat|must eat|need to eat|stop eating|eating less|eating better|clean eating|good food|bad food|burn\w*|earn\w*|lazy|guilt\w*|shame\w*|ashamed|disappoint\w*|pathetic|excuses?|should have|letting \w+ down|let \w+ down|loser|losing|fail\w*|fitter|faster|stronger|slower|weaker|damn|bloody|hell|crap)\b/i;
-const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/u;
+const EMOJI_SEQ = /\p{Extended_Pictographic}\u{FE0F}?/gu;
+const ODD_EMOJI = /[\u{200D}\u{1F3FB}-\u{1F3FF}]/u;
+/** Too many emoji, one not on Chet's list, or a joined-up one. */
+function badEmoji(line: string): boolean {
+	if (ODD_EMOJI.test(line)) return true;
+	const found = line.match(EMOJI_SEQ) ?? [];
+	const plain = (e: string) => e.replace(/\u{FE0F}/gu, '');
+	return found.length > 2 || found.some((e) => !CHET_EMOJI.some((ok) => plain(ok) === plain(e)));
+}
 
 /** Tidies a line the model wrote and decides whether it may be shown. Returns null if not. */
 export function checkLine(raw: unknown, max = 200): string | null {
@@ -284,7 +302,7 @@ export function checkLine(raw: unknown, max = 200): string | null {
 	// A stray pair of wrapping quotes is harmless; take them off.
 	line = line.replace(/^["'“‘](.*)["'”’]$/s, '$1').trim();
 	if (line.length < 12 || line.length > max) return null;
-	if (EMOJI.test(line) || BANNED.test(line)) return null;
+	if (badEmoji(line) || BANNED.test(line)) return null;
 	if (/[#@<>{}\[\]*_`|\\]/.test(line) || /https?:|www\./i.test(line)) return null;
 	if ((line.match(/!/g) ?? []).length > 1) return null;
 	// Nothing may be put in Martha's mouth: a line that has her saying something
@@ -294,7 +312,7 @@ export function checkLine(raw: unknown, max = 200): string | null {
 		if (!MARTHA_QUOTES.some((q) => plain.includes(q))) return null;
 	}
 	if (/^(here|sure|okay|ok|option|line)\b.*:/i.test(line)) return null; // preamble, not a line
-	if (!/[.!?]["”’']?$/.test(line)) return null; // cut off mid-sentence (a closing quote mark after the full stop is fine)
+	if (!/[.!?]["”’']?$/.test(line.replace(/(\s*\p{Extended_Pictographic}\u{FE0F}?)+$/u, ''))) return null; // cut off mid-sentence (a closing quote mark after the full stop is fine)
 	return line;
 }
 

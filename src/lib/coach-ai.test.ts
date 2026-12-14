@@ -127,7 +127,7 @@ describe('checking a line before anyone sees it', () => {
 		expect(CHET_SYSTEM).toContain('Never use the dog as pressure');
 	});
 	it('throws away emoji, links, markup, shouting and swearing', () => {
-		for (const bad of ['Day three. Lovely. 🎉', 'Nice one. See https://example.com for more.', '**Day three.** Lovely work today.', 'Yes!! Day three!! Go!!', 'Bloody good walk today, that one.'])
+		for (const bad of ['Day three. Lovely. 🍩', 'Day three. 🔥🔥🔥 Lovely.', 'Nice one. See https://example.com for more.', '**Day three.** Lovely work today.', 'Yes!! Day three!! Go!!', 'Bloody good walk today, that one.'])
 			expect(checkLine(bad)).toBeNull();
 	});
 	it('throws away lines that are too long, too short, cut off or not a line at all', () => {
@@ -407,5 +407,18 @@ describe("the badge pictures of Chet", () => {
 		expect(BONUS).toContain(revealPicture('martha', 2));
 		expect(BONUS).toContain(revealPicture('martha', 3));
 		expect(revealPicture('martha', 2)).not.toBe(revealPicture('martha', 3));
+	});
+});
+
+import { CHET_EMOJI } from '../../supabase/functions/_shared/coach-ai.ts';
+describe('Chet and emoji', () => {
+	it('keeps up to two emoji from his list, even at the end of a line', () => {
+		expect(checkLine('Day three. Lovely work. 🔥')).toBe('Day three. Lovely work. 🔥');
+		expect(checkLine('Day three 🔥 and that is a proper session. 💪')).not.toBeNull();
+		expect(checkLine('Big one today. ❤️')).not.toBeNull();
+		expect(CHET_EMOJI.length).toBeGreaterThan(10);
+	});
+	it('throws away emoji not on his list, skin tones and joined-up ones', () => {
+		for (const bad of ['Lovely work today. 🍑', 'Lovely work today. 👍🏽', 'Lovely work today. 🧑‍🍳']) expect(checkLine(bad), bad).toBeNull();
 	});
 });

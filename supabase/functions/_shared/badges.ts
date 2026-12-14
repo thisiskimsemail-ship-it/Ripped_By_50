@@ -52,9 +52,9 @@ export const countText = (def: BadgeDef, n: number) => `${n} ${n === 1 ? def.uni
 
 /** Coach Chet on the unlock screen. Effort only. */
 export const BADGE_UNLOCK_LINES: readonly ((b: { name: string; count: string; top: boolean }) => string)[] = [
-	(b) => (b.top ? `${b.name}, top level. ${b.count}. That is as high as it goes, and it is all yours.` : `${b.name}. ${b.count}. That one is yours. So proud.`),
-	(b) => (b.top ? `Top level ${b.name}. ${b.count}. Outstanding. Truly.` : `${b.count}. That is the ${b.name} badge, and it is yours. Huge.`),
-	(b) => (b.top ? `${b.count}. There is no higher ${b.name} badge than this one. Look at what you have built.` : `Look at that. ${b.name}. ${b.count}. On the shelf it goes.`)
+	(b) => (b.top ? `${b.name}, top level. ${b.count}. That is as high as it goes, and it is all yours.` : `${b.name}. ${b.count}. That one is yours. So proud. 🏆`),
+	(b) => (b.top ? `Top level ${b.name}. ${b.count}. Outstanding. Truly. 🦄` : `${b.count}. That is the ${b.name} badge, and it is yours. Huge. 🪩`),
+	(b) => (b.top ? `${b.count}. There is no higher ${b.name} badge than this one. Look at what you have built.` : `Look at that. ${b.name}. ${b.count}. On the shelf it goes. ✨`)
 ];
 /** In a tough week, with roast Off, or on a special day. */
 export const BADGE_UNLOCK_GENTLE = (b: { name: string; count: string }) => `${b.name}. ${b.count}. Quietly very proud of you.`;

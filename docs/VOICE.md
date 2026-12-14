@@ -60,7 +60,7 @@ Keep the fact first so the message still works if someone only reads the first f
 - **Length.** Title 30 characters or fewer. Body about 110 characters or fewer. iPhone lock screens cut longer text, and short lands better anyway.
 - **Use names.** "Kate logged" beats "Your friend logged".
 - **Australian English.** Kilometres, colour, mum, arvo is fine. "Mate" now and then, not every message.
-- **Emoji.** One at most, and only if it adds something. Most messages need none.
+- **Emoji.** Coach Chet brings the vibe (Kim's decision, 14 Dec 2026): up to two in a line, only from his list (`CHET_EMOJI` in `supabase/functions/_shared/coach-ai.ts`). No food emoji, nothing about bodies or looks. Gentle lines in a tough week stay calm. People can use any emoji they like in comments and chat.
 - **Punctuation.** Full stops do the work. Avoid strings of exclamation marks. One is fine for a real celebration.
 - **Variety.** At least 8 variations per message type. Don't repeat the same line to the same person within 14 days.
 - **Timing.** Respect quiet hours. Nudges never arrive before 7am or after 9pm unless the person changes it.

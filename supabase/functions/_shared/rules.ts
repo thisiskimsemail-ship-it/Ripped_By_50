@@ -351,7 +351,7 @@ export const BIG_MOMENTS: readonly Moment[] = ['milestone', 'comeback', 'longest
 type CommentFacts = { minutes: number; days: number; dog: string };
 export const SESSION_COMMENTS: Record<Moment, readonly ((f: CommentFacts) => string)[]> = {
 	milestone: [
-		(f) => `${f.days} days straight, and this is the session that did it. Huge.`,
+		(f) => `${f.days} days straight, and this is the session that did it. Huge. 🔥`,
 		(f) => `Day ${f.days}. Right here. So proud of this one.`,
 		(f) => `That makes ${f.days} in a row. Look at what you have built.`
 	],
@@ -361,24 +361,24 @@ export const SESSION_COMMENTS: Record<Moment, readonly ((f: CommentFacts) => str
 		() => "Welcome back. That's the one that matters most."
 	],
 	longest: [
-		(f) => `${f.minutes} minutes. Your longest yet. Look at you go.`,
+		(f) => `${f.minutes} minutes. Your longest yet. Look at you go. 🚀`,
 		(f) => `New longest session: ${f.minutes} minutes. That's a big one.`,
 		(f) => `${f.minutes} minutes. You have never gone longer. Outstanding.`
 	],
-	quest: [() => 'Side quest finished, right here. Love it.', () => "That's the side quest done. This is the one that did it."],
-	targets: [() => "That's every target for the week, done. Outstanding.", () => "Week's targets, all of them. This is the session that finished it."],
+	quest: [() => 'Side quest finished, right here. Love it. 🏆', () => "That's the side quest done. This is the one that did it."],
+	targets: [() => "That's every target for the week, done. Outstanding. 🥇", () => "Week's targets, all of them. This is the session that finished it."],
 	dog: [(f) => `${f.dog} approves. So do I.`, (f) => `Best training partner in the business, ${f.dog}.`, (f) => `${f.dog} had a great time. I can tell from here.`],
-	early: [() => 'Up and done before the day got going. Love an early one.', () => "Early one. The day's already won."],
+	early: [() => 'Up and done before the day got going. Love an early one. ☀️', () => "Early one. The day's already won."],
 	late: [() => 'Squeezed it in before bed. Still counts. Always counts.', () => "Late one. Got it done anyway. That's the stuff."],
 	quick: [() => 'Short and done. Ten minutes is a win every single time.', () => "Quick one, in the bank. That's how streaks get built."],
 	// Every session of 30 minutes or more gets a word from Chet (Kim's decision, 14 Dec 2026).
 	solid: [
-		(f) => `${f.minutes} minutes. That is a proper session. Love it.`,
+		(f) => `${f.minutes} minutes. That is a proper session. Love it. 🔥`,
 		(f) => `${f.minutes} minutes in the bank. You showed up properly today.`,
-		(f) => `Look at that, ${f.minutes} minutes. So proud of this one.`,
+		(f) => `Look at that, ${f.minutes} minutes. So proud of this one. 💪`,
 		(f) => `${f.minutes} minutes of real effort. That is how it's done.`,
-		(f) => `${f.minutes} solid minutes. Big tick from your coach.`,
-		(f) => `There it is. ${f.minutes} minutes, done and dusted. Outstanding.`
+		(f) => `${f.minutes} solid minutes. Big tick from your coach. 🙌`,
+		(f) => `There it is. ${f.minutes} minutes, done and dusted. Outstanding. ✨`
 	]
 };
 /** A big moment during a tough week, with roast Off, or on a special day. */
