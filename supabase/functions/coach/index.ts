@@ -47,8 +47,10 @@ import {
 	mentionsChet,
 	plainName,
 	type CoachFacts
+	LONG_COMMENT_MINUTES,
 } from '../_shared/coach-ai.ts';
 import { chetSays } from '../_shared/chet-chat.ts';
+import { marthaComment } from '../_shared/martha-tips.ts';
 import { mondayOf, questForWeek } from '../_shared/quests.ts';
 import {
 	BIG_MOMENTS,
@@ -193,7 +195,7 @@ async function commentOn(
 	o: {
 		caller: string;
 		me: { display_name: string | null; roast_level: string | null; tough_week_until: string | null; time_zone: string | null; ai_coach: boolean; dog_name: string | null };
-		target: { kind: 'activity' | 'fit'; id: string };
+		target: { kind: 'activity' | 'fit' | 'checkin'; id: string };
 		facts: CoachFacts | null;
 		today: string;
 		now: Date;
@@ -217,6 +219,19 @@ async function commentOn(
 		return { comment: body, why };
 	};
 
+	// A Martha day: a from-scratch recipe idea or a garden tip. Encouragement, so it comes in a gentle week too.
+	if (o.target.kind === 'checkin') {
+		const date = o.target.id;
+		const { data: c } = await admin.from('check_ins').select('whole_foods').eq('user_id', o.caller).eq('date', date).maybeSingle();
+		if (!c || (c.whole_foods !== 'yes' && c.whole_foods !== 'partly')) return { comment: null, why: 'not a Martha day' };
+		const { error: dup } = await admin.from('notifications_sent').insert({ key: `comment:martha:${o.caller}:${date}` });
+		if (dup) return { comment: null, why: 'decided' };
+		const body = marthaComment({ date, wholeFoods: c.whole_foods, n });
+		const { error } = await admin.from('comments').insert({ target_kind: 'checkin', target_id: `${o.caller}:${date}`, owner_id: o.caller, user_id: null, coach: true, body });
+		if (error) console.error('coach: could not comment:', error.message);
+		return { comment: body, why: 'martha' };
+	}
+
 	if (o.target.kind === 'fit') {
 		const { data: fit } = await admin.from('fit_checks').select('id, user_id, created_at').eq('id', o.target.id).maybeSingle();
 		if (!fit || fit.user_id !== o.caller) return { comment: null, why: 'not found' };
@@ -229,7 +244,9 @@ async function commentOn(
 	const { data: a } = await admin.from('activities').select('id, user_id, date, type, minutes, source, created_at').eq('id', o.target.id).maybeSingle();
 	if (!a || a.user_id !== o.caller) return { comment: null, why: 'not found' };
 	if (o.now.getTime() - new Date(a.created_at).getTime() > 12 * 60 * 60 * 1000) return { comment: null, why: 'old' };
-	if (rows.filter((r) => r.slot.startsWith('comment:activity:') && r.line).length >= COMMENTS_PER_DAY) return decide(null, 'cap');
+	// Every session of 30 minutes or more gets a comment. Shorter ones share a small daily allowance.
+	const long = a.minutes >= LONG_COMMENT_MINUTES;
+	if (!long && rows.filter((r) => r.slot.startsWith('comment:activity:') && r.line).length >= COMMENTS_PER_DAY) return decide(null, 'cap');
 
 	const { data: rest } = await admin.from('activities').select('date, minutes').eq('user_id', o.caller).neq('id', a.id).limit(3000);
 	// The hour only means something when it was logged by hand on the day itself.
@@ -256,8 +273,9 @@ async function commentOn(
 		}
 	}
 	if (!moment && !gentle && found.light && Math.random() < LIGHT_MOMENT_CHANCE) moment = found.light;
+	if (!moment && long) moment = 'solid';
 	if (!moment) return decide(null, 'not a moment');
-	if (gentle) return BIG_MOMENTS.includes(moment) ? decide(pickFrom(SESSION_COMMENTS_GENTLE, n), 'gentle') : decide(null, 'gentle');
+	if (gentle) return BIG_MOMENTS.includes(moment) || moment === 'solid' ? decide(pickFrom(SESSION_COMMENTS_GENTLE, n), 'gentle') : decide(null, 'gentle');
 
 	const written = pickFrom(SESSION_COMMENTS[moment], n)({ minutes: a.minutes, days: facts.streak, dog: dog[0] ?? 'The dog' });
 	const key = Deno.env.get('ANTHROPIC_API_KEY');
@@ -301,8 +319,14 @@ Deno.serve(async (req) => {
 	const facts = cleanFacts(input.facts);
 	// A comment on a fit check needs no numbers. Everything else does.
 	const c = (input.comment ?? null) as { kind?: unknown; id?: unknown } | null;
-	const comment = c && (c.kind === 'activity' || c.kind === 'fit') && typeof c.id === 'string' && UUID.test(c.id) ? { kind: c.kind, id: c.id } : null;
-	if (!facts && comment?.kind !== 'fit') return json({ error: 'Bad request' }, 400);
+	const DATE = /^\d{4}-\d{2}-\d{2}$/;
+	const comment =
+		c && (c.kind === 'activity' || c.kind === 'fit') && typeof c.id === 'string' && UUID.test(c.id)
+			? { kind: c.kind, id: c.id }
+			: c && c.kind === 'checkin' && typeof c.id === 'string' && DATE.test(c.id)
+				? { kind: 'checkin' as const, id: c.id }
+				: null;
+	if (!facts && comment?.kind !== 'fit' && comment?.kind !== 'checkin') return json({ error: 'Bad request' }, 400);
 	const sample = input.sample === true;
 
 	const { data: me } = await admin

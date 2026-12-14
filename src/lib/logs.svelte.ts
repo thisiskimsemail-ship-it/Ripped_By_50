@@ -334,7 +334,11 @@ class Logs {
 					photo_path: row.photo_path,
 					updated_at: new Date().toISOString()
 				});
-				if (!error) return 'ok';
+				if (!error) {
+					// A Martha day: Chet answers with a recipe idea or a garden tip. Once per day, the server decides.
+					if (row.whole_foods === 'yes' || row.whole_foods === 'partly') void supabase.functions.invoke('coach', { body: { comment: { kind: 'checkin', id: row.date } } }).catch(() => {});
+					return 'ok';
+				}
 				return isPermanent(status) ? `Your check-in for ${row.date} couldn't be saved.` : 'retry';
 			}
 			if (op.kind === 'rest') {

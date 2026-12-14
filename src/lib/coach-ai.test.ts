@@ -365,3 +365,47 @@ describe('the morning energy ask and the evening Martha ask', () => {
 		});
 	});
 });
+
+import { GARDEN_TIPS, MARTHA_LEADS, marthaComment, RECIPES } from '../../supabase/functions/_shared/martha-tips.ts';
+
+describe("Chet's Martha day comments", () => {
+	it('every recipe, tip and lead-in passes the voice check', () => {
+		for (const line of [...RECIPES, ...GARDEN_TIPS, ...MARTHA_LEADS.yes, ...MARTHA_LEADS.partly]) expect(checkLine(line, 500), line).toBe(line);
+	});
+	it('takes turns: a recipe one day, a garden tip the next', () => {
+		const a = marthaComment({ date: '2026-12-14', wholeFoods: 'yes', n: 0 });
+		const b = marthaComment({ date: '2026-12-15', wholeFoods: 'yes', n: 0 });
+		expect([a, b].filter((x) => x.includes('Recipe idea:')).length).toBe(1);
+		expect([a, b].filter((x) => x.includes('Garden tip:')).length).toBe(1);
+	});
+	it('fits in a comment and never quotes Martha', () => {
+		for (let d = 0; d < 60; d++)
+			for (const wf of ['yes', 'partly'] as const) {
+				const date = new Date(Date.UTC(2026, 11, 14 + d)).toISOString().slice(0, 10);
+				const line = marthaComment({ date, wholeFoods: wf, n: d });
+				expect(line.length).toBeLessThanOrEqual(500);
+				expect(checkLine(line, 500), line).toBe(line);
+			}
+	});
+});
+
+import { existsSync } from 'node:fs';
+import { BONUS, badgePicture, revealPicture } from './badge-pictures.ts';
+import { BADGES } from '../../supabase/functions/_shared/badges.ts';
+
+describe("the badge pictures of Chet", () => {
+	it('every levelled badge has a picture, and every file is there', () => {
+		for (const b of BADGES) {
+			const p = badgePicture(b.id);
+			expect(p, b.id).not.toBeNull();
+			expect(existsSync(`static${p}`), p!).toBe(true);
+		}
+		for (const p of [...BONUS, badgePicture('photo-finish', true)!]) expect(existsSync(`static${p}`), p).toBe(true);
+	});
+	it('level 1 reveals the badge picture, levels 2 and 3 a bonus Chet', () => {
+		expect(revealPicture('martha', 1)).toBe(badgePicture('martha'));
+		expect(BONUS).toContain(revealPicture('martha', 2));
+		expect(BONUS).toContain(revealPicture('martha', 3));
+		expect(revealPicture('martha', 2)).not.toBe(revealPicture('martha', 3));
+	});
+});

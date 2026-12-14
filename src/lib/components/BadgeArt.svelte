@@ -5,8 +5,22 @@
 -->
 <script lang="ts">
 	import { BADGE_GLYPHS, questGlyph } from '#lib/badge-art.ts';
+	import { badgePicture } from '#lib/badge-pictures.ts';
 
-	let { id, level = 0, quest = false, size = 96, pop = false }: { id: string; level?: number; quest?: boolean; size?: number; pop?: boolean } = $props();
+	let {
+		id,
+		level = 0,
+		quest = false,
+		size = 96,
+		pop = false,
+		picture = null
+	}: { id: string; level?: number; quest?: boolean; size?: number; pop?: boolean; picture?: string | null } = $props();
+	// Kim's picture of Chet, only once earned. Until then a "?" keeps the surprise.
+	const own = $derived(badgePicture(id, quest));
+	const shown = $derived(level > 0 ? (picture ?? own) : null);
+	const mystery = $derived(level === 0 && !!own);
+	const uid = $props.id();
+	const clip = `badge-clip-${uid}`;
 	// Fixed drawings from badge-art.ts, never anything a person typed.
 	const glyph = $derived(quest ? questGlyph(id) : (BADGE_GLYPHS[id] ?? ''));
 	const HEX = 'M48 5 88 28v46L48 97 8 74V28z';
@@ -14,6 +28,11 @@
 </script>
 
 <svg class="badge l{quest ? (level ? 3 : 0) : level}" class:pop viewBox="0 0 96 {quest ? 102 : 112}" width={size} height={size * ((quest ? 102 : 112) / 96)} aria-hidden="true">
+	<defs>
+		<clipPath id={clip}>
+			{#if quest}<circle cx="48" cy="51" r="41" />{:else}<path d="M48 7 86 29v44L48 95 10 73V29z" />{/if}
+		</clipPath>
+	</defs>
 	{#if quest}
 		<circle class="plate" cx="48" cy="51" r="43" />
 		<circle class="ring" cx="48" cy="51" r="43" />
@@ -26,7 +45,14 @@
 			<path class="pip" class:on={level >= n} d="M{36 + (n - 1) * 12} 102.5l4-4 4 4-4 4z" />
 		{/each}
 	{/if}
-	<g class="glyph" transform="translate(24 27) scale(2)">{@html glyph}</g>
+	{#if shown}
+		<image href={shown} x="4" y={quest ? 4 : 3} width="88" height="96" preserveAspectRatio="xMidYMid slice" clip-path="url(#{clip})" />
+		{#if quest}<circle class="ring over" cx="48" cy="51" r="43" />{:else}<path class="ring over" d={HEX} />{/if}
+	{:else if mystery}
+		<text class="mystery" x="48" y={quest ? 64 : 64} text-anchor="middle">?</text>
+	{:else}
+		<g class="glyph" transform="translate(24 27) scale(2)">{@html glyph}</g>
+	{/if}
 </svg>
 
 <style>
@@ -91,6 +117,15 @@
 	.pip.on {
 		fill: var(--c);
 		stroke: var(--c);
+	}
+	.ring.over {
+		fill: none;
+	}
+	.mystery {
+		font-family: var(--font-head);
+		font-size: 38px;
+		fill: var(--muted);
+		opacity: 0.7;
 	}
 	.glyph {
 		color: var(--g);

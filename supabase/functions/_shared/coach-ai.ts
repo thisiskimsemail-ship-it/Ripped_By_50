@@ -15,6 +15,8 @@
 
 /** Chet leaves at most this many comments on one person's sessions in a day. */
 export const COMMENTS_PER_DAY = 2;
+/** Sessions this long always get a comment from Chet, with no daily limit (Kim's decision, 14 Dec 2026). */
+export const LONG_COMMENT_MINUTES = 30;
 /** How often a light moment (the dog, an early one, a quick one) gets a comment. */
 export const LIGHT_MOMENT_CHANCE = 0.25;
 /** A comment is short. */
@@ -363,7 +365,7 @@ export function chatPrompt(opts: {
 
 // ---- Chet's comments on sessions ------------------------------------------------
 
-type MomentName = 'milestone' | 'comeback' | 'longest' | 'quest' | 'targets' | 'dog' | 'early' | 'late' | 'quick';
+type MomentName = 'milestone' | 'comeback' | 'longest' | 'quest' | 'targets' | 'dog' | 'early' | 'late' | 'quick' | 'solid';
 const STREAK_MILESTONES = [7, 14, 30, 50, 100];
 const daysApart = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 
@@ -407,7 +409,8 @@ const MOMENT_TEXT: Record<MomentName, string> = {
 	dog: 'it was a walk, and their dog came too. A warm word about the dog',
 	early: 'they did it very early in the morning. A grin about the hour, and full credit',
 	late: 'they fitted it in late at night. A grin about the hour, and full credit',
-	quick: 'it was a short one, just over the ten minutes that makes a day count. Full credit: short and done is the whole idea'
+	quick: 'it was a short one, just over the ten minutes that makes a day count. Full credit: short and done is the whole idea',
+	solid: 'it was a good long session, thirty minutes or more. Full credit for the effort'
 };
 
 export const CHET_COMMENT_SYSTEM = `You write Coach Chet's comment under one post in the feed of "Ripped by 50", a private exercise app used by a few friends in Australia. The post is a session someone just logged. Everyone in the group sees the comment, under Chet's name and picture, alongside comments from their friends.
