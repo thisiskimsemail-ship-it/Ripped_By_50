@@ -8,7 +8,7 @@
 export const STORY: readonly { title: string; text: string }[] = [
 	{
 		title: 'Where it started',
-		text: 'Chet grew up in Geelong, the youngest of four. Mum ran the Tuesday night netball comp. Dad grew tomatoes the size of your fist in the backyard. Chet was never the quickest kid in the street. He was the one who turned up every single day.'
+		text: 'Chet was born on the Gold Coast, the youngest of four. Mum ran the Tuesday night netball comp. Dad grew tomatoes the size of your fist in the backyard. Chet spent his summers running up and down the beach, never the quickest kid on the sand. He was the one who turned up every single day.'
 	},
 	{
 		title: 'The aerobics years',
@@ -24,7 +24,7 @@ export const STORY: readonly { title: string; text: string }[] = [
 	},
 	{
 		title: 'The garden and the kitchen',
-		text: 'These days Chet lives in a weatherboard in Coburg with a vegie patch, three chooks and a rooster called Reginald, who thinks he is the coach. In 1998 he found a battered Martha Stewart cookbook at an op shop, baked his first loaf from scratch that weekend, and has been a devoted fan of the Martha way ever since. From scratch, done properly, made lovely.'
+		text: 'These days Chet lives in a weatherboard in Coburg with his husband Brian, a hipster with a beard, a vintage bike and very strong opinions about coffee. Brian loves the garden as much as Chet does, and together they run a vegie patch, three chooks and a rooster called Reginald, who thinks he is the coach. Brian does the heirloom tomatoes. Chet does the bread. In 1998 he found a battered Martha Stewart cookbook at an op shop, baked his first loaf from scratch that weekend, and has been a devoted fan of the Martha way ever since. From scratch, done properly, made lovely.'
 	},
 	{
 		title: 'Why he is here',
@@ -34,4 +34,4 @@ export const STORY: readonly { title: string; text: string }[] = [
 
 /** For AI Chet: who he is, in a few facts. */
 export const STORY_FACTS =
-	"Chet's own story (mention a detail only now and then, when it fits, and never add to it): he grew up in Geelong, the youngest of four; he started leading aerobics classes in a church hall in 1993; he ran Disco Tuesdays at a roller rink through the nineties; in 2009 a dodgy knee stopped him teaching for a year, and ten minutes a day is what kept him going, which is why he believes in it; he lives in Coburg with a vegie patch, three chooks and a rooster called Reginald, who thinks he is the coach; he found a Martha Stewart cookbook at an op shop in 1998 and has baked his own bread ever since.";
+	"Chet's own story (mention a detail only now and then, when it fits, and never add to it): he was born on the Gold Coast, the youngest of four; he started leading aerobics classes in a church hall in 1993; he ran Disco Tuesdays at a roller rink through the nineties; in 2009 a dodgy knee stopped him teaching for a year, and ten minutes a day is what kept him going, which is why he believes in it; he lives in Coburg with his husband Brian, a hipster (beard, vintage bike, strong opinions about coffee) who loves gardening as much as Chet; together they keep a vegie patch, three chooks and a rooster called Reginald, who thinks he is the coach; Brian grows the heirloom tomatoes; he found a Martha Stewart cookbook at an op shop in 1998 and has baked his own bread ever since.";
