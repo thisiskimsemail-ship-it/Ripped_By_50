@@ -3,6 +3,7 @@
 	import { app } from '#lib/app-state.svelte.ts';
 	import { COACH_NAME, COACH_PHOTO } from '#lib/coach.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
+	import Likes from '#lib/components/Likes.svelte';
 	import { REACTION_EMOJI, REACTION_KINDS, REACTION_LABELS, social, targetKey, type Target } from '#lib/social.svelte.ts';
 
 	let { target }: { target: Target } = $props();
@@ -15,11 +16,6 @@
 	/** The comment whose emoji picker is open. */
 	let picking = $state<string | null>(null);
 
-	const likesOn = (id: string) => social.reactionsByTarget.get(targetKey({ kind: 'comment', id })) ?? [];
-	function like(id: string, kind: (typeof REACTION_KINDS)[number]) {
-		void social.toggleReaction({ kind: 'comment', id, owner: target.owner }, kind);
-		picking = null;
-	}
 
 	const photoOf = (id: string | null) => app.members.find((m) => m.user_id === id)?.profile.photo_path ?? null;
 	const nameOf = (id: string | null) => (!id ? COACH_NAME : id === app.userId ? 'You' : (app.members.find((m) => m.user_id === id)?.profile.display_name ?? 'Someone'));
@@ -57,7 +53,6 @@
 		<h3 class="label">{comments.length === 1 ? '1 comment' : `${comments.length} comments`}</h3>
 	{/if}
 	{#each comments as c (c.id)}
-		{@const likes = likesOn(c.id)}
 		{@const mineToo = c.user_id === app.userId}
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<div
@@ -74,30 +69,7 @@
 					<strong>{nameOf(c.user_id)}</strong>
 					{c.body}
 				</p>
-				{#if likes.length || picking === c.id}
-					<div class="likes">
-						{#each REACTION_KINDS.filter((k) => likes.some((r) => r.kind === k)) as kind (kind)}
-							{@const who = likes.filter((r) => r.kind === kind)}
-							{@const mine = who.some((r) => r.user_id === app.userId)}
-							<button
-								type="button"
-								class="chip"
-								class:on={mine}
-								aria-pressed={mine}
-								aria-label={`${REACTION_LABELS[kind]}, ${who.length}`}
-								disabled={mineToo}
-								onclick={() => like(c.id, kind)}><span aria-hidden="true">{REACTION_EMOJI[kind]}</span>{who.length > 1 ? who.length : ''}</button
-							>
-						{/each}
-						{#if picking === c.id && !mineToo}
-							<span class="picker">
-								{#each REACTION_KINDS.filter((k) => !likes.some((r) => r.kind === k && r.user_id === app.userId)) as kind (kind)}
-									<button type="button" class="pick" aria-label={REACTION_LABELS[kind]} onclick={() => like(c.id, kind)}>{REACTION_EMOJI[kind]}</button>
-								{/each}
-							</span>
-						{/if}
-					</div>
-				{/if}
+				<Likes target={{ kind: 'comment', id: c.id, owner: target.owner }} open={picking === c.id} own={mineToo} onpicked={() => (picking = null)} />
 			</div>
 			{#if c.user_id && c.user_id === app.userId}
 				<button type="button" class="del" aria-label="Delete your comment" onclick={() => social.deleteComment(c.id)}>×</button>
@@ -143,48 +115,6 @@
 	.body {
 		flex: 1;
 		min-width: 0;
-	}
-	.likes {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px;
-		margin-top: 4px;
-	}
-	.chip,
-	.pick {
-		min-width: 36px;
-		height: 32px;
-		padding: 0 8px;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 4px;
-		border: 1px solid var(--line);
-		border-radius: 999px;
-		background: transparent;
-		color: var(--text);
-		font-family: var(--font-label);
-		font-weight: 700;
-		font-size: 0.875rem;
-		cursor: pointer;
-	}
-	.chip.on {
-		border-color: var(--pink);
-		background: rgba(255, 46, 136, 0.18);
-	}
-	.chip:disabled {
-		cursor: default;
-		opacity: 1;
-	}
-	.pick {
-		font-size: 1.125rem;
-		border-color: var(--cyan);
-	}
-	.picker {
-		display: inline-flex;
-		flex-wrap: wrap;
-		gap: 4px;
 	}
 	.comment.open {
 		cursor: default;

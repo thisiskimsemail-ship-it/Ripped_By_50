@@ -15,8 +15,8 @@ import { logs } from './logs.svelte.ts';
 import { announce } from './push.svelte.ts';
 import { supabase } from './supabase.ts';
 
-/** 'comment' is a like on a comment: its id is the comment's, its owner the post's owner. */
-export type TargetKind = 'activity' | 'checkin' | 'fit' | 'comment';
+/** 'comment' and 'message' are likes on a comment or chat message: the id is the comment's or message's; the owner is the post's owner, or the message's writer (yourself for Chet's). */
+export type TargetKind = 'activity' | 'checkin' | 'fit' | 'comment' | 'message';
 export const REACTION_KINDS = ['fire', 'strong', 'clap', 'hands', 'laugh', 'heart', 'star', 'unicorn'] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
 export const REACTION_LABELS: Record<ReactionKind, string> = { fire: 'Fire', strong: 'Strong', clap: 'Clap', hands: 'Hands up', laugh: 'Ha', heart: 'Love', star: 'Star', unicorn: 'Unicorn' };
@@ -157,7 +157,7 @@ class Social {
 			const { error } = await supabase.from('reactions').insert({ target_kind: t.kind, target_id: t.id, owner_id: t.owner, kind });
 			if (error) this.reactions = before;
 			// A like on a comment is quiet: no notification.
-			else if (t.kind !== 'comment') announce({ kind: 'reaction', target_kind: t.kind, target_id: t.id, reaction: kind });
+			else if (t.kind !== 'comment' && t.kind !== 'message') announce({ kind: 'reaction', target_kind: t.kind, target_id: t.id, reaction: kind });
 		}
 	}
 

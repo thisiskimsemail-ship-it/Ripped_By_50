@@ -5,6 +5,7 @@
 	import { chat, type Message } from '#lib/chat.svelte.ts';
 	import { COACH_NAME, COACH_PHOTO } from '#lib/coach.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
+	import Likes from '#lib/components/Likes.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import Screen from '#lib/components/Screen.svelte';
 	import { localDateOf } from '#lib/core/dates.ts';
@@ -39,6 +40,8 @@
 	let placed = false;
 	let pinned = true;
 	let newFrom = $state<string | null>(null);
+	/** The message whose emoji likes are open. */
+	let picking = $state<string | null>(null);
 	const toBottom = () => window.scrollTo({ top: document.documentElement.scrollHeight });
 	const nearBottom = () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY < 160;
 	$effect(() => {
@@ -59,7 +62,7 @@
 	});
 	onMount(() => {
 		// Keep to the bottom while pictures load, until a finger or wheel moves the page.
-		const grow = new ResizeObserver(() => pinned && toBottom());
+		const grow = new ResizeObserver(() => pinned && picking === null && toBottom());
 		grow.observe(document.body);
 		const letGo = () => (pinned = false);
 		window.addEventListener('touchmove', letGo, { passive: true, once: true });
@@ -123,7 +126,15 @@
 				<p class="day label">{dayLabel(dayOf(m))}</p>
 			{/if}
 			{#if m.id === newFrom}<p class="new-line label" id="new-line">New</p>{/if}
-			<article class="msg" class:mine class:coach={m.coach}>
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+			<article
+				class="msg"
+				class:mine
+				class:coach={m.coach}
+				onmouseenter={() => !mine && (picking = m.id)}
+				onmouseleave={() => picking === m.id && (picking = null)}
+				onclick={(e) => !mine && !(e.target as HTMLElement).closest('button, video') && (picking = picking === m.id ? null : m.id)}
+			>
 				{#if m.coach}<img class="chet" src={COACH_PHOTO} alt="" width="32" height="32" />{:else if !mine}<Avatar name={nameOf(m.user_id)} path={member(m.user_id)?.photo_path ?? null} size={32} />{/if}
 				<div class="bubble">
 					<p class="meta">
@@ -135,6 +146,7 @@
 					</p>
 					{#if m.photo_path}<Photo path={m.photo_path} video={m.video_path} alt={`${m.video_path ? 'Video' : 'Photo'} from ${nameOf(m.user_id)}`} />{/if}
 					{#if m.body}<p class="body">{m.body}</p>{/if}
+					<Likes target={{ kind: 'message', id: m.id, owner: m.user_id ?? app.userId ?? '' }} open={picking === m.id} own={mine} onpicked={() => (picking = null)} />
 				</div>
 			</article>
 		{/each}
