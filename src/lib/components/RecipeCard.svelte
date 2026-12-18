@@ -1,6 +1,6 @@
 <!--
   Chet's recipe of the day, on Home (Kim, 19 Dec 2026). Tapping it opens the
-  recipe in Chet's Kitchen; "All recipes" opens the whole Kitchen.
+  recipe in Chet's Kitchen; "Chet's Kitchen" opens the whole Kitchen.
 -->
 <script lang="ts">
 	import { COACH_NAME } from '#lib/coach.ts';
@@ -13,7 +13,7 @@
 <section class="panel recipe">
 	<div class="row-head">
 		<h2 class="label">Recipe of the day</h2>
-		<a class="label link" href="/kitchen">All recipes</a>
+		<a class="label link" href="/kitchen">Chet's Kitchen</a>
 	</div>
 	<a class="pick" href={`/kitchen#${recipe.id}`}>
 		<strong>{recipe.name}</strong>

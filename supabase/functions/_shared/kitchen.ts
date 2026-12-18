@@ -44,11 +44,11 @@ export const RECIPES: readonly Recipe[] = [
 	},
 	{
 		id: 'toasted-muesli',
-		name: 'Toasted Muesli',
+		name: "Brian's Small-Batch Muesli",
 		course: 'Breakfast',
 		serves: 'About 10 bowls',
 		time: '30 min',
-		blurb: 'Make a big jar on Sunday, eat it all week. Very organised. Very Martha.',
+		blurb: 'Brian calls it small-batch and artisanal. It is oats in a jar. Make a big one on Sunday and it lasts all week. Very organised. Very Martha.',
 		ingredients: ['4 cups rolled oats', '1 cup mixed nuts, roughly chopped', '½ cup pumpkin seeds', '½ cup sunflower seeds', '⅓ cup honey', '⅓ cup olive oil', '1 tsp cinnamon', '1 cup sultanas or chopped dried apricots'],
 		steps: [
 			'Heat the oven to 160°C and line two trays.',
@@ -91,11 +91,11 @@ export const RECIPES: readonly Recipe[] = [
 	// ---- Lunch ------------------------------------------------------------
 	{
 		id: 'tomato-basil',
-		name: 'Tomato and Basil Salad',
+		name: "Brian's Heirloom Tomato Salad",
 		course: 'Lunch',
 		serves: '2',
 		time: '5 min',
-		blurb: 'No cooking at all. Ripe tomatoes do all the work. Summer in a bowl.',
+		blurb: 'No cooking at all. Brian grows the tomatoes and will tell you every variety by name. Nod along. Summer in a bowl.',
 		ingredients: ['4 ripe tomatoes', 'A handful of basil leaves', '2 tbsp good olive oil', 'A pinch of sea salt and pepper', 'Fresh bread to serve'],
 		steps: ['Cut the tomatoes into wedges and lay them on a plate.', 'Tear the basil over the top.', 'Drizzle with oil, season, and serve with bread for the juices.']
 	},
@@ -261,11 +261,11 @@ export const RECIPES: readonly Recipe[] = [
 	},
 	{
 		id: 'pesto-pasta',
-		name: 'Fresh Basil Pesto',
+		name: "Brian's Garden Pesto",
 		course: 'Dinner',
 		serves: '4',
 		time: '15 min',
-		blurb: 'When the basil is going crazy in the garden, this is what you do with it.',
+		blurb: 'When the basil goes crazy in the garden, Brian makes this and tells everyone it is a family recipe. It is not. It is very good though.',
 		ingredients: ['2 big handfuls basil leaves', '⅓ cup pine nuts, toasted', '⅓ cup grated parmesan', '1 clove garlic', '½ cup olive oil', 'Squeeze of lemon', '400 g pasta'],
 		steps: ['Blitz the basil, pine nuts, parmesan and garlic, then pour in the oil until smooth.', 'Season, add a squeeze of lemon.', 'Toss through hot pasta with a splash of the pasta water.']
 	},
@@ -375,11 +375,11 @@ export const RECIPES: readonly Recipe[] = [
 	},
 	{
 		id: 'pickled-onions',
-		name: 'Quick Pink Onions',
+		name: "Brian's Pink Pickled Onions",
 		course: 'Basics',
 		serves: 'A jar',
 		time: '10 min, then 30 min',
-		blurb: 'Bright pink, tangy, and they make everything look like a restaurant plate.',
+		blurb: 'Brian pickles everything. These are his best work. Bright pink, tangy, and they make any plate look like a café did it.',
 		ingredients: ['1 red onion, finely sliced', '½ cup apple cider vinegar', '½ cup hot water', '1 tsp honey', '1 tsp salt'],
 		steps: ['Pack the onion into a clean jar.', 'Stir the vinegar, hot water, honey and salt until dissolved, then pour over.', 'Ready in 30 minutes. Keeps in the fridge for two weeks.']
 	}
