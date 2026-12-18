@@ -449,3 +449,13 @@ describe("Reginald's rooster", () => {
 		expect(breaksVoice('Reginald approves. 🐓🔥🙌')).toBe(true);
 	});
 });
+
+import { recipeOfDay } from '../../supabase/functions/_shared/kitchen.ts';
+describe('Recipe of the day', () => {
+	it('is the same all day, changes the next day, and is never a basic', () => {
+		expect(recipeOfDay('2026-12-19').id).toBe(recipeOfDay('2026-12-19').id);
+		const week = ['14', '15', '16', '17', '18', '19', '20'].map((d) => recipeOfDay(`2026-12-${d}`));
+		expect(new Set(week.map((r) => r.id)).size).toBe(7);
+		for (const r of week) expect(r.course).not.toBe('Basics');
+	});
+});

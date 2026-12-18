@@ -17,6 +17,7 @@
 	import Celebration from '#lib/components/Celebration.svelte';
 	import Confetti from '#lib/components/Confetti.svelte';
 	import QuestCard from '#lib/components/QuestCard.svelte';
+	import RecipeCard from '#lib/components/RecipeCard.svelte';
 	import Tinsel from '#lib/components/Tinsel.svelte';
 	import { aiCoach } from '#lib/ai-coach.svelte.ts';
 	import { askChetAboutNewSessions } from '#lib/chet-comments.svelte.ts';
@@ -451,6 +452,8 @@
 			nameOf={(id) => (id === app.userId ? 'You' : (app.members.find((m) => m.user_id === id)?.profile.display_name ?? 'Someone'))}
 		/>
 	{/if}
+
+	<RecipeCard date={today} />
 
 	<div class="cta">
 		<a class="log-button" href="/log">Log a session</a>

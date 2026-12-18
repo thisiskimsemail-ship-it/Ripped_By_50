@@ -387,3 +387,10 @@ export const RECIPES: readonly Recipe[] = [
 
 export const recipeById = (id: string) => RECIPES.find((r) => r.id === id) ?? null;
 export const COURSES: readonly Course[] = ['Breakfast', 'Lunch', 'Dinner', 'Baking', 'Basics'];
+
+/** Chet's recipe of the day on Home: the same for everyone that day, a new one each day. Basics sit this out. */
+export function recipeOfDay(date: string): Recipe {
+	const list = RECIPES.filter((r) => r.course !== 'Basics');
+	const day = Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
+	return list[((day % list.length) + list.length) % list.length];
+}
