@@ -64,7 +64,7 @@
 			onmouseleave={() => picking === c.id && (picking = null)}
 			onclick={(e) => !mineToo && !(e.target as HTMLElement).closest('button') && (picking = picking === c.id ? null : c.id)}
 		>
-			{#if c.coach}<img class="chet" src={COACH_PHOTO} alt="" width="28" height="28" />{:else}<Avatar name={nameOf(c.user_id)} path={photoOf(c.user_id)} size={28} />{/if}
+			{#if c.coach}<a class="chet-link" href="/chet" aria-label="Meet Chet"><img class="chet" src={COACH_PHOTO} alt="" width="28" height="28" /></a>{:else}<Avatar name={nameOf(c.user_id)} path={photoOf(c.user_id)} size={28} />{/if}
 			<div class="body">
 				<p>
 					<strong>{nameOf(c.user_id)}</strong>

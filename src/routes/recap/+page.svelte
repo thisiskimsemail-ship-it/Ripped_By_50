@@ -171,7 +171,7 @@
 			</div>
 
 			<div class="chet">
-				<img src={COACH_PHOTO} alt="" width="48" height="48" />
+				<a class="chet-link" href="/chet" aria-label="Meet Chet"><img src={COACH_PHOTO} alt="" width="48" height="48" /></a>
 				<p><span class="label">{COACH_NAME}</span>{line}</p>
 			</div>
 

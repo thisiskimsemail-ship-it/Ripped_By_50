@@ -46,7 +46,7 @@
 
 <Screen title="From Chet" back="/">
 	<div class="intro">
-		<img src={COACH_PHOTO} alt="" width="48" height="48" />
+		<a class="chet-link" href="/chet" aria-label="Meet Chet"><img src={COACH_PHOTO} alt="" width="48" height="48" /></a>
 		<p class="muted">Everything {COACH_NAME} has told you lately, in case a notification got away. Only you can see this.</p>
 	</div>
 

@@ -7,6 +7,14 @@
 	import { COACH_NAME, COACH_PHOTO } from '#lib/coach.ts';
 	import Screen from '#lib/components/Screen.svelte';
 	import { STORY } from '../../../supabase/functions/_shared/chet-story.ts';
+	import { COURSES, RECIPES } from '../../../supabase/functions/_shared/kitchen.ts';
+	import { ROUTINES, type RoutineKind } from '#lib/routines.ts';
+
+	const KINDS: { kind: RoutineKind; title: string }[] = [
+		{ kind: 'cardio', title: 'Cardio' },
+		{ kind: 'weights', title: 'Weights' },
+		{ kind: 'gentle', title: 'Gentle' }
+	];
 </script>
 
 <Screen title="Meet Chet" back="/">
@@ -23,10 +31,35 @@
 		</section>
 	{/each}
 
-	<nav class="go" aria-label="More from Chet">
-		<a class="panel" href="/routines"><span class="label">Chet's routines</span><span>Thirty simple sessions. Pick one, press go.</span></a>
-		<a class="panel" href="/kitchen"><span class="label">Chet's Kitchen</span><span>From-scratch recipes for Martha days.</span></a>
-	</nav>
+	<section class="list panel">
+		<div class="row-head">
+			<h3 class="label">Chet's routines</h3>
+			<a class="label link" href="/routines">All routines</a>
+		</div>
+		{#each KINDS as k (k.kind)}
+			<h4 class="label">{k.title}</h4>
+			<ul>
+				{#each ROUTINES.filter((r) => r.kind === k.kind) as r (r.id)}
+					<li><a href={`/routines#${r.id}`}>{r.name}</a> <span class="label">{r.minutes} min</span></li>
+				{/each}
+			</ul>
+		{/each}
+	</section>
+
+	<section class="list panel">
+		<div class="row-head">
+			<h3 class="label">Chet's Kitchen</h3>
+			<a class="label link" href="/kitchen">All recipes</a>
+		</div>
+		{#each COURSES as course (course)}
+			<h4 class="label">{course}</h4>
+			<ul>
+				{#each RECIPES.filter((r) => r.course === course) as r (r.id)}
+					<li><a href={`/kitchen#${r.id}`}>{r.name}</a> <span class="label">{r.time}</span></li>
+				{/each}
+			</ul>
+		{/each}
+	</section>
 </Screen>
 
 <style>
@@ -61,18 +94,47 @@
 		margin: 0;
 		line-height: 1.5;
 	}
-	.go {
-		display: grid;
-		gap: 10px;
+	.list {
 		margin-top: 26px;
 	}
-	.go a {
+	.row-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 10px;
+	}
+	.row-head h3 {
+		margin: 0;
+	}
+	.link {
+		text-decoration: none;
+		color: var(--yellow);
+	}
+	h4 {
+		margin: 16px 0 6px;
+		color: var(--cyan);
+	}
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
 		display: grid;
 		gap: 2px;
+	}
+	li {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 10px;
+		min-height: 36px;
+	}
+	li a {
 		color: var(--text);
+		font-weight: 600;
 		text-decoration: none;
 	}
-	.go .label {
-		color: var(--cyan);
+	li .label {
+		flex: none;
+		color: var(--muted);
 	}
 </style>

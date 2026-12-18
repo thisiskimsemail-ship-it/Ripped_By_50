@@ -27,7 +27,7 @@
 
 <Screen title="Chet's Kitchen" back="/">
 	<div class="intro">
-		<img src={COACH_PHOTO} alt="" width="56" height="56" />
+		<a class="chet-link" href="/chet" aria-label="Meet Chet"><img src={COACH_PHOTO} alt="" width="56" height="56" /></a>
 		<p>Made from scratch, done properly, with a bit of care. That is the Martha way, and it is my way too. Pick one and give it a go.</p>
 	</div>
 	<input class="input find" type="search" bind:value={find} placeholder="Find a recipe or ingredient…" aria-label="Find a recipe or ingredient" />

@@ -34,7 +34,7 @@
 	</ul>
 
 	<div class="chet">
-		<img src={COACH_PHOTO} alt="" width="40" height="40" />
+		<a class="chet-link" href="/chet" aria-label="Meet Chet"><img src={COACH_PHOTO} alt="" width="40" height="40" /></a>
 		<p><span class="label">{COACH_NAME}</span>{progress.done ? quest.done : quest.intro}</p>
 	</div>
 </section>

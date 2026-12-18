@@ -177,3 +177,11 @@ button {
 	color: var(--yellow);
 	text-shadow: var(--glow-yellow);
 }
+
+/* Any picture of Coach Chet opens Meet Chet (Kim, 19 Dec 2026). */
+.chet-link {
+	display: block;
+	flex: none;
+	line-height: 0;
+	border-radius: 50%;
+}

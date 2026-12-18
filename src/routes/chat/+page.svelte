@@ -136,7 +136,7 @@
 				onmouseleave={() => picking === m.id && (picking = null)}
 				onclick={(e) => !mine && !(e.target as HTMLElement).closest('button, video') && (picking = picking === m.id ? null : m.id)}
 			>
-				{#if m.coach}<img class="chet" src={COACH_PHOTO} alt="" width="32" height="32" />{:else if !mine}<Avatar name={nameOf(m.user_id)} path={member(m.user_id)?.photo_path ?? null} size={32} />{/if}
+				{#if m.coach}<a class="chet-link" href="/chet" aria-label="Meet Chet"><img class="chet" src={COACH_PHOTO} alt="" width="32" height="32" /></a>{:else if !mine}<Avatar name={nameOf(m.user_id)} path={member(m.user_id)?.photo_path ?? null} size={32} />{/if}
 				<div class="bubble">
 					<p class="meta">
 						<strong>{nameOf(m.user_id)}</strong>

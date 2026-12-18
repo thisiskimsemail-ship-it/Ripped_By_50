@@ -24,7 +24,7 @@
 
 <Screen title="Routines" back="/">
 	<div class="intro">
-		<img src={COACH_PHOTO} alt="" width="56" height="56" />
+		<a class="chet-link" href="/chet" aria-label="Meet Chet"><img src={COACH_PHOTO} alt="" width="56" height="56" /></a>
 		<p>Pick one, press go. No gym needed, just the kit you already have. The best routine is the one you actually do, ideally before the couch notices.</p>
 	</div>
 	<p class="safety panel"><strong class="label">Go easy</strong> {SAFETY}</p>
