@@ -41,7 +41,7 @@
 
 <section class="morning" aria-label={`${COACH_NAME}'s plan for today`}>
 	<div class="head">
-		<img src={COACH_PHOTO} alt="" width="56" height="56" />
+		<a href="/chet" aria-label={`Meet ${COACH_NAME}`}><img src={COACH_PHOTO} alt="" width="56" height="56" /></a>
 		<div>
 			<h2 class="label">{COACH_NAME}</h2>
 			{#if asking}
@@ -76,6 +76,12 @@
 </section>
 
 <style>
+	a[href='/chet'] {
+		flex: none;
+		display: block;
+		line-height: 0;
+		border-radius: 50%;
+	}
 	.morning {
 		display: flex;
 		flex-direction: column;

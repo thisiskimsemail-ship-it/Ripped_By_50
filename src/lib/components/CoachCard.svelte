@@ -8,7 +8,7 @@
 </script>
 
 <section class="coach" aria-label={`A word from ${COACH_NAME}`}>
-	<img src={COACH_PHOTO} alt="" width="64" height="64" />
+	<a href="/chet" aria-label="Meet Chet"><img src={COACH_PHOTO} alt="" width="64" height="64" /></a>
 	<div>
 		<h2 class="label">{COACH_NAME}</h2>
 		<p>{line}</p>
@@ -16,6 +16,12 @@
 </section>
 
 <style>
+	a[href='/chet'] {
+		flex: none;
+		display: block;
+		line-height: 0;
+		border-radius: 50%;
+	}
 	.coach {
 		display: flex;
 		align-items: center;

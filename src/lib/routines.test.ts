@@ -44,3 +44,16 @@ describe("Chet's routines", () => {
 		expect(planNeed({ ...base, active: [1, 5], cardio: [0, 3], weights: [0, 2], martha: [0, 3], movedToday: true })).toBeNull();
 	});
 });
+
+import { STORY, STORY_FACTS } from '../../supabase/functions/_shared/chet-story.ts';
+import { CHET_SYSTEM } from '../../supabase/functions/_shared/coach-ai.ts';
+describe("Chet's backstory", () => {
+	it('passes the voice rules and reaches AI Chet', () => {
+		for (const p of STORY) expect(breaksVoice(`${p.title} ${p.text}`), p.title).toBe(false);
+		expect(breaksVoice(STORY_FACTS)).toBe(false);
+		expect(CHET_SYSTEM).toContain('Reginald');
+	});
+	it('never quotes Martha', () => {
+		for (const p of STORY) expect(p.text).not.toMatch(/"|martha (says|said)/i);
+	});
+});
