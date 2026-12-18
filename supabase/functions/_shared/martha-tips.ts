@@ -1,3 +1,5 @@
+import { RECIPES } from './kitchen.ts';
+
 // Coach Chet's comment on a Martha day (Kim's decision, 14 Dec 2026): a
 // simple from-scratch recipe idea or a gardening tip, taking turns. Written
 // lines only, for a Melbourne summer into autumn. Encouragement, never a
@@ -10,30 +12,6 @@ export const MARTHA_LEADS = {
 	partly: ['Half Martha still counts. Love it. 🌱', 'Half from scratch, all heart. ❤️', 'Half Martha. Every bit made by hand counts. 🌿']
 } as const;
 
-export const RECIPES = [
-	'Recipe idea: a big tomato and basil salad. Ripe tomatoes, torn basil, olive oil, a pinch of salt. Five minutes, no cooking.',
-	'Recipe idea: overnight oats. Oats, milk or yoghurt, a grated apple, cinnamon. Mix tonight, breakfast is done tomorrow.',
-	'Recipe idea: quick flatbread. Flour, yoghurt, a pinch of salt. Knead, roll it out, hot dry pan, a minute each side.',
-	'Recipe idea: a pot of minestrone. Onion, carrot, celery, a tin of tomatoes, beans, pasta. Makes enough for days.',
-	'Recipe idea: zucchini fritters. Grate, squeeze, add an egg, flour and herbs, fry spoonfuls until golden.',
-	'Recipe idea: lemon and herb chicken on the barbecue. Marinate in lemon, garlic and oregano for an hour first.',
-	'Recipe idea: a frittata. Whisk eggs, add whatever veg is in the fridge, cook low, finish under the grill.',
-	'Recipe idea: homemade hummus. Chickpeas, tahini, lemon, garlic, a splash of water. Blend until smooth.',
-	'Recipe idea: stewed stone fruit. Halve plums or apricots, a splash of water and a vanilla bean, simmer ten minutes.',
-	'Recipe idea: a corn salad. Char corn cobs on the barbecue, cut off the kernels, add lime, coriander and red onion.',
-	'Recipe idea: proper porridge. Oats, water and milk, a pinch of salt, stirred slowly. Top with fruit.',
-	'Recipe idea: a simple tomato sauce. Garlic in olive oil, a tin of tomatoes, simmer twenty minutes. Freeze half.',
-	'Recipe idea: Greek salad. Cucumber, tomato, red onion, olives, feta, oregano, olive oil. Summer in a bowl.',
-	'Recipe idea: homemade muesli. Toast oats, seeds and nuts in the oven, then add dried fruit. Keeps for weeks.',
-	'Recipe idea: a big pot of lentil soup. Onion, garlic, carrot, red lentils, stock, cumin. Done in half an hour.',
-	'Recipe idea: fish parcels. Fish, lemon, herbs and a little butter wrapped in baking paper, fifteen minutes in a hot oven.',
-	'Recipe idea: a loaf of no-knead bread. Flour, water, yeast and salt, left overnight, baked in a hot pot.',
-	'Recipe idea: roast vegetable tray. Pumpkin, capsicum, red onion and zucchini, olive oil, hot oven, forty minutes.',
-	'Recipe idea: homemade pesto. Basil, garlic, parmesan, pine nuts and olive oil, pounded or blitzed.',
-	'Recipe idea: a rice paper roll night. Lay everything out and let everyone roll their own.',
-	'Recipe idea: baked eggs. Tomato sauce in a pan, make little wells, crack in eggs, lid on until set.',
-	'Recipe idea: a potato salad with herbs. Warm potatoes, olive oil, lemon, dill, spring onion.'
-] as const;
 
 export const GARDEN_TIPS = [
 	'Garden tip: water early in the morning, before the heat. Less is lost to the sun and the roots get a proper drink.',
@@ -64,8 +42,11 @@ export function marthaComment(o: { date: string; wholeFoods: 'yes' | 'partly'; n
 	const day = dayOf(o.date);
 	const leads = MARTHA_LEADS[o.wholeFoods];
 	const lead = leads[Math.abs(o.n) % leads.length];
-	const recipe = day % 2 === 0;
-	const list: readonly string[] = recipe ? RECIPES : GARDEN_TIPS;
-	const tip = list[Math.abs(Math.floor(day / 2) + o.n) % list.length];
-	return `${lead} ${tip}`;
+	const at = Math.abs(Math.floor(day / 2) + o.n);
+	if (day % 2 === 0) {
+		// A recipe from Chet's Kitchen, by name, so it is easy to find there.
+		const r = RECIPES[at % RECIPES.length];
+		return `${lead} Recipe idea: ${r.name}. ${r.blurb} The full recipe is in Chet's Kitchen.`;
+	}
+	return `${lead} ${GARDEN_TIPS[at % GARDEN_TIPS.length]}`;
 }

@@ -53,7 +53,7 @@
 <form onsubmit={save}>
 	<section>
 		<h2 class="label" id="foods">Was it a Martha day?</h2>
-		<p class="hint">Mostly real food, made from scratch. Soup, a salad, a loaf, proper porridge. Packets can sit this one out.</p>
+		<p class="hint">Mostly real food, made from scratch. Soup, a salad, a loaf, proper porridge. Packets can sit this one out. Need an idea? Try <a href="/kitchen">Chet's Kitchen</a>.</p>
 		<div class="foods" role="radiogroup" aria-labelledby="foods">
 			{#each FOODS as f (f.value)}
 				<button type="button" role="radio" aria-checked={choice === f.value} class:on={choice === f.value} onclick={() => (choice = f.value)}>

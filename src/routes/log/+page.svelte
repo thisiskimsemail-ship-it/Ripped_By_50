@@ -42,8 +42,11 @@
 	// Two things to log: a session, or (in the evening, once you know) a Martha day.
 	let mode = $state<'session' | 'martha'>(!editing && page.url.searchParams.has('martha') ? 'martha' : 'session');
 
-	let type = $state<ActivityType>(firstType);
-	let minutes = $state(editing?.minutes ?? 30);
+	// From one of Chet's routines: "Done it? Log it" fills in the type and minutes.
+	const askedType = page.url.searchParams.get('type');
+	const askedMinutes = Number(page.url.searchParams.get('minutes'));
+	let type = $state<ActivityType>(editing?.type ?? (ACTIVITY_TYPES.find((t) => t === askedType) || firstType));
+	let minutes = $state(editing?.minutes ?? (askedMinutes >= 1 && askedMinutes <= 300 ? askedMinutes : 30));
 	let date = $state<LocalDate>(startDay);
 	let note = $state(editing?.note ?? '');
 	let photo = $state<File | null>(null);

@@ -412,6 +412,8 @@
 		</ul>
 		<div class="today-actions">
 			<a class="text-button" href="/log?martha">Log a Martha day</a>
+			<a class="text-button" href="/routines">Routines</a>
+			<a class="text-button" href="/kitchen">Chet's Kitchen</a>
 			{#if restToday}
 				<button type="button" class="text-button" onclick={toggleRest}>Undo rest day</button>
 			{:else if canRest}

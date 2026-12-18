@@ -6,7 +6,8 @@
 -->
 <script lang="ts">
 	import { COACH_NAME, COACH_PHOTO } from '#lib/coach.ts';
-	import { morningCheer, morningPlan, type MorningFacts } from '#lib/morning.ts';
+	import { morningCheer, morningPlan, planNeed, type MorningFacts } from '#lib/morning.ts';
+	import { routineFor } from '#lib/routines.ts';
 
 	let {
 		energy,
@@ -25,6 +26,12 @@
 	const asking = $derived(energy === null || changing);
 	const plan = $derived(energy === null ? '' : morningPlan({ ...facts, energy }));
 	const cheer = $derived(energy === null ? '' : morningCheer({ energy, date: facts.date }));
+	// One of Chet's routines that fits today's plan and energy.
+	const routine = $derived.by(() => {
+		if (energy === null) return null;
+		const need = planNeed({ ...facts, energy });
+		return need ? routineFor({ energy, need, gentle: facts.gentle, date: facts.date }) : null;
+	});
 
 	function pick(n: number) {
 		changing = false;
@@ -53,6 +60,13 @@
 		</div>
 		<div class="ends label"><span>Flat</span><span>Flying</span></div>
 	{:else}
+		{#if routine}
+			<a class="routine" href={`/routines#${routine.id}`}>
+				<span class="label">Try {COACH_NAME}'s</span>
+				<strong>{routine.name}</strong>
+				<span class="label">{routine.minutes} min · log as {routine.logAs}</span>
+			</a>
+		{/if}
 		<p class="cheer">{cheer}</p>
 		<div class="foot">
 			<span class="label">Energy {energy}/5</span>
@@ -100,6 +114,26 @@
 	}
 	.cheer {
 		color: var(--cyan);
+	}
+	.routine {
+		display: grid;
+		gap: 2px;
+		padding: 10px 12px;
+		border: 1px solid var(--pink);
+		border-radius: var(--radius-tag);
+		background: var(--board);
+		color: var(--text);
+		text-decoration: none;
+		box-shadow: var(--glow-pink);
+	}
+	.routine strong {
+		font-family: var(--font-head);
+		font-weight: 400;
+		font-size: 1.125rem;
+		text-transform: uppercase;
+	}
+	.routine .label:first-child {
+		color: var(--pink);
 	}
 	.scale {
 		display: grid;

@@ -88,6 +88,20 @@ export function morningPlan(f: MorningFacts): string {
 	return 'Every goal ticked for the week. Anything today is a bonus.';
 }
 
+/**
+ * What kind of session the plan is pointing at, so Chet can suggest one of
+ * his routines. Null when today's session is already done.
+ */
+export function planNeed(f: MorningFacts): 'cardio' | 'weights' | 'any' | null {
+	if (f.movedToday) return null;
+	if (f.energy <= 2 || f.gentle) return 'any';
+	const cardio = left(f.cardio);
+	const weights = left(f.weights);
+	if (cardio > 0 && cardio >= weights) return 'cardio';
+	if (weights > 0) return 'weights';
+	return 'any';
+}
+
 /** The generous word that follows the plan. */
 export function morningCheer(f: Pick<MorningFacts, 'energy' | 'date'>): string {
 	const list = f.energy >= 4 ? CHEER.high : f.energy === 3 ? CHEER.mid : CHEER.low;

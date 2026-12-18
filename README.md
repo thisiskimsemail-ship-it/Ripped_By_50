@@ -286,3 +286,5 @@ Rest days count towards the team goal too (Kim's decision, 13 Dec 2026): a day i
 **Chet's comments and emoji (14 Dec 2026):** every session of 30+ minutes gets a comment; Martha days get a recipe idea or garden tip (`_shared/martha-tips.ts`). Chet may use up to two emoji from `CHET_EMOJI` in `_shared/coach-ai.ts`; `checkLine` enforces it. Reactions show as emoji, and comments have quick emoji buttons.
 
 **Checks before a release:** `npm test`, `npx svelte-check --threshold warning`, `npm run build`, and `python3 supabase/tests/rls_test.py` (the privacy tests; needs `pip install pgserver`).
+
+**Chet's routines and Kitchen (19 Dec 2026):** 30 routines in `supabase/functions/_shared/routines.ts` (page `/routines`; Home's morning plan suggests one by energy and what the week needs) and 28 recipes in `_shared/kitchen.ts` (page `/kitchen`). Martha day comments name a Kitchen recipe. AI Chet may suggest them by name but never invents new ones. Everything in both lists must pass `breaksVoice` (tested).
