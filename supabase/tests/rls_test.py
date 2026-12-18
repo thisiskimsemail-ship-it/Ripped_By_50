@@ -40,7 +40,7 @@ create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean,
   file_size_limit bigint, allowed_mime_types text[]);
 create table storage.objects (id uuid primary key default gen_random_uuid(),
-  bucket_id text, name text, owner uuid);
+  bucket_id text, name text, owner uuid, metadata jsonb, created_at timestamptz default now());
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as
   $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
@@ -177,6 +177,15 @@ def main():
     check("strangers can't upload into the group's folder",
           fails(f"insert into storage.objects (bucket_id, name) values ('group-media', '{gid}/x.jpg')", stranger))
 
+    print("\nVideos")
+    sql(f"insert into storage.objects (bucket_id, name, metadata) values ('videos', '{kim}/a.mp4', '{{\"size\": 1000}}')", kim)
+    check("you can upload a video to your own folder", rows("select count(*) from storage.objects where bucket_id='videos'", kim) == ["1"])
+    check("you can't upload into someone else's folder",
+          fails(f"insert into storage.objects (bucket_id, name) values ('videos', '{kim}/b.mp4')", kate))
+    check("groupmates can see your video", rows("select count(*) from storage.objects where bucket_id='videos'", kate) == ["1"])
+    check("strangers can't", rows("select count(*) from storage.objects where bucket_id='videos'", stranger) == ["0"])
+    check("nobody signed in can list old videos for deleting", fails("select * from public.old_videos(60)", kim))
+
     print("\nLogging")
     T = "public.my_today()"
     check("Kim logs a session for today",
@@ -232,10 +241,18 @@ def main():
           fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('fit', 'a', '{kim}', 'fire')", stranger))
     check("you can't react as someone else",
           fails(f"insert into public.reactions (target_kind, target_id, owner_id, user_id, kind) values ('fit', 'a', '{kim}', '{kate}', 'clap')", kim))
-    check("Kim sees the reaction", rows("select kind from public.reactions", kim) == ["fire"])
+    check("a groupmate can like a comment",
+          not fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('comment', '00000000-0000-0000-0000-000000000001', '{kim}', 'laugh')", kate))
+    check("a stranger can't like a comment",
+          fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('comment', '00000000-0000-0000-0000-000000000001', '{kim}', 'laugh')", stranger))
+    check("the new emoji work as likes",
+          not fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('comment', '00000000-0000-0000-0000-000000000001', '{kim}', 'unicorn')", kate))
+    check("only known kinds of thing can be liked",
+          fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('profile', 'x', '{kim}', 'fire')", kate))
+    check("Kim sees the reaction", rows("select kind from public.reactions where target_kind = 'fit'", kim) == ["fire"])
     check("a stranger doesn't", rows("select count(*) from public.reactions", stranger) == ["0"])
     sql("delete from public.reactions", kim)
-    check("Kim can't remove Kate's reaction", rows("select count(*) from public.reactions", kate) == ["1"])
+    check("Kim can't remove Kate's reaction", rows("select count(*) from public.reactions where target_kind = 'fit'", kate) == ["1"])
     check("Kate comments on Kim's post",
           not fails(f"insert into public.comments (target_kind, target_id, owner_id, body) values ('fit', 'a', '{kim}', 'Love it')", kate))
     check("empty comments are refused",

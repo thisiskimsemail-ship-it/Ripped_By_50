@@ -118,8 +118,8 @@ describe('wording', () => {
 		}
 	});
 	it('names the reaction and the post', () => {
-		expect(reacted({ name: 'Kim', kind: 'fire', targetKind: 'activity', targetId: 'x' }, 0).body).toBe('Kim sent a Fire on your session.');
-		expect(reacted({ name: 'Kim', kind: 'laugh', targetKind: 'fit', targetId: 'x' }, 0).body).toBe('Kim sent a Ha on your fit check.');
+		expect(reacted({ name: 'Kim', kind: 'fire', targetKind: 'activity', targetId: 'x' }, 0).body).toBe('Kim sent a 🔥 on your session.');
+		expect(reacted({ name: 'Kim', kind: 'laugh', targetKind: 'fit', targetId: 'x' }, 0).body).toBe('Kim sent a 😂 on your fit check.');
 	});
 	it('quotes the comment and trims it', () => {
 		const p = commented({ name: 'Kate', body: '  Love   it  ', commentId: 'c' }, 0);

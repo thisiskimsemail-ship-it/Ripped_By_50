@@ -48,6 +48,11 @@ html {
 	-webkit-text-size-adjust: 100%;
 	-webkit-tap-highlight-color: transparent;
 	background: var(--bg);
+	/* No double-tap zoom (two quick taps on a reaction were zooming the page
+	   and leaving the tab bar stranded). Pinch to zoom still works. */
+	touch-action: manipulation;
+	/* Nothing may push the page sideways. */
+	overflow-x: clip;
 }
 
 body {

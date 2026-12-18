@@ -1,6 +1,6 @@
 <!-- Group chat: the running conversation, newest at the bottom, with a box to write in. -->
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { app } from '#lib/app-state.svelte.ts';
 	import { chat, type Message } from '#lib/chat.svelte.ts';
 	import { COACH_NAME, COACH_PHOTO } from '#lib/coach.ts';
@@ -30,13 +30,17 @@
 	}
 	const timeOf = (m: Message) => new Date(m.created_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: zone });
 
-	// Open where you left off: at the first message you haven't read, under a
-	// "New" line. Nothing new: at the bottom. After that, keep the newest
-	// message in view, and mark everything read while the chat is on screen.
+	// Open at the latest message (Kim, 19 Dec 2026), with a "New" line above
+	// anything you haven't read. Photos and videos load after the text and
+	// push the page longer, so the chat stays pinned to the bottom until you
+	// scroll up yourself. New messages scroll into view while you're near the
+	// bottom. Everything is marked read while the chat is on screen.
 	let seen = 0;
 	let placed = false;
+	let pinned = true;
 	let newFrom = $state<string | null>(null);
 	const toBottom = () => window.scrollTo({ top: document.documentElement.scrollHeight });
+	const nearBottom = () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY < 160;
 	$effect(() => {
 		const count = chat.messages.length;
 		if (!chat.loaded) return;
@@ -45,16 +49,28 @@
 			seen = count;
 			const read = chat.lastRead;
 			newFrom = read ? (chat.messages.find((m) => m.user_id !== app.userId && m.created_at > read)?.id ?? null) : null;
-			void tick().then(() => {
-				const line = newFrom ? document.getElementById('new-line') : null;
-				if (line) line.scrollIntoView({ block: 'start' });
-				else toBottom();
-			});
-		} else if (count !== seen) {
-			seen = count;
 			void tick().then(toBottom);
+		} else if (count !== seen) {
+			const mine = chat.messages[count - 1]?.user_id === app.userId;
+			seen = count;
+			if (pinned || mine || nearBottom()) void tick().then(toBottom);
 		}
 		if (document.visibilityState === 'visible' && (chat.unread > 0 || !chat.lastRead)) void chat.markRead();
+	});
+	onMount(() => {
+		// Keep to the bottom while pictures load, until a finger or wheel moves the page.
+		const grow = new ResizeObserver(() => pinned && toBottom());
+		grow.observe(document.body);
+		const letGo = () => (pinned = false);
+		window.addEventListener('touchmove', letGo, { passive: true, once: true });
+		window.addEventListener('wheel', letGo, { passive: true, once: true });
+		const stop = setTimeout(letGo, 8000);
+		return () => {
+			grow.disconnect();
+			clearTimeout(stop);
+			window.removeEventListener('touchmove', letGo);
+			window.removeEventListener('wheel', letGo);
+		};
 	});
 
 	async function pick(e: Event) {

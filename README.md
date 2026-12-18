@@ -276,3 +276,13 @@ Rest days count towards the team goal too (Kim's decision, 13 Dec 2026): a day i
 
 ### From Chet
 `chet_notes` (migration `20261213001700`) keeps a copy of each notification per person. `deliver()` in `supabase/functions/_shared/send.ts` saves it unless called with `{ keep: false }`; `tell()` saves it without a push when the person is muted or in quiet hours. Preview the list with made-up rows at `/from-chet?sample` (dev only).
+
+**Morning check-in and Martha days (14 Dec 2026):** Home asks for energy in the morning and shows Chet's plan for the day (`src/lib/morning.ts`, tested). Martha days are logged on the Log screen's Martha tab (`/log?martha`). The `remind` function sends the morning energy ask and the 7:30pm Martha ask.
+
+**Videos (14 Dec 2026):** migration `…2000_videos` adds a private `videos` bucket. Clips are 30 seconds and 50 MB at most, uploads stop at 0.8 GB used, and `remind` deletes videos older than 60 days (`src/lib/video.ts`).
+
+**Badge pictures and award show (14 Dec 2026):** Kim's pictures of Chet are in `static/badges/`, mapped in `src/lib/badge-pictures.ts`. Locked badges show "?". The award show is `src/lib/components/BadgeUnlock.svelte`. Preview it with `/?badge=early-bird:1` (dev only; any badge id and level 1 to 3).
+
+**Chet's comments and emoji (14 Dec 2026):** every session of 30+ minutes gets a comment; Martha days get a recipe idea or garden tip (`_shared/martha-tips.ts`). Chet may use up to two emoji from `CHET_EMOJI` in `_shared/coach-ai.ts`; `checkLine` enforces it. Reactions show as emoji, and comments have quick emoji buttons.
+
+**Checks before a release:** `npm test`, `npx svelte-check --threshold warning`, `npm run build`, and `python3 supabase/tests/rls_test.py` (the privacy tests; needs `pip install pgserver`).

@@ -57,16 +57,25 @@
 		allowed = target === null;
 		if (target) void goto(target, { replace: true });
 	});
+	const showTabs = $derived(app.ready && allowed && ['/', '/feed', '/scores', '/chat', '/wall'].includes(page.url.pathname));
+	/** iPhone sometimes leaves the page shifted after the keyboard closes. Nudge it back. */
+	function settle() {
+		setTimeout(() => {
+			const el = document.activeElement;
+			if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+			window.scrollTo(window.scrollX, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
+		}, 150);
+	}
 </script>
 
 <svelte:head>
 	<title>Ripped by 50</title>
 </svelte:head>
 
-<div class="app">
+<div class="app" class:tabs={showTabs} onfocusout={settle}>
 	{#if app.ready && allowed}
 		{@render children()}
-		{#if ['/', '/feed', '/scores', '/chat', '/wall'].includes(page.url.pathname)}<TabBar />{/if}
+		{#if showTabs}<TabBar />{/if}
 	{:else}
 		<div class="splash" aria-label="Loading">
 			<Wordmark />
@@ -83,6 +92,10 @@
 		padding-bottom: var(--safe-bottom);
 		display: flex;
 		flex-direction: column;
+	}
+	/* Room under the page for the fixed tab bar. */
+	.app.tabs {
+		padding-bottom: calc(var(--tap) + 17px + var(--safe-bottom));
 	}
 	.splash {
 		flex: 1;

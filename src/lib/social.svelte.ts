@@ -15,14 +15,13 @@ import { logs } from './logs.svelte.ts';
 import { announce } from './push.svelte.ts';
 import { supabase } from './supabase.ts';
 
-export type TargetKind = 'activity' | 'checkin' | 'fit';
-export const REACTION_KINDS = ['fire', 'strong', 'clap', 'laugh'] as const;
+/** 'comment' is a like on a comment: its id is the comment's, its owner the post's owner. */
+export type TargetKind = 'activity' | 'checkin' | 'fit' | 'comment';
+export const REACTION_KINDS = ['fire', 'strong', 'clap', 'hands', 'laugh', 'heart', 'star', 'unicorn'] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
-export const REACTION_LABELS: Record<ReactionKind, string> = { fire: 'Fire', strong: 'Strong', clap: 'Clap', laugh: 'Ha' };
+export const REACTION_LABELS: Record<ReactionKind, string> = { fire: 'Fire', strong: 'Strong', clap: 'Clap', hands: 'Hands up', laugh: 'Ha', heart: 'Love', star: 'Star', unicorn: 'Unicorn' };
 /** What each reaction button shows (Kim, 14 Dec 2026: emoji, not words). The words stay for screen readers. */
-export const REACTION_EMOJI: Record<ReactionKind, string> = { fire: '🔥', strong: '💪', clap: '👏', laugh: '😂' };
-/** Quick emoji to drop into a comment with one tap. */
-export const COMMENT_EMOJI = ['🔥', '💪', '👏', '🙌', '😂', '❤️', '⭐', '🦄'] as const;
+export const REACTION_EMOJI: Record<ReactionKind, string> = { fire: '🔥', strong: '💪', clap: '👏', hands: '🙌', laugh: '😂', heart: '❤️', star: '⭐', unicorn: '🦄' };
 
 export interface Target {
 	kind: TargetKind;
@@ -157,7 +156,8 @@ class Social {
 			this.reactions = [...before, { target_kind: t.kind, target_id: t.id, user_id: uid, kind }];
 			const { error } = await supabase.from('reactions').insert({ target_kind: t.kind, target_id: t.id, owner_id: t.owner, kind });
 			if (error) this.reactions = before;
-			else announce({ kind: 'reaction', target_kind: t.kind, target_id: t.id, reaction: kind });
+			// A like on a comment is quiet: no notification.
+			else if (t.kind !== 'comment') announce({ kind: 'reaction', target_kind: t.kind, target_id: t.id, reaction: kind });
 		}
 	}
 

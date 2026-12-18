@@ -26,16 +26,21 @@
 </nav>
 
 <style>
+	/* Fixed to the screen, not the page, so it can't float up on a short page
+	   or get left mid-screen after the keyboard closes (Kim, 19 Dec 2026). */
 	nav {
-		position: sticky;
+		position: fixed;
+		left: 50%;
 		bottom: 0;
+		transform: translateX(-50%);
+		width: 100%;
+		max-width: 480px;
 		z-index: 5;
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr));
 		border-top: 1px solid var(--line);
 		background: var(--panel);
 		padding: 8px 0 calc(8px + var(--safe-bottom));
-		margin-bottom: calc(-1 * var(--safe-bottom));
 	}
 	a {
 		display: flex;
