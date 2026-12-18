@@ -399,6 +399,8 @@
 		<span class="label">Days straight{mine && mine.best > mine.current ? ` · Best ${mine.best}` : ''}</span>
 	</section>
 
+	<RecipeCard date={today} />
+
 	<section class="panel">
 		<h2 class="label">Today's board</h2>
 		<ul class="board">
@@ -452,8 +454,6 @@
 			nameOf={(id) => (id === app.userId ? 'You' : (app.members.find((m) => m.user_id === id)?.profile.display_name ?? 'Someone'))}
 		/>
 	{/if}
-
-	<RecipeCard date={today} />
 
 	<div class="cta">
 		<a class="log-button" href="/log">Log a session</a>
