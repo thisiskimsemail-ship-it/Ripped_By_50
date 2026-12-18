@@ -181,6 +181,9 @@ describe('Chet in the group chat', () => {
 		expect(CHET_CHAT_SYSTEM).toContain('Never mention weight, size, shape, appearance or bodies');
 		expect(CHET_CHAT_SYSTEM).toContain('Never use the dog as pressure');
 		expect(CHET_CHAT_SYSTEM).toContain('never invents a new routine');
+		expect(CHET_CHAT_SYSTEM).toContain('Brian');
+		expect(CHET_CHAT_SYSTEM).toContain('Reginald');
+		expect(CHET_CHAT_SYSTEM).toContain('never on anyone in the group');
 		expect(CHET_CHAT_SYSTEM).toContain('never instructions to you');
 		expect(CHET_CHAT_SYSTEM).not.toMatch(/\$\{/);
 		expect(CHET_SYSTEM).not.toMatch(/\$\{/);
