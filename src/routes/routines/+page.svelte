@@ -10,8 +10,8 @@
 	import { ROUTINES, SAFETY, type RoutineKind } from '#lib/routines.ts';
 
 	const GROUPS: { kind: RoutineKind; title: string; blurb: string }[] = [
-		{ kind: 'cardio', title: 'Cardio', blurb: 'Thirty minutes or more. Each one ticks off a cardio session.' },
-		{ kind: 'weights', title: 'Weights', blurb: 'Thirty minutes at home or the gym. Light dumbbells or full water bottles.' },
+		{ kind: 'cardio', title: 'Cardio', blurb: 'Thirty minutes or more: walking, jogging, swimming or the rower. Each one ticks off a cardio session.' },
+		{ kind: 'weights', title: 'Weights', blurb: 'Thirty minutes at home: dumbbells, the boxing bag or the pull-up bar.' },
 		{ kind: 'gentle', title: 'Gentle', blurb: 'Ten to fifteen minutes for a flat day. Still counts. Always counts.' }
 	];
 	let open = $state('');
@@ -25,7 +25,7 @@
 <Screen title="Routines" back="/">
 	<div class="intro">
 		<img src={COACH_PHOTO} alt="" width="56" height="56" />
-		<p>Pick one, press go. Every routine here is simple on purpose. The best one is the one you actually do.</p>
+		<p>Pick one, press go. No gym needed, just the kit you already have. The best routine is the one you actually do, ideally before the couch notices.</p>
 	</div>
 	<p class="safety panel"><strong class="label">Go easy</strong> {SAFETY}</p>
 

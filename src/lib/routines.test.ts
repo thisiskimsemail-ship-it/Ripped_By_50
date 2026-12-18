@@ -19,6 +19,11 @@ describe("Chet's routines", () => {
 		for (const r of ROUTINES.filter((r) => r.kind === 'weights')) expect(r.logAs).toBe('Weights');
 		for (const r of ROUTINES) expect(ACTIVITY_TYPES as readonly string[]).toContain(r.logAs.toLowerCase());
 	});
+	it('every one needs only home kit or a pool: no gym', () => {
+		for (const r of ROUTINES) expect(`${r.name} ${r.kit} ${r.steps.join(' ')}`, r.id).not.toMatch(/\bgym\b|treadmill|lat pulldown|leg press|\bmachines\b/i);
+		expect(ROUTINES.filter((r) => r.kind === 'cardio').length).toBeGreaterThanOrEqual(10);
+		expect(ROUTINES.filter((r) => r.kind === 'weights').length).toBeGreaterThanOrEqual(8);
+	});
 	it('every gentle one keeps the streak (ten minutes or more)', () => {
 		for (const r of ROUTINES.filter((r) => r.kind === 'gentle')) expect(r.minutes).toBeGreaterThanOrEqual(10);
 	});
