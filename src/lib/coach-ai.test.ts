@@ -441,3 +441,11 @@ describe("Chet's Kitchen", () => {
 		for (const r of RECIPES) expect(`${r.blurb} ${r.steps.join(' ')}`).not.toMatch(/martha (says|said)|"/i);
 	});
 });
+
+describe("Reginald's rooster", () => {
+	it('Chet may use the rooster only when Reginald is in the line', () => {
+		expect(breaksVoice('Reginald thinks he ran the session. He did not. 🐓')).toBe(false);
+		expect(breaksVoice('Up with the sun today. 🐓')).toBe(true);
+		expect(breaksVoice('Reginald approves. 🐓🔥🙌')).toBe(true);
+	});
+});

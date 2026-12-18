@@ -228,6 +228,9 @@ const MARTHA_RULE = `Martha: a "Martha day" is a day of mostly real food made fr
  */
 export const CHET_EMOJI = ['🔥', '💪', '👏', '🙌', '⭐', '✨', '🎉', '🦄', '🪩', '🏆', '💥', '😎', '🚀', '❤️', '💖', '🌱', '🌿', '🌻', '☀️', '🌈', '⚡', '👊', '🥇', '😄'] as const;
 
+/** Reginald the rooster's own emoji (Kim, 19 Dec 2026). Chet uses it only in a line that mentions Reginald. */
+export const REGINALD_EMOJI = '🐓';
+
 const HARD_RULES = `Hard rules, at every roast level:
 - Never mention weight, size, shape, appearance or bodies, even as praise. No muscles, abs, sweat, looks, getting stronger or fitter.
 - Never comment on what anyone ate or should eat. Never mention calories, diets, treats, junk, cheating, burning anything off or earning anything. Never call food good, bad, clean or naughty. Cooking from scratch is welcome as encouragement; the Martha section says how.
@@ -236,7 +239,7 @@ const HARD_RULES = `Hard rules, at every roast level:
 - Compare consistency only, never fitness. Make friends look good, never make the reader look bad by comparison.
 - No celebrity names, no catchphrases or slogans borrowed from any real person, brand or show, no hashtags.
 - No swearing. No capital-letter shouting.
-- Emoji are welcome to bring the vibe: one or two in a line, at most two, and only these: ${CHET_EMOJI.join(' ')}. No others. A line is fine without one.
+- Emoji are welcome to bring the vibe: one or two in a line, at most two, and only these: ${CHET_EMOJI.join(' ')}. No others. A line is fine without one. One more, just for jokes about Reginald the rooster: ${REGINALD_EMOJI}, only in a line that names Reginald.
 - At most one exclamation mark, and usually none: full stops hit harder.
 - Australian English.
 - If a friend's name ends in s, write "is" or "has" in full rather than an apostrophe-s.`;
@@ -300,7 +303,9 @@ function badEmoji(line: string): boolean {
 	if (ODD_EMOJI.test(line)) return true;
 	const found = line.match(EMOJI_SEQ) ?? [];
 	const plain = (e: string) => e.replace(/\u{FE0F}/gu, '');
-	return found.length > 2 || found.some((e) => !CHET_EMOJI.some((ok) => plain(ok) === plain(e)));
+	const reginald = /\breginald\b/i.test(line);
+	const ok = (e: string) => CHET_EMOJI.some((c) => plain(c) === plain(e)) || (reginald && plain(e) === REGINALD_EMOJI);
+	return found.length > 2 || !found.every(ok);
 }
 
 /** For written content (routines, recipes, the backstory): any banned word or stray emoji in it? */
