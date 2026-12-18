@@ -247,6 +247,10 @@ def main():
           fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('comment', '00000000-0000-0000-0000-000000000001', '{kim}', 'laugh')", stranger))
     check("the new emoji work as likes",
           not fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('comment', '00000000-0000-0000-0000-000000000001', '{kim}', 'unicorn')", kate))
+    check("the rooster works as a like",
+          not fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('comment', '00000000-0000-0000-0000-000000000001', '{kim}', 'rooster')", kate))
+    check("a made-up reaction is refused",
+          fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('comment', '00000000-0000-0000-0000-000000000001', '{kim}', 'chicken')", kate))
     check("a groupmate can like a chat message",
           not fails(f"insert into public.reactions (target_kind, target_id, owner_id, kind) values ('message', '00000000-0000-0000-0000-000000000002', '{kim}', 'heart')", kate))
     check("a stranger can't like a chat message",

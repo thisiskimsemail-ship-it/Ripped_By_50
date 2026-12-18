@@ -1,5 +1,6 @@
 <!-- Group chat: the running conversation, newest at the bottom, with a box to write in. -->
 <script lang="ts">
+	import EmojiText from '#lib/components/EmojiText.svelte';
 	import { onMount, tick } from 'svelte';
 	import { app } from '#lib/app-state.svelte.ts';
 	import { chat, type Message } from '#lib/chat.svelte.ts';
@@ -145,7 +146,7 @@
 						{/if}
 					</p>
 					{#if m.photo_path}<Photo path={m.photo_path} video={m.video_path} alt={`${m.video_path ? 'Video' : 'Photo'} from ${nameOf(m.user_id)}`} />{/if}
-					{#if m.body}<p class="body">{m.body}</p>{/if}
+					{#if m.body}<p class="body"><EmojiText text={m.body} /></p>{/if}
 					<Likes target={{ kind: 'message', id: m.id, owner: m.user_id ?? app.userId ?? '' }} open={picking === m.id} own={mine} onpicked={() => (picking = null)} />
 				</div>
 			</article>

@@ -5,6 +5,7 @@
   can't like your own words.
 -->
 <script lang="ts">
+	import EmojiText from '#lib/components/EmojiText.svelte';
 	import { app } from '#lib/app-state.svelte.ts';
 	import { REACTION_EMOJI, REACTION_KINDS, REACTION_LABELS, social, targetKey, type ReactionKind, type Target } from '#lib/social.svelte.ts';
 
@@ -31,12 +32,12 @@
 				aria-pressed={mineOf(kind)}
 				aria-label={`${REACTION_LABELS[kind]}, ${count}`}
 				disabled={own}
-				onclick={() => like(kind)}><span aria-hidden="true">{REACTION_EMOJI[kind]}</span>{count > 1 ? count : ''}</button
+				onclick={() => like(kind)}><span aria-hidden="true"><EmojiText text={REACTION_EMOJI[kind]} /></span>{count > 1 ? count : ''}</button
 			>
 		{/each}
 		{#if open && !own}
 			{#each REACTION_KINDS.filter((k) => !mineOf(k)) as kind (kind)}
-				<button type="button" class="pick" aria-label={REACTION_LABELS[kind]} onclick={() => like(kind)}>{REACTION_EMOJI[kind]}</button>
+				<button type="button" class="pick" aria-label={REACTION_LABELS[kind]} onclick={() => like(kind)}><EmojiText text={REACTION_EMOJI[kind]} /></button>
 			{/each}
 		{/if}
 	</div>

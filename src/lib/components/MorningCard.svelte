@@ -5,6 +5,7 @@
   later, from the Log screen, once the day's cooking is done.
 -->
 <script lang="ts">
+	import EmojiText from '#lib/components/EmojiText.svelte';
 	import { COACH_NAME, COACH_PHOTO } from '#lib/coach.ts';
 	import { morningCheer, morningPlan, planNeed, type MorningFacts } from '#lib/morning.ts';
 	import { routineFor } from '#lib/routines.ts';
@@ -67,7 +68,7 @@
 				<span class="label">{routine.minutes} min · log as {routine.logAs}</span>
 			</a>
 		{/if}
-		<p class="cheer">{cheer}</p>
+		<p class="cheer"><EmojiText text={cheer} /></p>
 		<div class="foot">
 			<span class="label">Energy {energy}/5</span>
 			<button type="button" class="text-button" onclick={() => (changing = true)}>Change</button>

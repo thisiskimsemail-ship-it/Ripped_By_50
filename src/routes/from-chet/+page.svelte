@@ -3,6 +3,7 @@
   first. Tapping one opens the thing it is about. Private to you.
 -->
 <script lang="ts">
+	import EmojiText from '#lib/components/EmojiText.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { app } from '#lib/app-state.svelte.ts';
@@ -62,7 +63,7 @@
 					<a href={n.url.startsWith('/') ? n.url : '/'}>
 						<span class="label when">{when(n.created_at)}{#if fresh.includes(n.id)}<span class="new"> · New</span>{/if}</span>
 						{#if n.title && n.title !== COACH_NAME}<strong>{n.title}</strong>{/if}
-						<span class="body">{n.body}</span>
+						<span class="body"><EmojiText text={n.body} /></span>
 					</a>
 				</li>
 			{/each}

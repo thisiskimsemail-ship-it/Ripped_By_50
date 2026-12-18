@@ -17,11 +17,11 @@ import { supabase } from './supabase.ts';
 
 /** 'comment' and 'message' are likes on a comment or chat message: the id is the comment's or message's; the owner is the post's owner, or the message's writer (yourself for Chet's). */
 export type TargetKind = 'activity' | 'checkin' | 'fit' | 'comment' | 'message';
-export const REACTION_KINDS = ['fire', 'strong', 'clap', 'hands', 'laugh', 'heart', 'star', 'unicorn'] as const;
+export const REACTION_KINDS = ['fire', 'strong', 'clap', 'hands', 'laugh', 'heart', 'star', 'unicorn', 'rooster'] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
-export const REACTION_LABELS: Record<ReactionKind, string> = { fire: 'Fire', strong: 'Strong', clap: 'Clap', hands: 'Hands up', laugh: 'Ha', heart: 'Love', star: 'Star', unicorn: 'Unicorn' };
+export const REACTION_LABELS: Record<ReactionKind, string> = { fire: 'Fire', strong: 'Strong', clap: 'Clap', hands: 'Hands up', laugh: 'Ha', heart: 'Love', star: 'Star', unicorn: 'Unicorn', rooster: 'Rooster' };
 /** What each reaction button shows (Kim, 14 Dec 2026: emoji, not words). The words stay for screen readers. */
-export const REACTION_EMOJI: Record<ReactionKind, string> = { fire: '🔥', strong: '💪', clap: '👏', hands: '🙌', laugh: '😂', heart: '❤️', star: '⭐', unicorn: '🦄' };
+export const REACTION_EMOJI: Record<ReactionKind, string> = { fire: '🔥', strong: '💪', clap: '👏', hands: '🙌', laugh: '😂', heart: '❤️', star: '⭐', unicorn: '🦄', rooster: '🐓' };
 
 export interface Target {
 	kind: TargetKind;

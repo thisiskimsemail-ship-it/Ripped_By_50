@@ -4,6 +4,7 @@
   With Reduce Motion on there is no confetti, flip or bob: just the result.
 -->
 <script lang="ts">
+	import EmojiText from '#lib/components/EmojiText.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { celebrationLine, COACH_NAME, COACH_PHOTO } from '#lib/coach.ts';
 	import Confetti from './Confetti.svelte';
@@ -54,7 +55,7 @@
 		<h1>Days straight</h1>
 
 		<img class="chet" src={COACH_PHOTO} alt={COACH_NAME} width="132" height="132" />
-		<p class="bubble">{line}</p>
+		<p class="bubble"><EmojiText text={line} /></p>
 		<p class="label who">{COACH_NAME}</p>
 
 		<div class="buttons">

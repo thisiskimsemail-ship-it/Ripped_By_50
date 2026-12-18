@@ -130,7 +130,7 @@ export function friendLogged(opts: { name: string; minutes: number; type: string
 	};
 }
 
-const REACTION_NAMES: Record<string, string> = { fire: '🔥', strong: '💪', clap: '👏', hands: '🙌', laugh: '😂', heart: '❤️', star: '⭐', unicorn: '🦄' };
+const REACTION_NAMES: Record<string, string> = { fire: '🔥', strong: '💪', clap: '👏', hands: '🙌', laugh: '😂', heart: '❤️', star: '⭐', unicorn: '🦄', rooster: '🐓' };
 const POSTS: Record<string, string> = { activity: 'your session', checkin: 'your check-in', fit: 'your fit check' };
 
 // {n} = name, {r} = the reaction, {p} = "your session".

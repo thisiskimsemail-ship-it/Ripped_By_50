@@ -1,5 +1,6 @@
 <!-- Coach Chet's line of the day, shown on Home. -->
 <script lang="ts">
+	import EmojiText from '#lib/components/EmojiText.svelte';
 	import { COACH_NAME, COACH_PHOTO, coachLine, type DayStatus } from '#lib/coach.ts';
 
 	// `ai` is a line the AI wrote for today, if there is one. Otherwise a written line.
@@ -11,7 +12,7 @@
 	<a href="/chet" aria-label="Meet Chet"><img src={COACH_PHOTO} alt="" width="64" height="64" /></a>
 	<div>
 		<h2 class="label">{COACH_NAME}</h2>
-		<p>{line}</p>
+		<p><EmojiText text={line} /></p>
 	</div>
 </section>
 

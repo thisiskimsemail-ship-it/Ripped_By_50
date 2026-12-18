@@ -1,5 +1,6 @@
 <!-- Reactions and comments under a post (a session, check-in or fit check). -->
 <script lang="ts">
+	import EmojiText from '#lib/components/EmojiText.svelte';
 	import { app } from '#lib/app-state.svelte.ts';
 	import { COACH_NAME, COACH_PHOTO } from '#lib/coach.ts';
 	import Avatar from '#lib/components/Avatar.svelte';
@@ -42,7 +43,7 @@
 			aria-label={`${REACTION_LABELS[kind]}${who.length ? `, ${who.length}` : ''}`}
 			onclick={() => social.toggleReaction(target, kind)}
 		>
-			<span class="emoji" aria-hidden="true">{REACTION_EMOJI[kind]}</span>
+			<span class="emoji" aria-hidden="true"><EmojiText text={REACTION_EMOJI[kind]} /></span>
 			{#if who.length}<span>{who.length}</span>{/if}
 		</button>
 	{/each}
@@ -67,7 +68,7 @@
 			<div class="body">
 				<p>
 					<strong>{nameOf(c.user_id)}</strong>
-					{c.body}
+					<EmojiText text={c.body} />
 				</p>
 				<Likes target={{ kind: 'comment', id: c.id, owner: target.owner }} open={picking === c.id} own={mineToo} onpicked={() => (picking = null)} />
 			</div>
