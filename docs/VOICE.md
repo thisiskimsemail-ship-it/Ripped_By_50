@@ -159,8 +159,9 @@ Coach Chet leaves a comment under a post in the Feed when it is a moment. People
 
 Badges are for showing up, never for bodies, speed, distance or total minutes. An unearned badge is just an outline: nothing is said about it. Coach Chet's unlock lines and chat lines are written ones (`_shared/badges.ts`) and pass the same checks as everything else he says.
 
-## Chet's weekly email (Kim's decision, 19 Dec 2026)
-- Sunday evening, to each person who has it on. Their own week, the group's scores and highlights, a next step for each target, one routine and one recipe from Chet's lists.
+## Chet's Sunday letter (Kim's decisions, 19 Dec 2026)
+- Sunday evening, one email for the whole group, the same for everyone. Chet as the group's down-to-earth wellbeing guide: a letter about the week, life, moving and how to keep going, one for each of the 13 weeks (`chet-letters.ts`), plus a small practice, two highlight photos, everyone's numbers, a next step for each person, a routine, a recipe and a real Martha quote.
+- The letters may use backstory facts as they are and small everyday moments with Brian and Reginald. No quotes from anyone except Martha's real list, and no borrowed sayings.
 - Same rules as everywhere: effort only, no weight, bodies or food comments. Whoever has the best week "took the week"; a tie means everybody wins; nobody is called the loser.
-- Tough week on, or roast level Off: a gentle email with no targets to chase, just "ten minutes a day".
-- Chet's lines in it are written lines (`EMAIL_LINES`), not AI, and pass the same voice check.
+- Tough week on, or roast level Off: that person's part is gentle, with nothing to chase, and never says why. Nobody else is told.
+- Every line is written, not AI, and passes the same voice check.

@@ -166,10 +166,10 @@
 
 	<label class="switch">
 		<input type="checkbox" bind:checked={weeklyEmail} onchange={() => save({ weekly_email: weeklyEmail })} />
-		<span>Sunday wrap-up email from Coach Chet</span>
+		<span>Coach Chet's Sunday letter, by email</span>
 	</label>
 	<div class="quiet" class:dim={!weeklyEmail}>
-		<p class="hint">Your week, the group's highlights and Chet's goals for the week ahead. Sunday at 7pm, to the address you sign in with.</p>
+		<p class="hint">Chet's thoughts on the week, two highlight photos, everyone's numbers and the week ahead. The same letter goes to the whole group, Sunday at 7pm, to the address you sign in with.</p>
 		<div class="row"><button type="button" class="text-button" onclick={testEmail}>Email me a test</button></div>
 		{#if emailNote}<p class="hint" role="status">{emailNote}</p>{/if}
 	</div>
