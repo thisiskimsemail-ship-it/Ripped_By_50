@@ -482,6 +482,10 @@
     // itself with a key kept only in the database (public.cron_keys).
     "remind": {
       "verify_jwt": false
+    },
+    // "Email me a test" for Chet's weekly email. Signed in only.
+    "weekly-email": {
+      "verify_jwt": true
     }
   },
 

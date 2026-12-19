@@ -8,7 +8,7 @@
 //
 // On Christmas Day and New Year's Day the evening reminders are the gentle ones.
 // On Monday at 9am it announces the week's side quest, and on Sunday at 7pm
-// it says the week's recap is ready.
+// it says the week's recap is ready, and sends Chet's weekly email.
 // It also sends the "gone quiet for two days" messages at 9am: one to the
 // person, and one to each friend in their group.
 //
@@ -35,6 +35,7 @@ import {
 import { energyAsk, GOALS_TIME, goalsReview, MARTHA_TIME, marthaAsk, mondayOf, questForWeek, questStart, RECAP_TIME, recapReady, seasonStart } from '../_shared/quests.ts';
 import { chetSays } from '../_shared/chet-chat.ts';
 import { deliver, setUpPush } from '../_shared/send.ts';
+import { sendSundayEmails } from '../_shared/weekly-email-send.ts';
 
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -270,5 +271,13 @@ Deno.serve(async (req) => {
 		const { error: rmError } = await admin.storage.from('videos').remove(names);
 		if (!rmError) videosCleared = names.length;
 	}
-	return json({ checked: people?.length ?? 0, due, quiet, quests, recaps, goals, mornings, marthas, videosCleared, sent });
+	// ---- Sunday evening: Chet's weekly email (anyone with it on, muted or not) ----
+	let emails = 0;
+	try {
+		emails = await sendSundayEmails(admin, now);
+	} catch (e) {
+		console.error('remind: weekly email:', e instanceof Error ? e.message : String(e));
+	}
+
+	return json({ checked: people?.length ?? 0, due, quiet, quests, recaps, goals, mornings, marthas, videosCleared, emails, sent });
 });

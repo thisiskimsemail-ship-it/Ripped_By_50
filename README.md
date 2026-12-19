@@ -154,6 +154,16 @@ On the Me screen. It saves a date on the person's profile (`tough_week_until`, s
 
 `/recap` shows a week's result: each person's percentage of their own targets on flip tiles, who took the week (a tie means everyone tied wins), streaks, team goal, the side quest if finished, and the session photo with the most reactions. On a Sunday it shows the week so far; from Monday it is final, and earlier weeks can be paged through. The reminder job sends "your recap is ready" at 7pm on Sunday. Chet's verdict (`recapLine` in `src/lib/coach.ts`) never names a loser and says nothing about winning for anyone with roast level Off.
 
+### Weekly email from Coach Chet
+On Sunday at 7pm (each person's own time zone) Chet emails each person their week: their tiles, the group's scores and highlights, a suggested next step for each target, a routine and a recipe. It's sent by the `remind` run; the code is in `supabase/functions/_shared/weekly-email.ts` (the email), `weekly-email-send.ts` (reading the week) and `mail.ts` (sending).
+
+It goes through a Gmail account with an app password (free). Set up once:
+1. In the Gmail account (2-step verification must be on), go to Google Account → Security → App passwords and make one called "Ripped by 50".
+2. In the Supabase dashboard → Edge Functions → Secrets, add `GMAIL_USER` (the Gmail address) and `GMAIL_APP_PASSWORD` (the 16 letters). Never put them in the repo.
+3. On the Me page, tap "Email me a test".
+
+Each person can turn the email off on the Me page (Notifications). Deploy: `remind` and `weekly-email`.
+
 ### Side quests
 
 One quest a week from Coach Chet, the same for the whole group. The list and wording are in `supabase/functions/_shared/quests.ts` (shared by the app and the notification code); the rules that work out progress are in `src/lib/core/quests.ts`, with tests. Which quest is on comes from the week of the season, and progress comes from the logs, check-ins and reactions, so nothing extra is stored. The reminder job announces the quest at 9am on Monday; the first phone to see it finished asks `notify` to tell the others (once per group per week). The quest log is at `/quests`. While developing, `/?day=2026-12-16` previews Home on another day.

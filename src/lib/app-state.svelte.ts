@@ -29,6 +29,8 @@ export interface Profile {
 	notify_level: 'all' | 'important' | 'reminders';
 	/** Their dog's name, if they have told Chet. A nickname can follow a comma. */
 	dog_name: string | null;
+	/** Coach Chet's Sunday wrap-up email. On unless they turn it off. */
+	weekly_email: boolean;
 }
 
 export interface Group {
@@ -104,7 +106,7 @@ class AppState {
 
 		const { data: profile } = await supabase
 			.from('profiles')
-			.select('id, display_name, photo_path, time_zone, roast_level, passes_per_week, muted, quiet_start, quiet_end, nudges_on, nudge_first, nudge_second, tough_week_until, ai_coach, dog_name, notify_level')
+			.select('id, display_name, photo_path, time_zone, roast_level, passes_per_week, muted, quiet_start, quiet_end, nudges_on, nudge_first, nudge_second, tough_week_until, ai_coach, dog_name, notify_level, weekly_email')
 			.eq('id', uid)
 			.single();
 		this.profile = profile;

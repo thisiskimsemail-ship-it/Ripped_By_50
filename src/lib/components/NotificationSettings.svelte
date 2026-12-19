@@ -18,6 +18,17 @@
 	let nudgeSecond = $state((app.profile?.nudge_second ?? '20:00').slice(0, 5));
 	let roast = $state(app.profile?.roast_level ?? 'mild');
 	let level = $state(app.profile?.notify_level ?? 'all');
+	let weeklyEmail = $state(app.profile?.weekly_email ?? true);
+	let emailNote = $state('');
+	async function testEmail() {
+		emailNote = 'Sending…';
+		const { data, error } = await supabase.functions.invoke('weekly-email', { body: {} });
+		const result = (data as { result?: string } | null)?.result;
+		if (!error && result === 'sent') emailNote = 'Sent. Check your inbox (and the spam folder, just this once).';
+		else if (result === 'too-soon') emailNote = 'One test every ten minutes. Try again shortly.';
+		else if (result === 'not-set-up') emailNote = "Email isn't set up yet.";
+		else emailNote = "The test didn't send. Check your connection and try again.";
+	}
 	const LEVELS = { all: 'Everything', important: 'Messages and milestones', reminders: 'Reminders only' } as const;
 	const ROASTS = { off: 'Off', mild: 'Mild', spicy: 'Spicy' } as const;
 	// Tough week: on for seven days, then it switches itself off.
@@ -36,7 +47,7 @@
 
 	onMount(() => void push.refresh());
 
-	async function save(change: Partial<Pick<NonNullable<typeof app.profile>, 'muted' | 'quiet_start' | 'quiet_end' | 'nudges_on' | 'nudge_first' | 'nudge_second' | 'roast_level' | 'tough_week_until' | 'notify_level'>>) {
+	async function save(change: Partial<Pick<NonNullable<typeof app.profile>, 'muted' | 'quiet_start' | 'quiet_end' | 'nudges_on' | 'nudge_first' | 'nudge_second' | 'roast_level' | 'tough_week_until' | 'notify_level' | 'weekly_email'>>) {
 		if (!app.userId) return;
 		saveError = '';
 		const { error } = await supabase.from('profiles').update(change).eq('id', app.userId);
@@ -151,6 +162,16 @@
 			</label>
 		</div>
 		<p class="hint">Only if you haven't done ten minutes and aren't resting.</p>
+	</div>
+
+	<label class="switch">
+		<input type="checkbox" bind:checked={weeklyEmail} onchange={() => save({ weekly_email: weeklyEmail })} />
+		<span>Sunday wrap-up email from Coach Chet</span>
+	</label>
+	<div class="quiet" class:dim={!weeklyEmail}>
+		<p class="hint">Your week, the group's highlights and Chet's goals for the week ahead. Sunday at 7pm, to the address you sign in with.</p>
+		<div class="row"><button type="button" class="text-button" onclick={testEmail}>Email me a test</button></div>
+		{#if emailNote}<p class="hint" role="status">{emailNote}</p>{/if}
 	</div>
 
 	{#if saveError}<p class="error" role="alert">{saveError}</p>{/if}
