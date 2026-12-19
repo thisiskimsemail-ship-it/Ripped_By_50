@@ -85,20 +85,21 @@
 </div>
 
 <style>
+	/* All nine on one row, even on a small phone. */
 	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
+		display: grid;
+		grid-template-columns: repeat(9, minmax(0, 1fr));
+		gap: 4px;
 		padding: 0 14px 12px;
 	}
 	.react {
 		height: 36px;
-		min-width: 38px;
-		padding: 0 7px;
+		min-width: 0;
+		padding: 0 2px;
 		justify-content: center;
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: 2px;
 		border: 1px solid var(--muted);
 		background: transparent;
 		color: var(--text);
@@ -110,8 +111,12 @@
 		cursor: pointer;
 	}
 	.emoji {
-		font-size: 1.125rem;
+		font-size: 1.0625rem;
 		line-height: 1;
+	}
+	.react span:not(.emoji) {
+		font-size: 0.8125rem;
+		letter-spacing: 0;
 	}
 	.body {
 		flex: 1;

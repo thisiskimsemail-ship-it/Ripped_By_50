@@ -1,5 +1,6 @@
 <!-- Group chat: the running conversation, newest at the bottom, with a box to write in. -->
 <script lang="ts">
+	import { scroller } from '#lib/scroller.ts';
 	import EmojiText from '#lib/components/EmojiText.svelte';
 	import { onMount, tick } from 'svelte';
 	import { app } from '#lib/app-state.svelte.ts';
@@ -43,8 +44,14 @@
 	let newFrom = $state<string | null>(null);
 	/** The message whose emoji likes are open. */
 	let picking = $state<string | null>(null);
-	const toBottom = () => window.scrollTo({ top: document.documentElement.scrollHeight });
-	const nearBottom = () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY < 160;
+	const toBottom = () => {
+		const el = scroller();
+		el.scrollTo({ top: el.scrollHeight });
+	};
+	const nearBottom = () => {
+		const el = scroller();
+		return el.scrollHeight - el.clientHeight - el.scrollTop < 160;
+	};
 	$effect(() => {
 		const count = chat.messages.length;
 		if (!chat.loaded) return;
@@ -64,7 +71,7 @@
 	onMount(() => {
 		// Keep to the bottom while pictures load, until a finger or wheel moves the page.
 		const grow = new ResizeObserver(() => pinned && picking === null && toBottom());
-		grow.observe(document.body);
+		for (const child of scroller().children) grow.observe(child);
 		const letGo = () => (pinned = false);
 		window.addEventListener('touchmove', letGo, { passive: true, once: true });
 		window.addEventListener('wheel', letGo, { passive: true, once: true });
@@ -289,7 +296,7 @@
 	}
 	.composer {
 		position: sticky;
-		bottom: calc(var(--tap) + 17px + var(--safe-bottom));
+		bottom: 0;
 		z-index: 4;
 		display: flex;
 		flex-direction: column;

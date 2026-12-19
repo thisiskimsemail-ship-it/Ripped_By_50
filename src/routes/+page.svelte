@@ -694,7 +694,7 @@
 	.cta {
 		margin-top: auto;
 		position: sticky;
-		bottom: calc(76px + var(--safe-bottom));
+		bottom: 12px;
 	}
 	.log-button {
 		display: flex;

@@ -26,15 +26,11 @@
 </nav>
 
 <style>
-	/* Fixed to the screen, not the page, so it can't float up on a short page
-	   or get left mid-screen after the keyboard closes (Kim, 19 Dec 2026). */
+	/* Part of the layout, under the scrolling screen, so it can't drift up the
+	   page on an iPhone (Kim, 19 Dec 2026). Not position: fixed. */
 	nav {
-		position: fixed;
-		left: 50%;
-		bottom: 0;
-		transform: translateX(-50%);
+		flex: none;
 		width: 100%;
-		max-width: 480px;
 		z-index: 5;
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr));

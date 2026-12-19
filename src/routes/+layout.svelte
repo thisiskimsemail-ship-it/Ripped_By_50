@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '#lib/styles/global.css';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { app } from '#lib/app-state.svelte.ts';
 	import { chat } from '#lib/chat.svelte.ts';
@@ -58,14 +58,32 @@
 		if (target) void goto(target, { replace: true });
 	});
 	const showTabs = $derived(app.ready && allowed && ['/', '/feed', '/scores', '/chat', '/wall'].includes(page.url.pathname));
-	/** iPhone sometimes leaves the page shifted after the keyboard closes. Nudge it back. */
+	// The page itself never scrolls; each screen scrolls inside #scroller and
+	// the tab bar sits underneath it (Kim, 19 Dec 2026: the bar kept drifting
+	// up on her iPhone). iPhone can still shift the whole page when the
+	// keyboard opens, so once no field is in use it is put back.
+	let scrollEl = $state<HTMLElement>();
 	function settle() {
 		setTimeout(() => {
 			const el = document.activeElement;
 			if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
-			window.scrollTo(window.scrollX, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
+			if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
 		}, 150);
 	}
+	onMount(() => {
+		const vv = window.visualViewport;
+		vv?.addEventListener('resize', settle);
+		window.addEventListener('scroll', settle, { passive: true });
+		return () => {
+			vv?.removeEventListener('resize', settle);
+			window.removeEventListener('scroll', settle);
+		};
+	});
+	// A new screen starts at the top (the browser used to do this for us).
+	afterNavigate(({ type, to }) => {
+		if (type === 'popstate' || to?.url.hash) return;
+		scrollEl?.scrollTo(0, 0);
+	});
 </script>
 
 <svelte:head>
@@ -73,29 +91,42 @@
 </svelte:head>
 
 <div class="app" class:tabs={showTabs} onfocusout={settle}>
-	{#if app.ready && allowed}
-		{@render children()}
-		{#if showTabs}<TabBar />{/if}
-	{:else}
-		<div class="splash" aria-label="Loading">
-			<Wordmark />
-		</div>
-	{/if}
+	<div class="scroller" id="scroller" bind:this={scrollEl}>
+		{#if app.ready && allowed}
+			{@render children()}
+		{:else}
+			<div class="splash" aria-label="Loading">
+				<Wordmark />
+			</div>
+		{/if}
+	</div>
+	{#if app.ready && allowed && showTabs}<TabBar />{/if}
 </div>
 
 <style>
 	.app {
-		min-height: 100dvh;
+		height: 100%;
+		height: 100dvh;
 		max-width: 480px;
 		margin: 0 auto;
+		display: flex;
+		flex-direction: column;
+	}
+	.scroller {
+		flex: 1;
+		min-height: 0;
+		overflow-x: clip;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		-webkit-overflow-scrolling: touch;
 		padding-top: var(--safe-top);
 		padding-bottom: var(--safe-bottom);
 		display: flex;
 		flex-direction: column;
 	}
-	/* Room under the page for the fixed tab bar. */
-	.app.tabs {
-		padding-bottom: calc(var(--tap) + 17px + var(--safe-bottom));
+	/* The tab bar has the safe area at the bottom. */
+	.app.tabs .scroller {
+		padding-bottom: 0;
 	}
 	.splash {
 		flex: 1;
